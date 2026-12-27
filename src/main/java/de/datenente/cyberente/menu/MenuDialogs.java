@@ -49,13 +49,32 @@ import org.bukkit.event.Listener;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Builds and shows dialogs with buttons, for Java and Bedrock players alike (Geyser shows dialogs as forms). The
- * buttons run server callbacks, which hop to the player's entity scheduler.
+ * The one place that shows menus, for all plugins of CyberEnte. A menu is described once, the player decides in
+ * {@code /settings} how he sees it ({@link MenuStyle}): as dialog (on Bedrock a form), as chest or as list in the chat.
  *
- * <p>Players who chose {@link MenuStyle#CHEST} get a chest instead, if the menu has no inputs.
+ * <pre>{@code
+ * List<ActionButton> buttons = List.of(
+ *         dialogs.button(messages.text(BUY), Material.EMERALD, (player, view) -> buy(player)),
+ *         dialogs.button(messages.text(SELL), Material.GOLD_INGOT, (player, view) -> sell(player)));
+ * List<DialogBody> info = List.of(DialogBody.plainMessage(messages.text(PRICES)));
+ * dialogs.showSubmenu(player, TITLE, info, List.of(), buttons, MenuDialogs.COLUMNS, this::openMainMenu);
+ * }</pre>
  *
- * <p>A plugin that builds on CyberEnte creates its own with its texts; they need the keys {@code menu.back} and
- * {@code menu.empty}.
+ * <ul>
+ *   <li>Build the menu again on every open, on the player's thread. {@link #show} is for a menu without a way back,
+ *       {@link #showSubmenu} for one with.
+ *   <li>Make buttons only with {@link #button}. With any other button in the list the menu stays a dialog for everyone;
+ *       only {@code exit} may be a plain one that just closes.
+ *   <li>Give every button an item, chests show it. The body may only have plain messages, others are left out.
+ *   <li>A menu with inputs is always a dialog, as is one with too many buttons for a chest (36) or the chat (40).
+ *       Only with inputs a button gets a view; otherwise it may be null.
+ *   <li>A click runs on the player's thread and works once, for 10 minutes. The menu is gone after it; to keep it open,
+ *       show it again at the end of the click.
+ *   <li>In the chat the other buttons are still there after a click. So check on each click whether it is still allowed.
+ * </ul>
+ *
+ * <p>Every plugin creates its own with its texts. The keys {@code menu.back}, {@code menu.close}, {@code menu.empty} and
+ * {@code menu.chat.*} are texts of the core.
  */
 public final class MenuDialogs {
 
@@ -71,7 +90,7 @@ public final class MenuDialogs {
     /** Symbol of a button without an own one, in a chest. */
     static final Material DEFAULT_ICON = Material.PAPER;
 
-    /** What a button does, for menus shown as chest. */
+    /** What a button does, for menus shown as chest or in the chat. */
     private record Click(Material icon, BiConsumer<Player, DialogResponseView> onClick) {}
 
     /** By identity, as long as the button exists. */
@@ -105,19 +124,22 @@ public final class MenuDialogs {
      * @param onClick there is only a view if the menu has inputs
      */
     public ActionButton button(Component label, Material icon, BiConsumer<Player, DialogResponseView> onClick) {
-        ClickCallback.Options options = ClickCallback.Options.builder()
-                .uses(1)
-                .lifetime(CALLBACK_LIFETIME)
-                .build();
         DialogAction action = DialogAction.customClick(
                 (view, audience) -> {
                     if (!(audience instanceof Player player)) return;
                     this.scheduler.runOn(player, () -> onClick.accept(player, view), null);
                 },
-                options);
+                clickOptions());
         ActionButton button = ActionButton.builder(label).action(action).build();
         this.clicks.put(button, new Click(icon, onClick));
         return button;
+    }
+
+    static ClickCallback.Options clickOptions() {
+        return ClickCallback.Options.builder()
+                .uses(1)
+                .lifetime(CALLBACK_LIFETIME)
+                .build();
     }
 
     /** A submenu; its back button runs {@code back}. */
@@ -134,7 +156,12 @@ public final class MenuDialogs {
         show(player, this.messages.text(titleKey), body, inputs, buttons, columns, exit);
     }
 
-    /** A dialog with buttons; {@code exit} is the one at the bottom. */
+    /**
+     * A menu in the style of the player; without buttons only a message.
+     *
+     * @param columns of the dialog
+     * @param exit the button at the bottom; null for none (a chest always has one to close it)
+     */
     public void show(
             Player player,
             Component title,
@@ -147,11 +174,7 @@ public final class MenuDialogs {
             this.messages.send(player, "menu.empty");
             return;
         }
-        if (inputs.isEmpty()
-                && MenuStyle.of(player) == MenuStyle.CHEST
-                && showChest(player, title, body, buttons, exit)) {
-            return;
-        }
+        if (inputs.isEmpty() && showOther(player, title, body, buttons, exit)) return;
         DialogBase base = DialogBase.builder(title).body(body).inputs(inputs).build();
         DialogType type = DialogType.multiAction(buttons)
                 .columns(columns)
@@ -160,38 +183,49 @@ public final class MenuDialogs {
         showDialog(player, base, type);
     }
 
-    /** @return false if this menu does not fit into a chest */
-    private boolean showChest(
+    /** @return false if this menu has to be a dialog */
+    private boolean showOther(
             Player player,
             Component title,
             List<DialogBody> body,
             List<ActionButton> buttons,
             @Nullable ActionButton exit) {
-        if (buttons.size() > ChestLayout.MAX_BUTTONS) return false;
-        List<ChestMenu.Button> items = new ArrayList<>();
+        MenuStyle style = MenuStyle.of(player);
+        if (style == MenuStyle.DIALOG) return false;
+        if (buttons.size() > (style == MenuStyle.CHEST ? ChestLayout.MAX_BUTTONS : ChatMenu.MAX_BUTTONS)) return false;
+        List<MenuEntry> entries = new ArrayList<>();
         for (ActionButton button : buttons) {
-            Click click = this.clicks.get(button);
-            if (click == null) return false;
-            items.add(item(button, click));
+            MenuEntry entry = entry(button);
+            if (entry == null) return false;
+            entries.add(entry);
         }
         List<Component> info = new ArrayList<>();
         for (DialogBody part : body) {
             if (part instanceof PlainMessageDialogBody text) info.add(text.contents());
         }
-        Click leave = exit == null ? null : this.clicks.get(exit);
-        ChestMenu.Button last = leave == null
-                ? new ChestMenu.Button(
-                        exit == null ? this.messages.text("menu.close") : exit.label(), Material.BARRIER, closer -> {})
-                : item(exit, leave);
-        new ChestMenu(this.scheduler, title, info, items, last).open(player);
+        MenuEntry leave = exit == null ? null : entry(exit);
+        if (style == MenuStyle.CHAT) {
+            // A button that only closes has nothing to do here
+            player.sendMessage(new ChatMenu(this.scheduler, this.messages).text(title, info, entries, leave));
+            return true;
+        }
+        if (leave == null) {
+            Component label = exit == null ? this.messages.text("menu.close") : exit.label();
+            leave = new MenuEntry(label, Material.BARRIER, closer -> {});
+        }
+        new ChestMenu(this.scheduler, title, info, entries, leave).open(player);
         return true;
     }
 
-    private static ChestMenu.Button item(ActionButton button, Click click) {
-        return new ChestMenu.Button(
+    /** @return null for a button of someone else */
+    private @Nullable MenuEntry entry(ActionButton button) {
+        Click click = this.clicks.get(button);
+        if (click == null) return null;
+        return new MenuEntry(
                 button.label(), click.icon(), player -> click.onClick().accept(player, null));
     }
 
+    /** Always a dialog, whatever the player chose; for what the other styles cannot show. */
     public void showDialog(Player player, DialogBase base, DialogType type) {
         Dialog dialog = Dialog.create(builder -> builder.empty().base(base).type(type));
         player.showDialog(dialog);

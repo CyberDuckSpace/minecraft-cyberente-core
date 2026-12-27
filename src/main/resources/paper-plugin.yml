@@ -52,6 +52,9 @@ permissions:
   cyberente.server.npc:
     description: Erlaubt /server npc - NPCs für den Serverwechsel aufstellen und entfernen.
     default: op
+  cyberente.settings:
+    description: Erlaubt /settings (/einstellungen) - eigene Einstellungen, zum Beispiel die Art der Menüs.
+    default: true
   cyberente.help:
     description: Erlaubt /cyberente help (/ce) - Befehle und Anleitungen zu den Funktionen anzeigen.
     default: true

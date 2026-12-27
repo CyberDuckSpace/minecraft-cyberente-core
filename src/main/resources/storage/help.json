@@ -1,6 +1,17 @@
 {
   "topics": [
     {
+      "name": "settings",
+      "aliases": ["einstellungen"],
+      "permission": "cyberente.settings",
+      "title": "Einstellungen",
+      "lines": [
+        "<yellow>/settings</yellow> zeigt, was du für dich einstellen kannst.",
+        "Art der Menüs: als Formular, als Inventar oder im Chat zum Anklicken. Direkt geht es mit <yellow>/settings menu \\<dialog|chest|chat></yellow>.",
+        "Die Wahl gilt für alle Menüs auf diesem Server. Menüs mit Eingabefeldern bleiben Formulare. Den Chat gibt es nur auf Java."
+      ]
+    },
+    {
       "name": "money",
       "aliases": ["geld", "coins"],
       "permission": "cyberente.money",

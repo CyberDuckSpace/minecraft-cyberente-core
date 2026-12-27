@@ -48,6 +48,8 @@ import de.datenente.cyberente.restart.ServerRestart;
 import de.datenente.cyberente.root.RootCommand;
 import de.datenente.cyberente.scheduler.PaperFoliaTaskScheduler;
 import de.datenente.cyberente.scheduler.TaskScheduler;
+import de.datenente.cyberente.settings.PlayerSettings;
+import de.datenente.cyberente.settings.SettingsCommand;
 import de.datenente.cyberente.updater.UpdateNotifyListener;
 import de.datenente.cyberente.updater.UpdaterModule;
 import de.datenente.cyberente.updater.pack.ResourcePackListener;
@@ -97,6 +99,12 @@ public final class CyberEnteCore extends JavaPlugin {
     private BedrockPlayers bedrockPlayers;
     private ResourcePackPlayers resourcePackPlayers;
     private MenuDialogs menuDialogs;
+    /** {@code /settings}; other plugins add their entries. */
+    private PlayerSettings playerSettings;
+
+    @Getter(AccessLevel.NONE)
+    private Command settingsCommand;
+
     private GroupInventories groupInventories;
     private InvseeCommand invseeCommand;
     private ServerRestart serverRestart;
@@ -134,6 +142,8 @@ public final class CyberEnteCore extends JavaPlugin {
         listen(this.resourcePackPlayers);
         this.menuDialogs = new MenuDialogs(this.taskScheduler, this.messages);
         listen(MenuDialogs.chestClicks());
+        this.playerSettings = new PlayerSettings(this.taskScheduler, this.menuDialogs, this.messages);
+        this.settingsCommand = new SettingsCommand(this.playerSettings, this.messages);
 
         this.serverRestart = new ServerRestart(
                 logger,
@@ -166,7 +176,8 @@ public final class CyberEnteCore extends JavaPlugin {
         getLifecycleManager()
                 .registerEventHandler(
                         LifecycleEvents.COMMANDS,
-                        event -> BrigadierCommands.register(event.registrar(), List.of(this.rootCommand)));
+                        event -> BrigadierCommands.register(
+                                event.registrar(), List.of(this.rootCommand, this.settingsCommand)));
         if (this.coreConfig.isMoneyEnabled()) startMoney();
 
         this.network = new Network(
@@ -197,7 +208,9 @@ public final class CyberEnteCore extends JavaPlugin {
 
     /** The commands the core has registered itself, for the help of CyberEnte. */
     public List<Command> getCommands() {
-        List<Command> commands = new ArrayList<>(this.network.getCommands());
+        List<Command> commands = new ArrayList<>();
+        commands.add(this.settingsCommand);
+        commands.addAll(this.network.getCommands());
         if (this.moneyModule != null) commands.addAll(this.moneyModule.getCommands());
         return List.copyOf(commands);
     }

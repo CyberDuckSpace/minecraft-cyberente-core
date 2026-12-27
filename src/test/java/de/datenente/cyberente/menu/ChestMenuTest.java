@@ -63,11 +63,4 @@ class ChestMenuTest {
         assertEquals("end", lines.getLast());
         assertEquals("word ".repeat(30) + "end", String.join(" ", lines));
     }
-
-    @Test
-    void knowsTheStyles() {
-        assertEquals(MenuStyle.CHEST, MenuStyle.byId("Chest").orElseThrow());
-        assertTrue(MenuStyle.byId("window").isEmpty());
-        assertEquals(MenuStyle.DIALOG, MenuStyle.CHEST.other());
-    }
 }

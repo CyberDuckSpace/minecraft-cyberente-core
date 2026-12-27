@@ -82,11 +82,14 @@ public final class BedrockPlayers {
     }
 
     public boolean isBedrock(Player player) {
+        return hasBedrockClient(player) || this.isBedrock(player.getUniqueId());
+    }
+
+    /** Without the APIs, from what Geyser itself says; for players who are in the game. */
+    public static boolean hasBedrockClient(Player player) {
         String brand = player.getClientBrandName();
-        if (brand != null && brand.toLowerCase(Locale.ROOT).contains(GEYSER_BRAND.toLowerCase(Locale.ROOT))) {
-            return true;
-        }
-        return this.isBedrock(player.getUniqueId());
+        return brand != null && brand.toLowerCase(Locale.ROOT).contains(GEYSER_BRAND.toLowerCase(Locale.ROOT))
+                || floodgateUuid(player.getUniqueId());
     }
 
     public boolean isBedrock(UUID uuid) {

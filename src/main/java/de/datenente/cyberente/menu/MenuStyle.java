@@ -23,6 +23,7 @@
  */
 package de.datenente.cyberente.menu;
 
+import de.datenente.cyberente.platform.BedrockPlayers;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
@@ -36,7 +37,9 @@ public enum MenuStyle {
     /** A window with buttons, on Bedrock a form. */
     DIALOG,
     /** A chest with an item per button. Menus with text fields stay dialogs. */
-    CHEST;
+    CHEST,
+    /** A list in the chat with a line to click per button. Menus with text fields stay dialogs. Only on Java. */
+    CHAT;
 
     private static final NamespacedKey KEY = new NamespacedKey("cyberente", "menu_style");
 
@@ -54,15 +57,29 @@ public enum MenuStyle {
                 .findFirst();
     }
 
+    /** What the player chose; a dialog if he chose nothing or cannot use it on this device. */
     public static MenuStyle of(Player player) {
         String id = player.getPersistentDataContainer().get(KEY, PersistentDataType.STRING);
-        return id == null ? DIALOG : byId(id).orElse(DIALOG);
+        MenuStyle saved = id == null ? DIALOG : byId(id).orElse(DIALOG);
+        return saved.isPossible(player) ? saved : DIALOG;
+    }
+
+    /** Bedrock cannot click in the chat. */
+    public boolean isPossible(Player player) {
+        return this != CHAT || !BedrockPlayers.hasBedrockClient(player);
     }
 
     public void save(Player player) {
         player.getPersistentDataContainer().set(KEY, PersistentDataType.STRING, id());
     }
 
+    /** The one after this that the player can use, to switch through all of them. */
+    public MenuStyle next(Player player) {
+        MenuStyle next = values()[(ordinal() + 1) % values().length];
+        return next.isPossible(player) ? next : next.next(player);
+    }
+
+    /** Only for CyberEnte up to 3.11.4, which knows two styles. */
     public MenuStyle other() {
         return this == DIALOG ? CHEST : DIALOG;
     }
