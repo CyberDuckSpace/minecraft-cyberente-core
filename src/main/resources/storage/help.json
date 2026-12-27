@@ -1,0 +1,27 @@
+{
+  "topics": [
+    {
+      "name": "money",
+      "aliases": ["geld", "coins"],
+      "permission": "cyberente.money",
+      "title": "Geld",
+      "lines": [
+        "<yellow>/money</yellow> zeigt dein Geld.",
+        "<yellow>/pay \\<spieler> \\<betrag></yellow> gibt einem Spieler davon, auch wenn er offline ist.",
+        "Geld bekommst du zum Start, jeden Tag beim Betreten und für aktive Spielzeit.",
+        { "feature": "bank", "text": "Mit einer Bank hat jeder Server eigenes Geld. <yellow>/bank</yellow> oder ein Klick auf die Bank-Figur öffnet sie: auf einem Server einzahlen, auf dem anderen abheben." }
+      ]
+    },
+    {
+      "name": "server",
+      "aliases": ["netzwerk"],
+      "permission": "cyberente.server",
+      "title": "Server wechseln",
+      "lines": [
+        "<yellow>/server</yellow> zeigt alle Server. Ein Klick bringt dich hin, auch über das Schnellmenü oder eine Figur in der Welt.",
+        "<yellow>/server \\<name></yellow> wechselt direkt, <yellow>/server list</yellow> zeigt, wer wo spielt.",
+        "Der Chat kommt auf allen Servern an. Inventar, Homes und Welten hat jeder Server für sich."
+      ]
+    }
+  ]
+}
