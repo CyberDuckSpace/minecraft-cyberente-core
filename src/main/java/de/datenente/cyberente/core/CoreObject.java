@@ -42,10 +42,26 @@ public class CoreObject {
     @Getter
     @Setter
     public static class Network {
+        // false: this server is on its own, no chat, no list, no /server
+        private boolean enabled = false;
         // Database all servers share, e.g. "cyberente_network"; it has to exist. Empty = the own one of mysql.json
         private String database = "";
         // Name of this server in the list and for /server; each server needs its own
         private String server = "server";
+        // Address Java players use from outside, for the switch to this server. Empty = nobody can switch here
+        private String host = "";
+        private int port = 25565;
+        // The same for Bedrock players (Geyser). Empty = the same host; port 0 = no Bedrock players
+        private String bedrockHost = "";
+        private int bedrockPort = 19132;
+        // Chat from and to the other servers
+        private boolean chat = true;
+        // Names of the players in the server list; false = only their number
+        private boolean playerList = true;
+        // Joins and leaves from and to the other servers
+        private boolean joinMessages = true;
+        // /server <name>, menu and NPCs
+        private boolean switching = true;
     }
 
     /** {@code "restart"}. */

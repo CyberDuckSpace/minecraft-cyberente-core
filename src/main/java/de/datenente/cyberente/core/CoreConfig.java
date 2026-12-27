@@ -26,10 +26,13 @@ package de.datenente.cyberente.core;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import de.datenente.cyberente.configuration.BoundedConfig;
+import de.datenente.cyberente.network.NetworkSettings;
+import de.datenente.cyberente.network.ServerAddress;
 import de.datenente.cyberente.restart.Countdown;
 import de.datenente.cyberente.restart.RestartMode;
 import de.datenente.cyberente.utils.configuration.JsonFiles;
 import java.nio.file.Path;
+import java.util.Set;
 import java.util.logging.Logger;
 import java.util.regex.Pattern;
 
@@ -49,6 +52,13 @@ public final class CoreConfig extends BoundedConfig<CoreObject> {
 
     /** Prefix for log keys: a dotted literal would count as a message key (MessagesTest). */
     private static final String RESTART = "restart.";
+
+    private static final String NETWORK = "network.";
+
+    private static final int MAX_PORT = 65535;
+
+    /** Words that {@code /server} already uses. */
+    private static final Set<String> RESERVED_NAMES = Set.of("list", "npc");
 
     private static final Pattern SERVER_NAME = Pattern.compile("[a-z0-9_-]{1,32}");
 
@@ -95,9 +105,36 @@ public final class CoreConfig extends BoundedConfig<CoreObject> {
     /** Name of this server, for the other ones and {@code /server}. */
     public String getServerName() {
         String name = this.getStorage().getNetwork().getServer();
-        if (name != null && SERVER_NAME.matcher(name).matches()) return name;
-        warnOnce("network" + ".server", String.valueOf(name), "is no name (a-z, 0-9, _ and -), using server");
+        if (name != null && SERVER_NAME.matcher(name).matches() && !RESERVED_NAMES.contains(name)) return name;
+        warnOnce(NETWORK + "server", String.valueOf(name), "is no name (a-z, 0-9, _ and -), using server");
         return "server";
+    }
+
+    /** {@code network}: the connection to the other servers. */
+    public NetworkSettings getNetworkSettings() {
+        CoreObject.Network network = this.getStorage().getNetwork();
+        String host = host("host", network.getHost());
+        String bedrockHost = host("bedrockHost", network.getBedrockHost());
+        int port = bounded(NETWORK + "port", network.getPort(), 1, MAX_PORT);
+        int bedrockPort = bounded(NETWORK + "bedrockPort", network.getBedrockPort(), 0, MAX_PORT);
+        return new NetworkSettings(
+                network.isEnabled(),
+                getServerName(),
+                new ServerAddress(host, port),
+                new ServerAddress(bedrockHost.isEmpty() ? host : bedrockHost, bedrockPort),
+                network.isChat(),
+                network.isPlayerList(),
+                network.isJoinMessages(),
+                network.isSwitching());
+    }
+
+    /** A host without a port; {@code host:port} in one value is a common mistake, IPv6 has more colons. */
+    private String host(String key, String value) {
+        String host = value == null ? "" : value.trim();
+        boolean withPort = host.indexOf(':') >= 0 && host.indexOf(':') == host.lastIndexOf(':');
+        if (!withPort && host.chars().noneMatch(Character::isWhitespace)) return host;
+        warnOnce(NETWORK + key, host, "is no host (the port has its own key), nobody can switch here");
+        return "";
     }
 
     /** {@code restart.mode}; unknown values mean {@code stop} (logged). */

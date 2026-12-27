@@ -33,6 +33,7 @@ import de.datenente.cyberente.invsee.InvseeCommand;
 import de.datenente.cyberente.invsee.InvseeListener;
 import de.datenente.cyberente.menu.MenuDialogs;
 import de.datenente.cyberente.messages.Messages;
+import de.datenente.cyberente.network.Network;
 import de.datenente.cyberente.platform.BedrockPlayers;
 import de.datenente.cyberente.platform.ResourcePackPlayers;
 import de.datenente.cyberente.platform.ServerPlatform;
@@ -85,6 +86,7 @@ public final class CyberEnteCore extends JavaPlugin {
     private InvseeCommand invseeCommand;
     private ServerRestart serverRestart;
     private UpdaterModule updaterModule;
+    private Network network;
 
     // region Lifecycle
     @Override
@@ -127,6 +129,17 @@ public final class CyberEnteCore extends JavaPlugin {
                 this.serverRestart,
                 this.criticalWork);
         this.updaterModule.start();
+
+        this.network = new Network(
+                this,
+                this.coreConfig.getNetworkSettings(),
+                this.databases,
+                this.coreConfig.getSharedDatabase(),
+                this.taskScheduler,
+                this.messages,
+                this.menuDialogs,
+                this.bedrockPlayers);
+        this.network.start();
     }
 
     /**
@@ -158,6 +171,7 @@ public final class CyberEnteCore extends JavaPlugin {
             safely("invsee stop", this.invseeListener::stop);
             safely("inventory copies", this.groupInventories::copyAll);
         }
+        if (this.network != null) safely("network stop", this.network::stop);
         if (this.databases != null) safely("database close", this.databases::close);
     }
 
