@@ -34,6 +34,7 @@
   "command.server.usage": "/server [name|list]",
   "command.server.usage-npc": "/server npc create|remove <server>",
   "common.database-unavailable": "<red>Die Datenbank ist gerade nicht erreichbar, versuche es später noch einmal.</red>",
+  "common.no-permission": "<red>Dazu hast du keine Berechtigung.</red>",
   "common.player-only": "<red>Dieser Befehl kann nur von einem Spieler ausgeführt werden.</red>",
   "common.usage": "<red>Benutze {0}</red>",
   "inventories.failed": "<red>Dein Inventar für diese Welt konnte nicht geladen werden. Du behältst deine Items, sie sind hier aber gesperrt. Bitte sag einem Admin Bescheid.</red>",

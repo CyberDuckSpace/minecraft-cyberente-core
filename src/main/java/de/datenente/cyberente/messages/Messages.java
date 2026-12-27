@@ -47,6 +47,8 @@ import org.jspecify.annotations.Nullable;
  * {@code plugins/CyberEnte/messages.json}. Keys missing there are added on load, so new texts of an update
  * show up for editing. Values are MiniMessage strings (or lists of them); {@code {0}}, {@code {1}} … are
  * filled like {@link Message#text(String, Object...)}, as placeholders, never parsed.
+ *
+ * <p>What several plugins say is only in the texts of the core, see {@link #Messages(Class, Logger, Path, Messages)}.
  */
 public final class Messages {
 
@@ -59,6 +61,9 @@ public final class Messages {
 
     final Logger logger;
     final @Nullable Path file;
+
+    /** Where keys are looked up that this plugin does not have. */
+    private final @Nullable Messages shared;
 
     volatile Map<String, List<String>> texts = Map.of();
 
@@ -77,11 +82,26 @@ public final class Messages {
         this(owner, logger, dataDirectory, FILE_NAME);
     }
 
+    /**
+     * The texts of a plugin that builds on the core.
+     *
+     * @param shared the texts of the core, for all keys this plugin does not have itself
+     */
+    public Messages(Class<?> owner, Logger logger, @Nullable Path dataDirectory, Messages shared) {
+        this(owner, logger, dataDirectory, FILE_NAME, shared);
+    }
+
     /** @param fileName the file in the folder, for plugins that share one */
     public Messages(Class<?> owner, Logger logger, @Nullable Path dataDirectory, String fileName) {
+        this(owner, logger, dataDirectory, fileName, null);
+    }
+
+    private Messages(
+            Class<?> owner, Logger logger, @Nullable Path dataDirectory, String fileName, @Nullable Messages shared) {
         this.owner = owner;
         this.logger = logger;
         this.file = dataDirectory == null ? null : dataDirectory.resolve(fileName);
+        this.shared = shared;
     }
 
     /** Only the bundled texts, without a file in the plugin folder (tests). */
@@ -166,7 +186,7 @@ public final class Messages {
     // endregion
 
     // region Texts
-    /** All keys, in file order. */
+    /** All keys of this plugin, in file order; without the shared ones. */
     public List<String> keys() {
         return List.copyOf(this.texts.keySet());
     }
@@ -174,6 +194,7 @@ public final class Messages {
     /** The lines of a key; a missing key gives the key itself, so the gap is visible in the game. */
     public List<String> rawLines(String key) {
         List<String> lines = this.texts.get(key);
+        if (lines == null && this.shared != null) return this.shared.rawLines(key);
         if (lines == null) {
             this.logger.warning("Missing message key '" + key + "'");
             return List.of(key);
