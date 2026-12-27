@@ -26,6 +26,7 @@ package de.datenente.cyberente.menu;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import net.kyori.adventure.text.Component;
+import org.bukkit.Material;
 import org.bukkit.entity.Player;
 
 /**
@@ -33,9 +34,15 @@ import org.bukkit.entity.Player;
  *
  * @param permission only players with it see the button
  * @param shown asked on every open; false hides the button from everyone
+ * @param icon its item for players who see menus as chest
  * @param onClick runs on the player's thread
  */
-public record MenuButton(Component label, String permission, BooleanSupplier shown, Consumer<Player> onClick) {
+public record MenuButton(
+        Component label, String permission, BooleanSupplier shown, Material icon, Consumer<Player> onClick) {
+
+    public MenuButton(Component label, String permission, BooleanSupplier shown, Consumer<Player> onClick) {
+        this(label, permission, shown, MenuDialogs.DEFAULT_ICON, onClick);
+    }
 
     /** A button that is always there. */
     public MenuButton(Component label, String permission, Consumer<Player> onClick) {
