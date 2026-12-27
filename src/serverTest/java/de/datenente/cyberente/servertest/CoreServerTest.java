@@ -1,0 +1,107 @@
+/*
+ * MIT License
+ *
+ * Copyright (c) 2025 - 2026 KeksGauner, CyberEnte
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+package de.datenente.cyberente.servertest;
+
+import de.datenente.cyberente.core.CyberEnteCore;
+import de.datenente.cyberente.utils.serialization.NbtInventory;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.UUID;
+import org.bukkit.Material;
+import org.bukkit.block.ShulkerBox;
+import org.bukkit.enchantments.Enchantment;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.BlockStateMeta;
+
+/** The core without CyberEnte. */
+public final class CoreServerTest extends ServerTestPlugin {
+
+    @Override
+    protected void checks() {
+        CyberEnteCore core = getPlugin(CyberEnteCore.class);
+        check("the core runs", () -> isEnabled("CyberEnte-Core"));
+        check(
+                "inventories start",
+                () -> onServer(() -> {
+                    core.startInventories();
+                    return true;
+                }));
+        check("the updater is there", () -> isTrue(core.getUpdaterModule() != null, "no updater"));
+        check("texts are there", () -> isTrue(core.getMessages() != null, "no texts"));
+        check("items of the NBT API are read", CoreServerTest::readsOldItems);
+        check("money is on", () -> isTrue(core.getMoney().isPresent(), "no money"));
+        if (!DATABASE) {
+            check("money without a database", () -> MoneyChecks.failsWithoutDatabase(core));
+            check("the network is off", () -> {
+                isTrue(!core.getNetwork().isEnabled(), "network is on");
+                isTrue(getServer().getCommandMap().getCommand("server") == null, "/server is there");
+            });
+            return;
+        }
+        check("a player is saved", () -> savesPlayer(core));
+        MoneyChecks money = new MoneyChecks(core);
+        check("a booking changes balance and log", money::books);
+        check("nobody gets below 0 or above the limit", money::keepsTheLimits);
+        check("a key books once", money::booksAKeyOnce);
+        check("a key books once with two servers at once", money::booksAKeyOnceOnTwoServers);
+        check("parallel transfers of two servers keep the sum", money::keepsTheSum);
+        check("parallel withdrawals never give more than there is", money::withdrawsOnlyWhatIsThere);
+        check("starting balance and daily reward come once", money::greetsOnce);
+        check("names, top list and set", money::findsAndSets);
+        check("money commands of the console", () -> money.runsCommands(this::command));
+        check(
+                "Vault books",
+                () -> onServer(() -> {
+                    MoneyChecks.booksThroughVault(core);
+                    return true;
+                }));
+        new NetworkChecks(this, core).run();
+    }
+
+    private void command(String line) throws Exception {
+        onServer(() -> getServer().dispatchCommand(getServer().getConsoleSender(), line));
+    }
+
+    /** {@code old-items.txt} was written by the Item-NBT-API 2.16.1: 41 slots with items of many kinds. */
+    private static void readsOldItems() throws Exception {
+        String old;
+        try (InputStream file = CoreServerTest.class.getResourceAsStream("/old-items.txt")) {
+            old = new String(file.readAllBytes(), StandardCharsets.UTF_8);
+        }
+        ItemStack[] items = NbtInventory.itemStackArrayFromBase64(old);
+        isTrue(items.length == 41 && items[2] == null && items[40].getType() == Material.SHIELD, "wrong slots");
+        isTrue(items[0].getEnchantmentLevel(Enchantment.SHARPNESS) == 5, "the sword lost its enchantment");
+        ShulkerBox box = (ShulkerBox) ((BlockStateMeta) items[1].getItemMeta()).getBlockState();
+        isTrue(items[0].equals(box.getInventory().getItem(3)), "the box lost the sword");
+        ItemStack[] again = NbtInventory.itemStackArrayFromBase64(NbtInventory.itemStackArrayToBase64(items));
+        isTrue(Arrays.equals(items, again), "the new format changes items");
+    }
+
+    private static void savesPlayer(CyberEnteCore core) throws Exception {
+        UUID id = UUID.randomUUID();
+        await(core.getDatabases().getPlayerDatabase().createOrUpdate(id, "Test"));
+        isTrue(await(core.getDatabases().getPlayerDatabase().getPlayer(id)).isPresent(), "player is missing");
+    }
+}

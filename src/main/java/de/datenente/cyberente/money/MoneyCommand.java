@@ -1,0 +1,242 @@
+/*
+ * MIT License
+ *
+ * Copyright (c) 2025 - 2026 KeksGauner, CyberEnte
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+package de.datenente.cyberente.money;
+
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import de.datenente.cyberente.commands.brigadier.Nodes;
+import de.datenente.cyberente.commands.brigadier.TreeCommand;
+import de.datenente.cyberente.messages.Messages;
+import io.papermc.paper.command.brigadier.CommandSourceStack;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.OptionalLong;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Consumer;
+import java.util.logging.Logger;
+import org.bukkit.command.Command;
+import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
+import org.jetbrains.annotations.NotNull;
+
+/** {@code /money [spieler|top]} and, for admins, {@code /money give|take|set <spieler> <betrag>}. */
+final class MoneyCommand extends Command implements TreeCommand {
+
+    static final String PERMISSION = "cyberente.money";
+    static final String OTHERS_PERMISSION = "cyberente.money.others";
+    static final String MANAGE_PERMISSION = "cyberente.money.manage";
+
+    private static final String TOP = "top";
+    private static final int TOP_LIMIT = 10;
+
+    private final Logger logger;
+    private final MoneyService money;
+    private final AccountLookup accounts;
+    private final Messages messages;
+
+    /** What an admin can do with an account. */
+    private enum Change {
+        GIVE(1, "money.admin.given") {
+            @Override
+            CompletableFuture<Booking> book(MoneyService money, Account account, long amount, String reason) {
+                return money.deposit(account.player(), amount, reason);
+            }
+        },
+        TAKE(1, "money.admin.taken") {
+            @Override
+            CompletableFuture<Booking> book(MoneyService money, Account account, long amount, String reason) {
+                return money.withdraw(account.player(), amount, reason);
+            }
+        },
+        SET(0, "money.admin.set") {
+            @Override
+            CompletableFuture<Booking> book(MoneyService money, Account account, long amount, String reason) {
+                return money.set(account.player(), amount, reason);
+            }
+        };
+
+        private final long min;
+        private final String messageKey;
+
+        Change(long min, String messageKey) {
+            this.min = min;
+            this.messageKey = messageKey;
+        }
+
+        abstract CompletableFuture<Booking> book(MoneyService money, Account account, long amount, String reason);
+
+        String word() {
+            return name().toLowerCase(Locale.ROOT);
+        }
+
+        static Optional<Change> of(String word) {
+            for (Change change : values()) {
+                if (change.word().equalsIgnoreCase(word)) return Optional.of(change);
+            }
+            return Optional.empty();
+        }
+    }
+
+    MoneyCommand(Logger logger, MoneyService money, AccountLookup accounts, Messages messages) {
+        super(
+                "money",
+                messages.raw("command.money.description"),
+                messages.raw("command.money.usage"),
+                List.of("geld", "coins"));
+        this.setPermission(PERMISSION);
+        this.logger = logger;
+        this.money = money;
+        this.accounts = accounts;
+        this.messages = messages;
+    }
+
+    @Override
+    public boolean execute(
+            @NotNull CommandSender sender, @NotNull String commandLabel, @NotNull String @NotNull [] args) {
+        if (!this.testPermission(sender)) return true;
+        switch (args.length) {
+            case 0 -> this.showOwn(sender);
+            case 1 -> this.showOther(sender, args[0]);
+            case 3 -> this.change(sender, args[0], args[1], args[2]);
+            default -> this.usage(sender);
+        }
+        return true;
+    }
+
+    private void usage(CommandSender sender) {
+        boolean manages = sender.hasPermission(MANAGE_PERMISSION);
+        String usage = manages ? this.messages.raw("command.money.usage-manage") : this.getUsage();
+        this.messages.send(sender, "common.usage", usage);
+    }
+
+    // region Balance and top list
+    private void showOwn(CommandSender sender) {
+        if (!(sender instanceof Player player)) {
+            this.usage(sender);
+            return;
+        }
+        answer(
+                sender,
+                this.money.balance(player.getUniqueId()),
+                balance -> this.messages.send(sender, "money.own", this.money.format(balance)));
+    }
+
+    private void showOther(CommandSender sender, String name) {
+        boolean isTop = name.equalsIgnoreCase(TOP);
+        if (!isTop && name.equalsIgnoreCase(sender.getName())) {
+            this.showOwn(sender);
+            return;
+        }
+        if (!sender.hasPermission(OTHERS_PERMISSION)) {
+            this.messages.send(sender, "money.own-only");
+            return;
+        }
+        if (isTop) {
+            answer(sender, this.money.top(TOP_LIMIT), accounts -> this.showTop(sender, accounts));
+            return;
+        }
+        this.find(
+                sender,
+                name,
+                account -> this.messages.send(
+                        sender, "money.other", account.name(), this.money.format(account.balance())));
+    }
+
+    private void showTop(CommandSender sender, List<Account> accounts) {
+        if (accounts.isEmpty()) {
+            this.messages.send(sender, "money.top.empty");
+            return;
+        }
+        this.messages.send(sender, "money.top.header");
+        int place = 1;
+        for (Account account : accounts) {
+            this.messages.send(
+                    sender, "money.top.entry", place++, account.name(), this.money.format(account.balance()));
+        }
+    }
+    // endregion
+
+    // region Admins
+    private void change(CommandSender sender, String word, String name, String amountText) {
+        Optional<Change> known = Change.of(word);
+        if (known.isEmpty() || !sender.hasPermission(MANAGE_PERMISSION)) {
+            this.usage(sender);
+            return;
+        }
+        Change change = known.get();
+        OptionalLong amount = Amounts.parse(amountText, change.min);
+        if (amount.isEmpty()) {
+            this.messages.send(sender, "money.bad-amount", amountText);
+            return;
+        }
+        String reason = change.word() + " by " + sender.getName();
+        this.find(
+                sender,
+                name,
+                account -> answer(
+                        sender,
+                        change.book(this.money, account, amount.getAsLong(), reason),
+                        booking -> this.changed(sender, change, account, amount.getAsLong(), booking)));
+    }
+
+    private void changed(CommandSender sender, Change change, Account account, long amount, Booking booking) {
+        String balance = this.money.format(booking.balance());
+        switch (booking.status()) {
+            case NOT_ENOUGH -> this.messages.send(sender, "money.other", account.name(), balance);
+            case ACCOUNT_FULL -> this.messages.send(sender, "money.account-full", account.name());
+            case BOOKED, ALREADY_BOOKED -> {
+                this.logger.info(sender.getName() + ": money " + change.word() + " " + account.name() + " " + amount
+                        + ", balance " + booking.balance());
+                this.messages.send(sender, change.messageKey, account.name(), this.money.format(amount), balance);
+            }
+        }
+    }
+    // endregion
+
+    // region Answers
+    private void find(CommandSender sender, String name, Consumer<Account> then) {
+        answer(
+                sender,
+                this.accounts.find(name),
+                found -> found.ifPresentOrElse(then, () -> this.messages.send(sender, "stats.never-joined", name)));
+    }
+
+    private <T> void answer(CommandSender sender, CompletableFuture<T> result, Consumer<T> then) {
+        result.whenComplete((value, error) -> {
+            if (error == null) then.accept(value);
+            else this.messages.send(sender, "common.database-unavailable");
+        });
+    }
+    // endregion
+
+    @Override
+    public void arguments(LiteralArgumentBuilder<CommandSourceStack> root, Nodes nodes) {
+        for (Change change : Change.values()) {
+            root.then(nodes.literal(change.word(), MANAGE_PERMISSION)
+                    .then(nodes.player("spieler").then(nodes.number("betrag", change.min, Amounts.MAX))));
+        }
+        root.then(nodes.literal(TOP, OTHERS_PERMISSION));
+        root.then(nodes.player("spieler").requires(source -> source.getSender().hasPermission(OTHERS_PERMISSION)));
+    }
+}

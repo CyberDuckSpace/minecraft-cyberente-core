@@ -1,10 +1,48 @@
-name: CyberEnte-Extended
+name: CyberEnte-Core
 version: '${version}'
 
-main: de.datenente.cyberente.extended.CyberEnteExtended
+main: de.datenente.cyberente.core.CyberEnteCore
 api-version: '26.2'
 folia-supported: true
 
+load: STARTUP
+
 website: https://cyberduckspace.de
-description:  Ein maßgeschneidertes Minecraft Paper-Plugin für den privaten CyberEnte-Server. Der Bibliotheken für das Minecraft Paper-Plugin CyberEnte enthält, die für den Betrieb des Plugins erforderlich sind.
+description: 'CyberEnte Core – Paper-Plugin für Minecraft: Datenbank, Inventare, Menüs, Updater und Bibliotheken der CyberEnte-Plugins. Für den CyberEnte-Server.'
 authors: [CyberEnte, KeksGauner]
+
+dependencies:
+  server:
+    floodgate:
+      load: BEFORE
+      required: false
+      join-classpath: true
+    Geyser-Spigot:
+      load: BEFORE
+      required: false
+      join-classpath: true
+    # Money for other plugins; VaultUnlocked has the same name
+    Vault:
+      load: BEFORE
+      required: false
+      join-classpath: true
+
+permissions:
+  cyberente.money:
+    description: Erlaubt /money (/geld, /coins) - eigenes Geld.
+    default: true
+  cyberente.money.others:
+    description: /money für andere Spieler und die Bestenliste (top).
+    default: op
+  cyberente.money.manage:
+    description: /money give, take und set.
+    default: op
+  cyberente.pay:
+    description: Erlaubt /pay (/bezahlen, /zahlen) - anderen Spielern Geld geben.
+    default: true
+  cyberente.server:
+    description: Erlaubt /server - Server im Netzwerk ansehen und wechseln, auch über Menü und NPC.
+    default: true
+  cyberente.server.npc:
+    description: Erlaubt /server npc - NPCs für den Serverwechsel aufstellen und entfernen.
+    default: op
