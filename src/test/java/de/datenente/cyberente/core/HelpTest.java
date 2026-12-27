@@ -55,7 +55,7 @@ class HelpTest {
     @Test
     void theNamesStay() {
         assertEquals(
-                List.of("money", "server"),
+                List.of("money", "server", "update"),
                 TOPICS.stream().map(topic -> topic.get("name").getAsString()).toList());
     }
 

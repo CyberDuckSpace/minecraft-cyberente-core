@@ -23,6 +23,7 @@
  */
 package de.datenente.cyberente.core;
 
+import de.datenente.cyberente.commands.brigadier.BrigadierCommands;
 import de.datenente.cyberente.configuration.MySQLConfig;
 import de.datenente.cyberente.configuration.WorldsConfig;
 import de.datenente.cyberente.hibernate.Databases;
@@ -32,6 +33,7 @@ import de.datenente.cyberente.inventories.LockedItemsListener;
 import de.datenente.cyberente.invsee.InvseeCommand;
 import de.datenente.cyberente.invsee.InvseeListener;
 import de.datenente.cyberente.menu.MenuDialogs;
+import de.datenente.cyberente.menu.TextPage;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.money.MoneyModule;
 import de.datenente.cyberente.money.MoneyService;
@@ -42,10 +44,14 @@ import de.datenente.cyberente.platform.ResourcePackPlayers;
 import de.datenente.cyberente.platform.ServerPlatform;
 import de.datenente.cyberente.restart.CriticalWork;
 import de.datenente.cyberente.restart.ServerRestart;
+import de.datenente.cyberente.root.RootCommand;
 import de.datenente.cyberente.scheduler.PaperFoliaTaskScheduler;
 import de.datenente.cyberente.scheduler.TaskScheduler;
+import de.datenente.cyberente.updater.UpdateNotifyListener;
 import de.datenente.cyberente.updater.UpdaterModule;
+import de.datenente.cyberente.updater.pack.ResourcePackListener;
 import de.datenente.cyberente.utils.worlds.WorldTypes;
+import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -95,6 +101,7 @@ public final class CyberEnteCore extends JavaPlugin {
     private ServerRestart serverRestart;
     private UpdaterModule updaterModule;
     private Network network;
+    private RootCommand rootCommand;
 
     @Getter(AccessLevel.NONE)
     private @Nullable MoneyModule moneyModule;
@@ -132,6 +139,7 @@ public final class CyberEnteCore extends JavaPlugin {
                 this.coreConfig.getRestartMode(),
                 this.coreConfig.getRestartCountdownSeconds(),
                 this.criticalWork);
+        SpaceSwitch.takeOver(this.folder, logger);
         this.updaterModule = new UpdaterModule(
                 this,
                 getFile().toPath(),
@@ -142,6 +150,18 @@ public final class CyberEnteCore extends JavaPlugin {
                 this.serverRestart,
                 this.criticalWork);
         this.updaterModule.start();
+        listen(new UpdateNotifyListener(this.updaterModule));
+        listen(new ResourcePackListener(this.updaterModule));
+        this.rootCommand = new RootCommand(
+                this.updaterModule,
+                this.serverRestart,
+                new TextPage(this.menuDialogs, this.messages),
+                this.bedrockPlayers,
+                this.messages);
+        getLifecycleManager()
+                .registerEventHandler(
+                        LifecycleEvents.COMMANDS,
+                        event -> BrigadierCommands.register(event.registrar(), List.of(this.rootCommand)));
         if (this.coreConfig.isMoneyEnabled()) startMoney();
 
         this.network = new Network(
@@ -199,6 +219,11 @@ public final class CyberEnteCore extends JavaPlugin {
         this.invseeCommand = new InvseeCommand(
                 this.databases.getPlayerDatabase(), this.groupInventories.access(), this.taskScheduler, this.messages);
         listen(this.invseeListener);
+    }
+
+    /** The folder of CyberEnte, only for CyberEnte-Space up to 0.2.2. */
+    public Path getSharedFolder() {
+        return this.folder.old();
     }
 
     @Override

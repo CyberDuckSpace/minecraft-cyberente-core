@@ -141,7 +141,7 @@ final class BankMenu {
                 typed("bank.withdraw", Move.WITHDRAW),
                 all("bank.all.deposit", Move.DEPOSIT),
                 all("bank.all.withdraw", Move.WITHDRAW));
-        ActionButton close = this.dialogs.button(this.messages.text("bank.close"), (clicker, view) -> {});
+        ActionButton close = this.dialogs.button(this.messages.text("menu.close"), (clicker, view) -> {});
         this.dialogs.show(
                 player, this.messages.text("bank.title"), body, List.of(amount), buttons, MenuDialogs.COLUMNS, close);
     }
