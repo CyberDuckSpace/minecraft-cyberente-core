@@ -24,7 +24,10 @@
 package de.datenente.cyberente.core;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import de.datenente.cyberente.money.MoneySettings;
 import de.datenente.cyberente.restart.RestartMode;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -74,5 +77,25 @@ class CoreConfigTest {
         CoreConfig config = new CoreConfig(LOGGER, folder);
         assertEquals("net", config.getSharedDatabase());
         assertEquals("server", config.getServerName());
+    }
+
+    @Test
+    void moneyIsOnWithSmallAmounts(@TempDir Path folder) throws IOException {
+        Files.writeString(folder.resolve(CoreConfig.FILE_NAME), "{\"configVersion\": 1}");
+        CoreConfig config = new CoreConfig(LOGGER, folder);
+        assertTrue(config.isMoneyEnabled());
+        assertEquals(new MoneySettings("Space Coins", 100, 10, 5, 30), config.getMoneySettings());
+        assertTrue(Files.readString(folder.resolve(CoreConfig.FILE_NAME)).contains("startingBalance"));
+    }
+
+    @Test
+    void unusableMoneyValuesAreLimited(@TempDir Path folder) throws IOException {
+        Files.writeString(
+                folder.resolve(CoreConfig.FILE_NAME),
+                "{\"configVersion\": 1, \"money\": {\"enabled\": false, \"currency\": \" \", \"startingBalance\": -5,"
+                        + " \"dailyReward\": 0, \"playtimeReward\": 2000000, \"playtimeMinutes\": 0}}");
+        CoreConfig config = new CoreConfig(LOGGER, folder);
+        assertFalse(config.isMoneyEnabled());
+        assertEquals(new MoneySettings("Space Coins", 0, 0, 1_000_000, 1), config.getMoneySettings());
     }
 }

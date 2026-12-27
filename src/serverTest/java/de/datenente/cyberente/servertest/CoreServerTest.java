@@ -51,7 +51,32 @@ public final class CoreServerTest extends ServerTestPlugin {
         check("the updater is there", () -> isTrue(core.getUpdaterModule() != null, "no updater"));
         check("texts are there", () -> isTrue(core.getMessages() != null, "no texts"));
         check("items of the NBT API are read", CoreServerTest::readsOldItems);
-        if (DATABASE) check("a player is saved", () -> savesPlayer(core));
+        check("money is on", () -> isTrue(core.getMoney().isPresent(), "no money"));
+        if (!DATABASE) {
+            check("money without a database", () -> MoneyChecks.failsWithoutDatabase(core));
+            return;
+        }
+        check("a player is saved", () -> savesPlayer(core));
+        MoneyChecks money = new MoneyChecks(core);
+        check("a booking changes balance and log", money::books);
+        check("nobody gets below 0 or above the limit", money::keepsTheLimits);
+        check("a key books once", money::booksAKeyOnce);
+        check("a key books once with two servers at once", money::booksAKeyOnceOnTwoServers);
+        check("parallel transfers of two servers keep the sum", money::keepsTheSum);
+        check("parallel withdrawals never give more than there is", money::withdrawsOnlyWhatIsThere);
+        check("starting balance and daily reward come once", money::greetsOnce);
+        check("names, top list and set", money::findsAndSets);
+        check("money commands of the console", () -> money.runsCommands(this::command));
+        check(
+                "Vault books",
+                () -> onServer(() -> {
+                    MoneyChecks.booksThroughVault(core);
+                    return true;
+                }));
+    }
+
+    private void command(String line) throws Exception {
+        onServer(() -> getServer().dispatchCommand(getServer().getConsoleSender(), line));
     }
 
     /** {@code old-items.txt} was written by the Item-NBT-API 2.16.1: 41 slots with items of many kinds. */

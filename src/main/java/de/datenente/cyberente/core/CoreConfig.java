@@ -26,6 +26,7 @@ package de.datenente.cyberente.core;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import de.datenente.cyberente.configuration.BoundedConfig;
+import de.datenente.cyberente.money.MoneySettings;
 import de.datenente.cyberente.restart.Countdown;
 import de.datenente.cyberente.restart.RestartMode;
 import de.datenente.cyberente.utils.configuration.JsonFiles;
@@ -50,6 +51,13 @@ public final class CoreConfig extends BoundedConfig<CoreObject> {
     /** Prefix for log keys: a dotted literal would count as a message key (MessagesTest). */
     private static final String RESTART = "restart.";
 
+    private static final String MONEY = "money.";
+
+    static final String DEFAULT_CURRENCY = "Space Coins";
+    private static final int MAX_CURRENCY_LENGTH = 32;
+    private static final int MAX_REWARD = 1_000_000;
+    private static final int MAX_PLAYTIME_MINUTES = 24 * 60;
+
     private static final Pattern SERVER_NAME = Pattern.compile("[a-z0-9_-]{1,32}");
 
     public CoreConfig(Logger logger, Path dataDirectory) {
@@ -62,6 +70,7 @@ public final class CoreConfig extends BoundedConfig<CoreObject> {
         if (config == null) return;
         if (config.getRestart() == null) config.setRestart(new CoreObject.Restart());
         if (config.getNetwork() == null) config.setNetwork(new CoreObject.Network());
+        if (config.getMoney() == null) config.setMoney(new CoreObject.Money());
         if (config.getConfigVersion() < CONFIG_VERSION) {
             takeRestart(config.getRestart());
             config.setConfigVersion(CONFIG_VERSION);
@@ -98,6 +107,26 @@ public final class CoreConfig extends BoundedConfig<CoreObject> {
         if (name != null && SERVER_NAME.matcher(name).matches()) return name;
         warnOnce("network" + ".server", String.valueOf(name), "is no name (a-z, 0-9, _ and -), using server");
         return "server";
+    }
+
+    public boolean isMoneyEnabled() {
+        return this.getStorage().getMoney().isEnabled();
+    }
+
+    public MoneySettings getMoneySettings() {
+        CoreObject.Money money = this.getStorage().getMoney();
+        return new MoneySettings(
+                currency(money.getCurrency()),
+                bounded(MONEY + "startingBalance", money.getStartingBalance(), 0, MAX_REWARD),
+                bounded(MONEY + "dailyReward", money.getDailyReward(), 0, MAX_REWARD),
+                bounded(MONEY + "playtimeReward", money.getPlaytimeReward(), 0, MAX_REWARD),
+                bounded(MONEY + "playtimeMinutes", money.getPlaytimeMinutes(), 1, MAX_PLAYTIME_MINUTES));
+    }
+
+    private String currency(String name) {
+        if (name != null && !name.isBlank() && name.length() <= MAX_CURRENCY_LENGTH) return name.trim();
+        warnOnce(MONEY + "currency", String.valueOf(name), "is no name, using " + DEFAULT_CURRENCY);
+        return DEFAULT_CURRENCY;
     }
 
     /** {@code restart.mode}; unknown values mean {@code stop} (logged). */

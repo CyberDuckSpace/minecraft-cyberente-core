@@ -38,6 +38,25 @@ public class CoreObject {
     // Connection between servers of the same MariaDB
     private Network network = new Network();
 
+    // One currency for all servers of the shared database
+    private Money money = new Money();
+
+    /** {@code "money"}. An amount of 0 switches that way of earning off. */
+    @Getter
+    @Setter
+    public static class Money {
+        // /money, /pay and Vault; needs the database
+        private boolean enabled = true;
+        private String currency = CoreConfig.DEFAULT_CURRENCY;
+        // Once per player
+        private int startingBalance = 100;
+        // Once per day and player
+        private int dailyReward = 10;
+        // Each time a player was active (not AFK) for playtimeMinutes
+        private int playtimeReward = 5;
+        private int playtimeMinutes = 30;
+    }
+
     /** {@code "network"}. */
     @Getter
     @Setter

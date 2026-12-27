@@ -33,6 +33,9 @@ import de.datenente.cyberente.invsee.InvseeCommand;
 import de.datenente.cyberente.invsee.InvseeListener;
 import de.datenente.cyberente.menu.MenuDialogs;
 import de.datenente.cyberente.messages.Messages;
+import de.datenente.cyberente.money.MoneyModule;
+import de.datenente.cyberente.money.MoneyService;
+import de.datenente.cyberente.platform.AfkState;
 import de.datenente.cyberente.platform.BedrockPlayers;
 import de.datenente.cyberente.platform.ResourcePackPlayers;
 import de.datenente.cyberente.platform.ServerPlatform;
@@ -43,11 +46,14 @@ import de.datenente.cyberente.scheduler.TaskScheduler;
 import de.datenente.cyberente.updater.UpdaterModule;
 import de.datenente.cyberente.utils.worlds.WorldTypes;
 import java.nio.file.Path;
+import java.util.Optional;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import lombok.AccessLevel;
 import lombok.Getter;
 import org.bukkit.event.Listener;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Composition root of the core: what CyberEnte and CyberEnte-Space share (database, inventories, menus, texts,
@@ -69,6 +75,8 @@ public final class CyberEnteCore extends JavaPlugin {
 
     private final CriticalWork criticalWork = new CriticalWork();
     private final InvseeListener invseeListener = new InvseeListener();
+    /** CyberEnte tells it who is AFK. */
+    private final AfkState afkState = new AfkState();
 
     private Path sharedFolder;
     private ServerPlatform platform;
@@ -85,6 +93,9 @@ public final class CyberEnteCore extends JavaPlugin {
     private InvseeCommand invseeCommand;
     private ServerRestart serverRestart;
     private UpdaterModule updaterModule;
+
+    @Getter(AccessLevel.NONE)
+    private @Nullable MoneyModule moneyModule;
 
     // region Lifecycle
     @Override
@@ -127,6 +138,25 @@ public final class CyberEnteCore extends JavaPlugin {
                 this.serverRestart,
                 this.criticalWork);
         this.updaterModule.start();
+        if (this.coreConfig.isMoneyEnabled()) startMoney();
+    }
+
+    private void startMoney() {
+        this.moneyModule = new MoneyModule(
+                this,
+                this.databases,
+                this.coreConfig.getSharedDatabase(),
+                this.coreConfig.getServerName(),
+                this.coreConfig.getMoneySettings(),
+                this.taskScheduler,
+                this.messages,
+                this.afkState);
+        this.moneyModule.start(this, this.databases);
+    }
+
+    /** The money of all servers; empty if it is switched off in {@code core.json}. */
+    public Optional<MoneyService> getMoney() {
+        return Optional.ofNullable(this.moneyModule).map(MoneyModule::getService);
     }
 
     /**
