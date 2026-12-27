@@ -40,7 +40,7 @@ import java.util.Optional;
 import java.util.logging.Logger;
 
 /**
- * {@code plugins/CyberEnte/updater-lock.json} (until ADR-030 {@code updater-state.json}, renamed on start): what the
+ * {@code plugins/CyberEnte-Core/updater-lock.json} (until ADR-030 {@code updater-state.json}, renamed on start): what the
  * updater activated, so it survives a restart without asking GitHub (the Java pack sent on join), and the time of
  * the last check. Read on the main thread, written by async installs.
  */

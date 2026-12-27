@@ -26,7 +26,7 @@ package de.datenente.cyberente.core;
 import lombok.Getter;
 import lombok.Setter;
 
-/** {@code plugins/CyberEnte/core.json}. Gson keeps the defaults for missing keys. */
+/** {@code plugins/CyberEnte-Core/config.json}. Gson keeps the defaults for missing keys. */
 @Getter
 @Setter
 public class CoreObject {
@@ -38,7 +38,7 @@ public class CoreObject {
     // Connection between servers of the same MariaDB
     private Network network = new Network();
 
-    // One currency for all servers of the shared database
+    // One currency for all servers of the shared database; with the bank each server has its own money
     private Money money = new Money();
 
     /** {@code "money"}. An amount of 0 switches that way of earning off. */
@@ -55,6 +55,10 @@ public class CoreObject {
         // Each time a player was active (not AFK) for playtimeMinutes
         private int playtimeReward = 5;
         private int playtimeMinutes = 30;
+        // true: each server has its own money, /bank moves it between them. The money from before is on the bank
+        private boolean bank = false;
+        // Players in /money top
+        private int topLimit = 10;
     }
 
     /** {@code "network"}. */
@@ -81,6 +85,8 @@ public class CoreObject {
         private boolean joinMessages = true;
         // /server <name>, menu and NPCs
         private boolean switching = true;
+        // Light and sound before a player leaves
+        private boolean switchEffect = true;
     }
 
     /** {@code "restart"}. */

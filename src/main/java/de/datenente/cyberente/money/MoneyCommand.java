@@ -28,10 +28,12 @@ import de.datenente.cyberente.commands.brigadier.Nodes;
 import de.datenente.cyberente.commands.brigadier.TreeCommand;
 import de.datenente.cyberente.messages.Messages;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.OptionalLong;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 import java.util.logging.Logger;
@@ -48,7 +50,6 @@ final class MoneyCommand extends Command implements TreeCommand {
     static final String MANAGE_PERMISSION = "cyberente.money.manage";
 
     private static final String TOP = "top";
-    private static final int TOP_LIMIT = 10;
 
     private final Logger logger;
     private final MoneyService money;
@@ -136,10 +137,23 @@ final class MoneyCommand extends Command implements TreeCommand {
             this.usage(sender);
             return;
         }
-        answer(
-                sender,
-                this.money.balance(player.getUniqueId()),
-                balance -> this.messages.send(sender, "money.own", this.money.format(balance)));
+        answer(sender, this.money.balance(player.getUniqueId()), balance -> {
+            if (this.hasBank()) this.showWithBank(sender, "money.own.bank", player.getUniqueId(), balance);
+            else this.messages.send(sender, "money.own", this.money.format(balance));
+        });
+    }
+
+    private boolean hasBank() {
+        return this.money.getSettings().bank();
+    }
+
+    private void showWithBank(CommandSender sender, String messageKey, UUID player, long balance, Object... before) {
+        answer(sender, this.money.onBank(player), bank -> {
+            List<Object> values = new ArrayList<>(List.of(before));
+            values.add(this.money.format(balance));
+            values.add(this.money.format(bank));
+            this.messages.send(sender, messageKey, values.toArray());
+        });
     }
 
     private void showOther(CommandSender sender, String name) {
@@ -153,14 +167,19 @@ final class MoneyCommand extends Command implements TreeCommand {
             return;
         }
         if (isTop) {
-            answer(sender, this.money.top(TOP_LIMIT), accounts -> this.showTop(sender, accounts));
+            answer(
+                    sender,
+                    this.money.top(this.money.getSettings().topLimit()),
+                    accounts -> this.showTop(sender, accounts));
             return;
         }
-        this.find(
-                sender,
-                name,
-                account -> this.messages.send(
-                        sender, "money.other", account.name(), this.money.format(account.balance())));
+        this.find(sender, name, account -> {
+            if (this.hasBank()) {
+                this.showWithBank(sender, "money.other.bank", account.player(), account.balance(), account.name());
+            } else {
+                this.messages.send(sender, "money.other", account.name(), this.money.format(account.balance()));
+            }
+        });
     }
 
     private void showTop(CommandSender sender, List<Account> accounts) {

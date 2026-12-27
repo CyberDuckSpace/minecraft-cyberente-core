@@ -161,7 +161,7 @@ final class NetworkLink {
     }
 
     private void tellNameTaken() {
-        String name = "The name " + this.settings.server() + " (network.server in core.json) ";
+        String name = "The name " + this.settings.server() + " (network.server in CyberEnte-Core/config.json) ";
         if (!this.nameTaken) {
             this.nameTaken = true;
             this.nameTakenAt = System.nanoTime();

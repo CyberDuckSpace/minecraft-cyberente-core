@@ -1,0 +1,47 @@
+{
+  "topics": [
+    {
+      "name": "money",
+      "aliases": ["geld", "coins"],
+      "permission": "cyberente.money",
+      "title": "Geld",
+      "lines": [
+        "<yellow>/money</yellow> zeigt dein Geld.",
+        "<yellow>/pay \\<spieler> \\<betrag></yellow> gibt einem Spieler davon, auch wenn er offline ist.",
+        "Geld bekommst du zum Start, jeden Tag beim Betreten und für aktive Spielzeit.",
+        { "feature": "bank", "text": "Mit einer Bank hat jeder Server eigenes Geld. <yellow>/bank</yellow> oder ein Klick auf die Bank-Figur öffnet sie: auf einem Server einzahlen, auf dem anderen abheben." }
+      ]
+    },
+    {
+      "name": "server",
+      "aliases": ["netzwerk"],
+      "permission": "cyberente.server",
+      "title": "Server wechseln",
+      "lines": [
+        "<yellow>/server</yellow> zeigt alle Server. Ein Klick bringt dich hin, auch über das Schnellmenü oder eine Figur in der Welt.",
+        "<yellow>/server \\<name></yellow> wechselt direkt, <yellow>/server list</yellow> zeigt, wer wo spielt.",
+        "Der Chat kommt auf allen Servern an. Inventar, Homes und Welten hat jeder Server für sich."
+      ]
+    },
+    {
+      "name": "update",
+      "aliases": ["updates"],
+      "permission": "cyberente.update",
+      "title": "Updates und Neustart",
+      "lines": [
+        "Bei einer Neuinstallation ist der Updater an, auf bestehenden Servern bleibt die Einstellung. Einschalten mit <yellow>/cyberente update enable</yellow> (gilt sofort und wird in <white>updater.json</white> gespeichert) oder <white>enabled</white> in <white>updater.json</white> auf <white>true</white> setzen und neu starten.",
+        "Beim Start und danach alle 8 Stunden (<white>checkOnStart</white> und <white>checkIntervalMinutes</white> in <white>updater.json</white>, 0 = nicht regelmäßig) prüft das Plugin, ob es neue Versionen gibt: CyberEnte mit Core und Space (GitHub), weitere Plugins aus <white>updater.json</white> (Modrinth/GitHub/direkter Link) und das Resource Pack. OPs bekommen beim Join einen Hinweis \u2013 nur die Einträge mit Update, je eine Zeile.",
+        "<yellow>/cyberente update</yellow> zeigt nur die Einträge mit Update aus der letzten Prüfung, je eine Zeile mit <aqua>[installieren]</aqua> zum Anklicken (Hover: Quelle und Zustand; Bedrock: der Befehl zum Abtippen). Ist alles aktuell, kommt nur eine Zeile mit der Anzahl (Hover: wann geprüft wird). <yellow>/cyberente update list [seite]</yellow> zeigt alle Einträge mit Version, Quelle und Zustand, seitenweise zum Blättern. <yellow>/cyberente update help</yellow> listet alle Update-Befehle, die du benutzen darfst.",
+        "<yellow>/cyberente update check</yellow> prüft jetzt, installiert danach wie die automatische Prüfung alles mit <white>autoUpdate: true</white> und zeigt wie <yellow>/cyberente update</yellow>, was noch offen ist; automatisch Installiertes steht in einer Zeile (Details im Hover).",
+        "<yellow>/cyberente update info \\<eintrag></yellow> zeigt für einen Eintrag alle Schalter, die Quelle, installierte und verfügbare Version der letzten Prüfung und die Backups. Mit Schalter-Recht schaltest du die Schalter per Klick um (Bedrock: Knöpfe im Formular).",
+        "Installiert wird mit <yellow>/cyberente update install \\<ziel|all></yellow> und nur mit Prüfsumme. Automatisch Einträge mit <white>autoUpdate: true</white> (Standard an; <yellow>/cyberente update autoupdate \\<eintrag|all> on|off</yellow>). Vorabversionen nur mit den gewählten Arten in <white>preReleases</white> (Standard keine; <yellow>/cyberente update prereleases \\<eintrag|all> beta,rc</yellow> bzw. <yellow>none</yellow>; Arten alpha, beta, rc, snapshot, any). Auch eine neue Hauptversion wird installiert, außer mit <white>majorUpdates: false</white> (<yellow>/cyberente update majorupdates \\<eintrag|all> on|off</yellow>), dann nur gemeldet. <yellow>/cyberente update notify \\<eintrag|all> off</yellow> = Eintrag gar nicht mehr beachten.",
+        "Plugins landen in <white>plugins/update</white> und werden beim nächsten Neustart aktiv; die alte Jar liegt dann in <white>plugins/CyberEnte-Core/backup</white>. Backups älter als <white>backupRetentionDays</white> (Standard 7, 0 = nie) löscht der Updater, das jüngste je Datei bleibt.",
+        "Fehlt ein Plugin mit <white>installMissing: true</white> (Standard bei CyberEnte, Space, Geyser, Floodgate, ViaVersion und ViaBackwards; <yellow>/cyberente update installmissing \\<plugin|all> on|off</yellow>), installiert der Updater es nach denselben Regeln direkt in <white>plugins</white>; die Liste zeigt es als \"nicht installiert\".",
+        "Resource Pack: Java-Spieler bekommen das neue Pack beim nächsten Join, die Bedrock-Dateien liegen bei Geyser und brauchen einen Neustart.",
+        "Server-Software (Paper/Folia, Recht <white>cyberente.update.server</white>), nur per Befehl: <yellow>/cyberente update server</yellow> zeigt den neuesten Build der laufenden Minecraft-Version und neuere Versionen. <yellow>/cyberente update server install</yellow> installiert den neuesten Build der laufenden Version, <yellow>/cyberente update server install \\<version></yellow> wechselt nach einem Hinweis (Welten, Plugins, Backup) und <yellow>confirm</yellow> auf eine neue Minecraft-Version. Die Server-Jar wird unter ihrem Namen ersetzt (die alte liegt in <white>plugins/CyberEnte-Core/backup</white>) und wirkt erst nach dem Neustart. Nur stabile Builds, außer <white>server.preReleases</white> erlaubt beta/alpha (<yellow>/cyberente update prereleases server beta</yellow>).",
+        "Bis zum Neustart erinnert dich ein Hinweis beim Join. <yellow>/cyberente restart [sekunden|cancel]</yellow> beendet den Server mit Countdown (Standard 30 Sekunden); das Panel startet ihn danach neu.",
+        "Automatischer Neustart nach automatischen Installationen (Standard aus): <yellow>/cyberente update autorestart empty on|off</yellow> = Neustart, wenn eine Minute niemand online war; <yellow>/cyberente update autorestart countdown on|off</yellow> = Neustart mit angekündigtem Countdown (3 Minuten), wenn Spieler online sind. Beide an: leer nach der Minute, sonst Countdown. Nie während einer Installation oder Welt-Aktion; <yellow>/cyberente restart cancel</yellow> bricht ab."
+      ]
+    }
+  ]
+}

@@ -44,18 +44,20 @@ class CoreConfigTest {
 
     @Test
     void newServersGetTheDefaults(@TempDir Path folder) {
-        CoreConfig config = new CoreConfig(LOGGER, folder);
+        CoreConfig config = new CoreConfig(LOGGER, folder, folder.resolveSibling("CyberEnte"));
         assertEquals(RestartMode.STOP, config.getRestartMode());
         assertEquals(30, config.getRestartCountdownSeconds());
     }
 
     @Test
-    void restartIsTakenFromCyberEnteOnce(@TempDir Path folder) throws IOException {
-        Path old = folder.resolve(CoreConfig.OLD_FILE);
+    void restartIsTakenFromCyberEnteOnce(@TempDir Path plugins) throws IOException {
+        Path own = Files.createDirectory(plugins.resolve("CyberEnte-Core"));
+        Path cyberEnte = Files.createDirectory(plugins.resolve("CyberEnte"));
+        Path old = cyberEnte.resolve(CoreConfig.OLD_FILE);
         Files.writeString(old, "{\"restart\": {\"mode\": \"auto\", \"countdownSeconds\": 90}}");
-        assertEquals(RestartMode.AUTO, new CoreConfig(LOGGER, folder).getRestartMode());
+        assertEquals(RestartMode.AUTO, new CoreConfig(LOGGER, own, cyberEnte).getRestartMode());
         Files.writeString(old, "{\"restart\": {\"mode\": \"restart\"}}");
-        CoreConfig again = new CoreConfig(LOGGER, folder);
+        CoreConfig again = new CoreConfig(LOGGER, own, cyberEnte);
         assertEquals(RestartMode.AUTO, again.getRestartMode());
         assertEquals(90, again.getRestartCountdownSeconds());
     }
@@ -65,18 +67,18 @@ class CoreConfigTest {
         Files.writeString(
                 folder.resolve(CoreConfig.FILE_NAME),
                 "{\"configVersion\": 1, \"restart\": {\"mode\": \"reboot\", \"countdownSeconds\": 0}}");
-        CoreConfig config = new CoreConfig(LOGGER, folder);
+        CoreConfig config = new CoreConfig(LOGGER, folder, folder.resolveSibling("CyberEnte"));
         assertEquals(RestartMode.STOP, config.getRestartMode());
         assertEquals(1, config.getRestartCountdownSeconds());
     }
 
     @Test
     void networkNeedsAUsableServerName(@TempDir Path folder) throws IOException {
-        assertEquals("", new CoreConfig(LOGGER, folder).getSharedDatabase());
+        assertEquals("", new CoreConfig(LOGGER, folder, folder.resolveSibling("CyberEnte")).getSharedDatabase());
         Files.writeString(
                 folder.resolve(CoreConfig.FILE_NAME),
                 "{\"configVersion\": 1, \"network\": {\"database\": \" net \", \"server\": \"Mein Server\"}}");
-        CoreConfig config = new CoreConfig(LOGGER, folder);
+        CoreConfig config = new CoreConfig(LOGGER, folder, folder.resolveSibling("CyberEnte"));
         assertEquals("net", config.getSharedDatabase());
         assertEquals("server", config.getServerName());
     }
@@ -84,9 +86,9 @@ class CoreConfigTest {
     @Test
     void moneyIsOnWithSmallAmounts(@TempDir Path folder) throws IOException {
         Files.writeString(folder.resolve(CoreConfig.FILE_NAME), "{\"configVersion\": 1}");
-        CoreConfig config = new CoreConfig(LOGGER, folder);
+        CoreConfig config = new CoreConfig(LOGGER, folder, folder.resolveSibling("CyberEnte"));
         assertTrue(config.isMoneyEnabled());
-        assertEquals(new MoneySettings("Space Coins", 100, 10, 5, 30), config.getMoneySettings());
+        assertEquals(new MoneySettings("Space Coins", 100, 10, 5, 30, false, 10), config.getMoneySettings());
         assertTrue(Files.readString(folder.resolve(CoreConfig.FILE_NAME)).contains("startingBalance"));
     }
 
@@ -96,19 +98,21 @@ class CoreConfigTest {
                 folder.resolve(CoreConfig.FILE_NAME),
                 "{\"configVersion\": 1, \"money\": {\"enabled\": false, \"currency\": \" \", \"startingBalance\": -5,"
                         + " \"dailyReward\": 0, \"playtimeReward\": 2000000, \"playtimeMinutes\": 0}}");
-        CoreConfig config = new CoreConfig(LOGGER, folder);
+        CoreConfig config = new CoreConfig(LOGGER, folder, folder.resolveSibling("CyberEnte"));
         assertFalse(config.isMoneyEnabled());
-        assertEquals(new MoneySettings("Space Coins", 0, 0, 1_000_000, 1), config.getMoneySettings());
+        assertEquals(new MoneySettings("Space Coins", 0, 0, 1_000_000, 1, false, 10), config.getMoneySettings());
     }
 
     private static NetworkSettings network(Path folder, String json) throws IOException {
         Files.writeString(folder.resolve(CoreConfig.FILE_NAME), "{\"configVersion\": 1, \"network\": {" + json + "}}");
-        return new CoreConfig(LOGGER, folder).getNetworkSettings();
+        return new CoreConfig(LOGGER, folder, folder.resolveSibling("CyberEnte")).getNetworkSettings();
     }
 
     @Test
     void theNetworkIsOffAtFirst(@TempDir Path folder) {
-        assertFalse(new CoreConfig(LOGGER, folder).getNetworkSettings().enabled());
+        assertFalse(new CoreConfig(LOGGER, folder, folder.resolveSibling("CyberEnte"))
+                .getNetworkSettings()
+                .enabled());
     }
 
     @Test

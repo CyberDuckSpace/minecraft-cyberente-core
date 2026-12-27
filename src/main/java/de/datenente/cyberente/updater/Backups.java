@@ -44,7 +44,7 @@ import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The backup folder of the updater ({@code plugins/CyberEnte/backup/}): copies of replaced jars, Bedrock packs and
+ * The backup folder of the updater ({@code plugins/CyberEnte-Core/backup/}): copies of replaced jars, Bedrock packs and
  * Geyser mappings, named {@code <name>-<version><extension>} ({@link UpdateFiles#backup}). Old copies are deleted
  * after {@code backupRetentionDays} ({@link #cleanUp}); the newest copy of every file always stays, it is the way
  * back. All calls are blocking I/O (async only).

@@ -31,6 +31,8 @@ import de.datenente.cyberente.hibernate.mappings.SQLNetworkServer;
 import de.datenente.cyberente.menu.MenuButton;
 import de.datenente.cyberente.menu.MenuDialogs;
 import de.datenente.cyberente.messages.Messages;
+import de.datenente.cyberente.npc.ClickNpcListener;
+import de.datenente.cyberente.npc.ClickNpcs;
 import de.datenente.cyberente.platform.BedrockPlayers;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
@@ -53,7 +55,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Connects the servers that share a database: server list, chat and switching between them. Off unless
- * {@code network.enabled} is set in {@code core.json}; then only the NPCs answer, saying that it is off.
+ * {@code network.enabled} is set in {@code config.json}; then only the NPCs answer, saying that it is off.
  */
 public final class Network {
 
@@ -61,6 +63,8 @@ public final class Network {
     public static final String PERMISSION = "cyberente.server";
 
     static final String NPC_PERMISSION = "cyberente.server.npc";
+
+    private static final String NPC_MARK = "network_server";
 
     private static final String GEYSER_PLUGIN = "Geyser-Spigot";
 
@@ -121,19 +125,22 @@ public final class Network {
             this.database = null;
             this.link = null;
         }
-        this.serverSwitch = new ServerSwitch(settings, this.link, bedrockPlayers, () -> this.movesBedrock, messages);
+        this.serverSwitch = new ServerSwitch(
+                settings, this.link, bedrockPlayers, () -> this.movesBedrock, messages, new SwitchEffect(scheduler));
         this.menu = new ServerMenu(this, dialogs, messages);
         if (settings.enabled()) warnAboutSettings(sharedDatabase);
     }
 
     private void warnAboutSettings(String sharedDatabase) {
         if (sharedDatabase.isBlank()) {
-            this.logger.warning("network.database in core.json is empty: only servers that use the same database in"
-                    + " mysql.json see each other, and those overwrite each other's data.");
+            this.logger.warning(
+                    "network.database in CyberEnte-Core/config.json is empty: only servers that use the same database in"
+                            + " mysql.json see each other, and those overwrite each other's data.");
         }
         if (!this.settings.switching()) return;
         if (!this.settings.java().isSet()) {
-            this.logger.warning("network.host in core.json is empty: nobody can switch to this server.");
+            this.logger.warning(
+                    "network.host in CyberEnte-Core/config.json is empty: nobody can switch to this server.");
         }
         if (!Bukkit.getServer().isAcceptingTransfers()) {
             this.logger.warning(
@@ -144,8 +151,8 @@ public final class Network {
     // region Lifecycle
     /** In {@code onEnable}: Paper only takes commands then. */
     public void start() {
-        ServerNpcs npcs = new ServerNpcs(this.scheduler, this.messages);
-        Bukkit.getPluginManager().registerEvents(new ServerNpcListener(npcs, this.serverSwitch), this.plugin);
+        ClickNpcs npcs = new ClickNpcs(this.scheduler, NPC_MARK);
+        Bukkit.getPluginManager().registerEvents(new ClickNpcListener(npcs, this::clicked), this.plugin);
         if (this.link == null) return;
         Bukkit.getPluginManager()
                 .registerEvents(new NetworkListener(this.logger, this.settings, this.link, this.outbox), this.plugin);
@@ -162,6 +169,10 @@ public final class Network {
                     this.scheduler.runAsyncTimer(handle -> submitRun(), Duration.ZERO, RUN_PERIOD);
                 },
                 1);
+    }
+
+    private void clicked(Player player, String server) {
+        if (player.hasPermission(PERMISSION)) switchTo(player, server);
     }
 
     private void listenToGeyser() {

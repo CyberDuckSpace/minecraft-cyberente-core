@@ -74,7 +74,7 @@ public class SQLMoneyBooking {
     @Column(nullable = false, length = BookingRequest.MAX_REASON)
     private String reason;
 
-    /** Name of the server in {@code core.json}. */
+    /** Name of the server in {@code config.json}. */
     @Column(nullable = false, length = 32)
     private String server;
 

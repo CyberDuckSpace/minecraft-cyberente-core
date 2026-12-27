@@ -34,7 +34,8 @@ import java.util.function.BooleanSupplier;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The money of all players on all servers, for the CyberEnte plugins. Other plugins use Vault.
+ * The money of the players, for the CyberEnte plugins. Other plugins use Vault. All servers share it, unless there is a
+ * bank ({@link MoneySettings#bank()}): then it is what the player has on this server, and only the bank is shared.
  *
  * <p>Everything runs in the database: the futures complete on its thread, so go back to the thread of the player before
  * you touch the world. They fail with a {@code DatabaseUnavailableException} if the database is gone; then nothing was
@@ -99,6 +100,31 @@ public final class MoneyService {
         return this.database.set(player, balance, reason).thenApply(booking -> remember(player, booking));
     }
 
+    /** Brings money from this server to the bank; the player is payer and receiver. */
+    public CompletableFuture<Booking> toBank(UUID player, long amount) {
+        return this.database
+                .moveToBank(player, checkedForBank(amount), BookingRequest.newKey())
+                .thenApply(booking -> {
+                    this.remember(player, booking.payer());
+                    return booking;
+                });
+    }
+
+    /** Gets money from the bank to this server; the player is payer and receiver. */
+    public CompletableFuture<Booking> fromBank(UUID player, long amount) {
+        return this.database
+                .moveFromBank(player, checkedForBank(amount), BookingRequest.newKey())
+                .thenApply(booking -> {
+                    this.remember(player, booking.receiver());
+                    return booking;
+                });
+    }
+
+    private long checkedForBank(long amount) {
+        if (!this.settings.bank()) throw new IllegalStateException("There is no bank");
+        return Amounts.checked(amount);
+    }
+
     /** @param mayCommit see {@link MoneyDatabase#book} */
     CompletableFuture<Booking> book(BookingRequest request, BooleanSupplier mayCommit) {
         return this.database.book(request, mayCommit).thenApply(booking -> remember(request, booking));
@@ -121,6 +147,12 @@ public final class MoneyService {
         });
     }
 
+    /** What the player has on the bank, 0 without one. */
+    public CompletableFuture<Long> onBank(UUID player) {
+        if (!this.settings.bank()) return CompletableFuture.completedFuture(0L);
+        return this.database.onBank(player).thenApply(Balance::amount);
+    }
+
     public CompletableFuture<Boolean> hasAccount(UUID player) {
         return this.database.balances(List.of(player)).thenApply(balances -> balances.containsKey(player));
     }
@@ -135,7 +167,7 @@ public final class MoneyService {
         return this.database.find(name);
     }
 
-    /** The players with the most money, richest first. */
+    /** The players with the most money, richest first; with a bank everything counts, also on other servers. */
     public CompletableFuture<List<Account>> top(int limit) {
         return this.database.top(limit);
     }

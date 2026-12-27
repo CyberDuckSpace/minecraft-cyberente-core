@@ -21,10 +21,11 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
  * SOFTWARE.
  */
-package de.datenente.cyberente.network;
+package de.datenente.cyberente.npc;
 
 import com.destroystokyo.paper.event.entity.EntityAddToWorldEvent;
 import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
+import java.util.function.BiConsumer;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Cancellable;
@@ -39,24 +40,27 @@ import org.bukkit.event.player.PlayerInteractAtEntityEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.inventory.EquipmentSlot;
 
-/** Clicks on the {@link ServerNpcs}, and keeps them where and how they are. Also needed while the network is off. */
-final class ServerNpcListener implements Listener {
+/**
+ * Clicks on {@link ClickNpcs}, and keeps them where and how they are. Also needed while what they do is switched off.
+ */
+public final class ClickNpcListener implements Listener {
 
-    private final ServerNpcs npcs;
-    private final ServerSwitch serverSwitch;
+    private final ClickNpcs npcs;
+    private final BiConsumer<Player, String> onClick;
 
-    ServerNpcListener(ServerNpcs npcs, ServerSwitch serverSwitch) {
+    /** @param onClick gets the player and the job of the NPC, on the player's thread */
+    public ClickNpcListener(ClickNpcs npcs, BiConsumer<Player, String> onClick) {
         this.npcs = npcs;
-        this.serverSwitch = serverSwitch;
+        this.onClick = onClick;
     }
 
     // region Clicks
     @EventHandler(priority = EventPriority.LOW)
     public void onInteract(PlayerInteractEntityEvent event) {
-        String server = this.npcs.serverOf(event.getRightClicked());
-        if (server == null) return;
+        String job = this.npcs.jobOf(event.getRightClicked());
+        if (job == null) return;
         event.setCancelled(true);
-        if (event.getHand() == EquipmentSlot.HAND) click(event.getPlayer(), server);
+        if (event.getHand() == EquipmentSlot.HAND) this.onClick.accept(event.getPlayer(), job);
     }
 
     /** The same click again, with the position. */
@@ -68,14 +72,10 @@ final class ServerNpcListener implements Listener {
     /** Tapping on a phone is an attack. */
     @EventHandler(priority = EventPriority.LOW)
     public void onAttack(PrePlayerAttackEntityEvent event) {
-        String server = this.npcs.serverOf(event.getAttacked());
-        if (server == null) return;
+        String job = this.npcs.jobOf(event.getAttacked());
+        if (job == null) return;
         event.setCancelled(true);
-        click(event.getPlayer(), server);
-    }
-
-    private void click(Player player, String server) {
-        if (player.hasPermission(Network.PERMISSION)) this.serverSwitch.switchTo(player, server);
+        this.onClick.accept(event.getPlayer(), job);
     }
     // endregion
 
@@ -83,10 +83,10 @@ final class ServerNpcListener implements Listener {
     /** Placed or loaded with its chunk. */
     @EventHandler
     public void onAdd(EntityAddToWorldEvent event) {
-        if (this.npcs.serverOf(event.getEntity()) != null) this.npcs.keepInPlace(event.getEntity());
+        if (this.npcs.jobOf(event.getEntity()) != null) this.npcs.keepInPlace(event.getEntity());
     }
 
-    /** {@code /kill} still works, to get rid of an NPC while the network is off. */
+    /** {@code /kill} still works, to get rid of an NPC while its plugin part is off. */
     @EventHandler(priority = EventPriority.LOW)
     public void onDamage(EntityDamageEvent event) {
         if (event.getCause() != EntityDamageEvent.DamageCause.KILL) protect(event.getEntity(), event);
@@ -108,7 +108,7 @@ final class ServerNpcListener implements Listener {
     }
 
     private void protect(Entity entity, Cancellable event) {
-        if (this.npcs.serverOf(entity) != null) event.setCancelled(true);
+        if (this.npcs.jobOf(entity) != null) event.setCancelled(true);
     }
     // endregion
 }

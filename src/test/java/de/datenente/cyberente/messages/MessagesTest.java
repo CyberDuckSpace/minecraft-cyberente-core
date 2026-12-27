@@ -55,6 +55,8 @@ class MessagesTest {
     static final Pattern KEY_LITERAL = Pattern.compile("\"([a-z][a-z0-9-]*(?:\\.[a-z0-9-]+)+)\"");
     /** Keys that are built in code ({@code "gamemode.name." + mode}). */
     static final List<String> DYNAMIC_PREFIXES = List.of();
+    /** Only said by the plugins that build on the core. */
+    static final Set<String> FOR_OTHERS = Set.of("common.no-permission");
 
     static boolean isKeyLiteral(String literal) {
         if (literal.startsWith("cyberente.")) return false;
@@ -97,7 +99,7 @@ class MessagesTest {
         assertTrue(missing.isEmpty(), () -> "Fehlen in messages.json: " + missing);
         List<String> unused = new ArrayList<>();
         for (String key : messages.keys()) {
-            if (!inCode.contains(key) && !isDynamic(key)) unused.add(key);
+            if (!inCode.contains(key) && !isDynamic(key) && !FOR_OTHERS.contains(key)) unused.add(key);
         }
         assertTrue(unused.isEmpty(), () -> "Nicht benutzt (entfernen): " + unused);
     }
@@ -164,6 +166,15 @@ class MessagesTest {
     }
 
     static final class OtherPlugin {}
+
+    @Test
+    void takesMissingTextsFromTheCore() {
+        Messages core = Messages.bundled(LOGGER);
+        Messages plugin = new Messages(OtherPlugin.class, LOGGER, null, core);
+        assertEquals(core.raw("common.usage"), plugin.raw("common.usage"));
+        assertTrue(plugin.keys().isEmpty(), "they stay texts of the core");
+        assertEquals("gibt.es.nicht", plugin.raw("gibt.es.nicht"));
+    }
 
     @Test
     void missingKeyShowsTheKey() {

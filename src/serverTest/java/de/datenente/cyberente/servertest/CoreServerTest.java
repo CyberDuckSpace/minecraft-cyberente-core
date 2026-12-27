@@ -27,7 +27,10 @@ import de.datenente.cyberente.core.CyberEnteCore;
 import de.datenente.cyberente.utils.serialization.NbtInventory;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.List;
 import java.util.UUID;
 import org.bukkit.Material;
 import org.bukkit.block.ShulkerBox;
@@ -49,6 +52,11 @@ public final class CoreServerTest extends ServerTestPlugin {
                     return true;
                 }));
         check("the updater is there", () -> isTrue(core.getUpdaterModule() != null, "no updater"));
+        for (String line :
+                List.of("cyberente", "cyberente update", "cyberente update help", "cyberente restart cancel")) {
+            check("/" + line + " works without CyberEnte", () -> command(line));
+        }
+        check("the files are in the own folder", CoreServerTest::hasMoved);
         check("texts are there", () -> isTrue(core.getMessages() != null, "no texts"));
         check("items of the NBT API are read", CoreServerTest::readsOldItems);
         check("money is on", () -> isTrue(core.getMoney().isPresent(), "no money"));
@@ -70,6 +78,10 @@ public final class CoreServerTest extends ServerTestPlugin {
         check("parallel withdrawals never give more than there is", money::withdrawsOnlyWhatIsThere);
         check("starting balance and daily reward come once", money::greetsOnce);
         check("names, top list and set", money::findsAndSets);
+        check("the bank connects the money of two servers", money::theBankConnectsTheServers);
+        check("the bank gives and takes only what is possible", money::theBankKeepsTheLimits);
+        check("parallel moves to and from the bank keep the sum", money::theBankKeepsTheSum);
+        check("with a bank every server pays itself", money::everyServerPaysWithABank);
         check("money commands of the console", () -> money.runsCommands(this::command));
         check(
                 "Vault books",
@@ -78,6 +90,13 @@ public final class CoreServerTest extends ServerTestPlugin {
                     return true;
                 }));
         new NetworkChecks(this, core).run();
+    }
+
+    /** The build writes them where they were up to 3.1.0. */
+    private static void hasMoved() {
+        Path own = getPlugin(CyberEnteCore.class).getDataFolder().toPath();
+        isTrue(Files.exists(own.resolve("updater.json")), "updater.json did not move");
+        isTrue(Files.notExists(own.resolveSibling("CyberEnte/updater.json")), "updater.json is still there");
     }
 
     private void command(String line) throws Exception {

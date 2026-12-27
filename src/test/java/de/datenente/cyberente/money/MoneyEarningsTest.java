@@ -80,12 +80,13 @@ class MoneyEarningsTest {
 
     private MoneyEarnings earnings(MoneySettings settings) {
         when(this.money.getSettings()).thenReturn(settings);
-        return new MoneyEarnings(this.money, this.database, this.clock, (player, key, values) -> this.told.add(key));
+        return new MoneyEarnings(
+                this.money, this.database, "one", this.clock, (player, key, values) -> this.told.add(key));
     }
 
     @Test
     void startAndDayHaveFixedKeys() {
-        MoneyEarnings earnings = earnings(new MoneySettings("Coins", 100, 10, 0, 30));
+        MoneyEarnings earnings = earnings(new MoneySettings("Coins", 100, 10, 0, 30, false, 10));
         earnings.greet(ANNA, "Anna");
         earnings.greet(ANNA, "Anna");
         assertEquals(Set.of("start:" + ANNA, "daily:2026-12-26:" + ANNA), Set.copyOf(this.keys));
@@ -93,8 +94,15 @@ class MoneyEarningsTest {
     }
 
     @Test
+    void withABankEveryServerPaysItself() {
+        MoneyEarnings earnings = earnings(new MoneySettings("Coins", 100, 10, 0, 30, true, 10));
+        earnings.greet(ANNA, "Anna");
+        assertEquals(Set.of("start:one:" + ANNA, "daily:2026-12-26:one:" + ANNA), Set.copyOf(this.keys));
+    }
+
+    @Test
     void theNextDayPaysAgainWithoutRejoining() {
-        MoneyEarnings earnings = earnings(new MoneySettings("Coins", 0, 10, 0, 30));
+        MoneyEarnings earnings = earnings(new MoneySettings("Coins", 0, 10, 0, 30, false, 10));
         earnings.greet(ANNA, "Anna");
         earnings.minute(List.of(ANNA), Map.of(ANNA, "Anna"));
         assertEquals(1, this.keys.size());
@@ -108,7 +116,7 @@ class MoneyEarningsTest {
 
     @Test
     void amountsOfZeroSwitchOff() {
-        MoneyEarnings earnings = earnings(new MoneySettings("Coins", 0, 0, 0, 30));
+        MoneyEarnings earnings = earnings(new MoneySettings("Coins", 0, 0, 0, 30, false, 10));
         earnings.greet(ANNA, "Anna");
         earnings.minute(List.of(ANNA), Map.of(ANNA, "Anna"));
         assertTrue(this.keys.isEmpty());
@@ -118,7 +126,7 @@ class MoneyEarningsTest {
     @Test
     void playtimeCountsOnlyActivePlayers() {
         UUID ben = new UUID(0, 2);
-        MoneyEarnings earnings = earnings(new MoneySettings("Coins", 0, 0, 5, 30));
+        MoneyEarnings earnings = earnings(new MoneySettings("Coins", 0, 0, 5, 30, false, 10));
         when(this.database.addMinute(any(), anyInt())).thenReturn(CompletableFuture.completedFuture(List.of(ANNA)));
         when(this.money.payPlaytime(any(), anyInt()))
                 .thenReturn(CompletableFuture.completedFuture(Optional.of(DONE)))
@@ -131,7 +139,7 @@ class MoneyEarningsTest {
 
     @Test
     void nothingHappensWithoutADatabase() {
-        MoneyEarnings earnings = earnings(new MoneySettings("Coins", 100, 10, 5, 30));
+        MoneyEarnings earnings = earnings(new MoneySettings("Coins", 100, 10, 5, 30, false, 10));
         when(this.money.isAvailable()).thenReturn(false);
         earnings.minute(List.of(ANNA), Map.of(ANNA, "Anna"));
         verify(this.database, never()).addMinute(any(), anyInt());

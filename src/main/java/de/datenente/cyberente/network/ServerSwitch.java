@@ -41,6 +41,7 @@ final class ServerSwitch {
     private final BedrockPlayers bedrockPlayers;
     private final BooleanSupplier movesBedrock;
     private final Messages messages;
+    private final SwitchEffect effect;
 
     /**
      * @param link null if the network is off
@@ -51,24 +52,42 @@ final class ServerSwitch {
             @Nullable NetworkLink link,
             BedrockPlayers bedrockPlayers,
             BooleanSupplier movesBedrock,
-            Messages messages) {
+            Messages messages,
+            SwitchEffect effect) {
         this.settings = settings;
         this.link = link;
         this.bedrockPlayers = bedrockPlayers;
         this.movesBedrock = movesBedrock;
         this.messages = messages;
+        this.effect = effect;
     }
 
     /** On the player's thread. Tells the player if it is not possible. */
     void switchTo(Player player, String server) {
-        NetworkServer target = find(server);
-        Optional<SwitchProblem> problem = problem(player, target);
-        if (problem.isPresent()) {
-            this.messages.send(player, problem.get().messageKey(), server);
+        if (target(player, server) == null) return;
+        if (!this.settings.switchEffect()) {
+            this.messages.send(player, "network.switch.start", server);
+            transfer(player, server);
             return;
         }
-        this.messages.send(player, "network.switch.start", server);
-        player.transfer(target.java().host(), target.java().port());
+        boolean started = this.effect.play(
+                player, this.messages.text("network.switch.title", server), () -> transfer(player, server));
+        if (started) this.messages.send(player, "network.switch.start", server);
+    }
+
+    private void transfer(Player player, String server) {
+        // Asked again: the server can have stopped during the effect
+        NetworkServer target = target(player, server);
+        if (target != null) player.transfer(target.java().host(), target.java().port());
+    }
+
+    /** Null if the player cannot go there; the player is told why. */
+    private @Nullable NetworkServer target(Player player, String server) {
+        NetworkServer target = find(server);
+        Optional<SwitchProblem> problem = problem(player, target);
+        if (problem.isEmpty()) return target;
+        this.messages.send(player, problem.get().messageKey(), server);
+        return null;
     }
 
     private @Nullable NetworkServer find(String name) {
