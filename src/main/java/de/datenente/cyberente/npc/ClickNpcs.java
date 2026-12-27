@@ -21,13 +21,13 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
  * SOFTWARE.
  */
-package de.datenente.cyberente.network;
+package de.datenente.cyberente.npc;
 
-import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import net.kyori.adventure.text.Component;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Entity;
@@ -37,15 +37,12 @@ import org.bukkit.persistence.PersistentDataType;
 import org.jspecify.annotations.Nullable;
 
 /**
- * NPCs that send players to a server. They are normal entities saved with their chunk and known by a mark, so nothing
- * has to be loaded or remembered.
+ * NPCs of one kind that do something when a player clicks them. They are normal entities saved with their chunk and
+ * known by a mark, so nothing has to be loaded or remembered.
  */
-final class ServerNpcs {
+public final class ClickNpcs {
 
-    /** Fixed like the other marks of CyberEnte: NPCs in the worlds would lose their job with another one. */
-    private static final NamespacedKey SERVER_KEY = new NamespacedKey("cyberente", "network_server");
-
-    /** x, y and z where it was placed. */
+    /** x, y and z where it was placed; fixed like the marks of the kinds. */
     private static final NamespacedKey PLACE_KEY = new NamespacedKey("cyberente", "network_npc_place");
 
     /** How often an NPC goes back to its place; only pistons move it at all. */
@@ -53,29 +50,36 @@ final class ServerNpcs {
 
     private static final double PLACE_TOLERANCE_SQUARED = 0.0001;
 
-    /** How far away {@code /server npc remove} looks. */
+    /** How far away {@link #remove} looks. */
     private static final double REMOVE_DISTANCE = 8;
 
     private final TaskScheduler scheduler;
-    private final Messages messages;
+    private final NamespacedKey mark;
 
-    ServerNpcs(TaskScheduler scheduler, Messages messages) {
+    /**
+     * @param mark name of the mark that tells what an NPC does. Never change it: NPCs in the worlds would lose their job
+     */
+    public ClickNpcs(TaskScheduler scheduler, String mark) {
         this.scheduler = scheduler;
-        this.messages = messages;
+        this.mark = new NamespacedKey("cyberente", mark);
     }
 
-    /** Where the NPC sends players, null for every other entity. */
-    @Nullable String serverOf(Entity entity) {
+    /** What the NPC was created for, null for every other entity. */
+    @Nullable String jobOf(Entity entity) {
         if (!(entity instanceof Mannequin)) return null;
-        return entity.getPersistentDataContainer().get(SERVER_KEY, PersistentDataType.STRING);
+        return entity.getPersistentDataContainer().get(this.mark, PersistentDataType.STRING);
     }
 
-    /** Where the player stands, looking the same way. On the player's thread. */
-    void create(Player player, String server) {
+    /**
+     * Where the player stands, looking the same way. On the player's thread.
+     *
+     * @param description below the name
+     */
+    public void create(Player player, String job, Component name, Component description) {
         Location location = player.getLocation();
         location.setPitch(0);
         player.getWorld().spawn(location, Mannequin.class, npc -> {
-            npc.getPersistentDataContainer().set(SERVER_KEY, PersistentDataType.STRING, server);
+            npc.getPersistentDataContainer().set(this.mark, PersistentDataType.STRING, job);
             npc.getPersistentDataContainer()
                     .set(
                             PLACE_KEY,
@@ -89,9 +93,9 @@ final class ServerNpcs {
             npc.setSilent(true);
             npc.setCollidable(false);
             npc.setCanPickupItems(false);
-            npc.customName(this.messages.text("network.npc.name", server));
+            npc.customName(name);
             npc.setCustomNameVisible(true);
-            npc.setDescription(this.messages.text("network.npc.description"));
+            npc.setDescription(description);
         });
     }
 
@@ -111,11 +115,11 @@ final class ServerNpcs {
                 PLACE_PERIOD_TICKS);
     }
 
-    /** Removes the nearest NPC of the server; on the player's thread. */
-    boolean remove(Player player, String server) {
+    /** Removes the nearest NPC with this job; on the player's thread. */
+    public boolean remove(Player player, String job) {
         Location location = player.getLocation();
         Optional<Entity> nearest = player.getNearbyEntities(REMOVE_DISTANCE, REMOVE_DISTANCE, REMOVE_DISTANCE).stream()
-                .filter(entity -> server.equals(serverOf(entity)))
+                .filter(entity -> job.equals(jobOf(entity)))
                 .min(Comparator.comparingDouble(entity -> entity.getLocation().distanceSquared(location)));
         nearest.ifPresent(npc -> this.scheduler.runOn(npc, npc::remove, null));
         return nearest.isPresent();

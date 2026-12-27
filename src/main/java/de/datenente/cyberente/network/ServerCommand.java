@@ -27,6 +27,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import de.datenente.cyberente.commands.brigadier.Nodes;
 import de.datenente.cyberente.commands.brigadier.TreeCommand;
 import de.datenente.cyberente.messages.Messages;
+import de.datenente.cyberente.npc.ClickNpcs;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import java.util.List;
 import java.util.Locale;
@@ -44,11 +45,11 @@ final class ServerCommand extends Command implements TreeCommand {
     private static final String REMOVE = "remove";
 
     private final Network network;
-    private final ServerNpcs npcs;
+    private final ClickNpcs npcs;
     private final ServerList list;
     private final Messages messages;
 
-    ServerCommand(Network network, ServerNpcs npcs, ServerList list, Messages messages) {
+    ServerCommand(Network network, ClickNpcs npcs, ServerList list, Messages messages) {
         super("server", messages.raw("command.server.description"), messages.raw("command.server.usage"), List.of());
         this.setPermission(Network.PERMISSION);
         this.network = network;
@@ -100,7 +101,11 @@ final class ServerCommand extends Command implements TreeCommand {
 
     private void create(Player player, String server) {
         if (serverNames().contains(server)) {
-            this.npcs.create(player, server);
+            this.npcs.create(
+                    player,
+                    server,
+                    this.messages.text("network.npc.name", server),
+                    this.messages.text("network.npc.description"));
             this.messages.send(player, "network.npc.created", server);
         } else {
             this.messages.send(player, "network.switch.unknown", server);

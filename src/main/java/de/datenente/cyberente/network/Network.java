@@ -31,6 +31,8 @@ import de.datenente.cyberente.hibernate.mappings.SQLNetworkServer;
 import de.datenente.cyberente.menu.MenuButton;
 import de.datenente.cyberente.menu.MenuDialogs;
 import de.datenente.cyberente.messages.Messages;
+import de.datenente.cyberente.npc.ClickNpcListener;
+import de.datenente.cyberente.npc.ClickNpcs;
 import de.datenente.cyberente.platform.BedrockPlayers;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
@@ -61,6 +63,8 @@ public final class Network {
     public static final String PERMISSION = "cyberente.server";
 
     static final String NPC_PERMISSION = "cyberente.server.npc";
+
+    private static final String NPC_MARK = "network_server";
 
     private static final String GEYSER_PLUGIN = "Geyser-Spigot";
 
@@ -144,8 +148,8 @@ public final class Network {
     // region Lifecycle
     /** In {@code onEnable}: Paper only takes commands then. */
     public void start() {
-        ServerNpcs npcs = new ServerNpcs(this.scheduler, this.messages);
-        Bukkit.getPluginManager().registerEvents(new ServerNpcListener(npcs, this.serverSwitch), this.plugin);
+        ClickNpcs npcs = new ClickNpcs(this.scheduler, NPC_MARK);
+        Bukkit.getPluginManager().registerEvents(new ClickNpcListener(npcs, this::clicked), this.plugin);
         if (this.link == null) return;
         Bukkit.getPluginManager()
                 .registerEvents(new NetworkListener(this.logger, this.settings, this.link, this.outbox), this.plugin);
@@ -162,6 +166,10 @@ public final class Network {
                     this.scheduler.runAsyncTimer(handle -> submitRun(), Duration.ZERO, RUN_PERIOD);
                 },
                 1);
+    }
+
+    private void clicked(Player player, String server) {
+        if (player.hasPermission(PERMISSION)) switchTo(player, server);
     }
 
     private void listenToGeyser() {
