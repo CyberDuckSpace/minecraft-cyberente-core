@@ -63,6 +63,7 @@ public final class CoreServerTest extends ServerTestPlugin {
         new SettingsChecks(this, core).run();
         if (!DATABASE) {
             check("money without a database", () -> MoneyChecks.failsWithoutDatabase(core));
+            check("parties without a database", () -> PartyChecks.failsWithoutDatabase(core));
             check("the network is off", () -> {
                 isTrue(!core.getNetwork().isEnabled(), "network is on");
                 isTrue(getServer().getCommandMap().getCommand("server") == null, "/server is there");
@@ -91,6 +92,7 @@ public final class CoreServerTest extends ServerTestPlugin {
                     return true;
                 }));
         new NetworkChecks(this, core).run();
+        new PartyChecks(this, core).run();
     }
 
     /** The build writes them where they were up to 3.1.0. */
