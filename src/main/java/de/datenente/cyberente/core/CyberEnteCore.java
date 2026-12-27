@@ -35,6 +35,7 @@ import de.datenente.cyberente.menu.MenuDialogs;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.money.MoneyModule;
 import de.datenente.cyberente.money.MoneyService;
+import de.datenente.cyberente.network.Network;
 import de.datenente.cyberente.platform.AfkState;
 import de.datenente.cyberente.platform.BedrockPlayers;
 import de.datenente.cyberente.platform.ResourcePackPlayers;
@@ -93,6 +94,7 @@ public final class CyberEnteCore extends JavaPlugin {
     private InvseeCommand invseeCommand;
     private ServerRestart serverRestart;
     private UpdaterModule updaterModule;
+    private Network network;
 
     @Getter(AccessLevel.NONE)
     private @Nullable MoneyModule moneyModule;
@@ -139,6 +141,17 @@ public final class CyberEnteCore extends JavaPlugin {
                 this.criticalWork);
         this.updaterModule.start();
         if (this.coreConfig.isMoneyEnabled()) startMoney();
+
+        this.network = new Network(
+                this,
+                this.coreConfig.getNetworkSettings(),
+                this.databases,
+                this.coreConfig.getSharedDatabase(),
+                this.taskScheduler,
+                this.messages,
+                this.menuDialogs,
+                this.bedrockPlayers);
+        this.network.start();
     }
 
     private void startMoney() {
@@ -188,6 +201,7 @@ public final class CyberEnteCore extends JavaPlugin {
             safely("invsee stop", this.invseeListener::stop);
             safely("inventory copies", this.groupInventories::copyAll);
         }
+        if (this.network != null) safely("network stop", this.network::stop);
         if (this.databases != null) safely("database close", this.databases::close);
     }
 

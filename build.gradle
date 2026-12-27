@@ -32,6 +32,14 @@ repositories {
             includeGroup("com.github.MilkBowl")
         }
     }
+    maven {
+        name = "opencollab"
+        url = uri("https://repo.opencollab.dev/main/")
+        content {
+            includeGroupByRegex("org\\.geysermc.*")
+            includeGroupByRegex("org\\.cloudburstmc.*")
+        }
+    }
 }
 
 dependencies {
@@ -58,6 +66,9 @@ dependencies {
     compileOnly("com.github.MilkBowl:VaultAPI:1.7.1") {
         transitive = false
     }
+
+    // Address for Bedrock players on a server switch; optional, comes with Geyser
+    compileOnly("org.geysermc.geyser:api:2.12.2-SNAPSHOT")
 
     // Tests (JUnit 6 + Mockito, no running server)
     testImplementation("dev.folia:folia-api:26.2.build.7-beta")
@@ -144,13 +155,15 @@ tasks.register("serverTest", xyz.jpenilla.runpaper.task.RunServer) {
         folder.deleteDir()
         def data = new File(folder, "plugins/CyberEnte")
         data.mkdirs()
-        new File(folder, "server.properties").text = "server-port=0\nonline-mode=false\nlevel-type=flat\n"
+        new File(folder, "server.properties").text = "server-port=0\naccepts-transfers=true\nonline-mode=false\nlevel-type=flat\n"
         new File(data, "config.json").text = '{"configVersion": 1, "installSpace": false}'
         new File(data, "updater.json").text = '{"enabled": false}'
         if (database != null) {
             def (host, port) = database.split(":")
             new File(data, "mysql.json").text = groovy.json.JsonOutput.toJson(
                     [host: host, port: port as int, username: "root", password: "servertest", database: "cyberente"])
+            new File(data, "core.json").text = groovy.json.JsonOutput.toJson(
+                    [configVersion: 1, network: [enabled: true, database: "cyberente", server: "test", host: "127.0.0.1"]])
         }
     }
     systemProperty("servertest.database", database != null)

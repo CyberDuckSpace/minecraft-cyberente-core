@@ -54,6 +54,10 @@ public final class CoreServerTest extends ServerTestPlugin {
         check("money is on", () -> isTrue(core.getMoney().isPresent(), "no money"));
         if (!DATABASE) {
             check("money without a database", () -> MoneyChecks.failsWithoutDatabase(core));
+            check("the network is off", () -> {
+                isTrue(!core.getNetwork().isEnabled(), "network is on");
+                isTrue(getServer().getCommandMap().getCommand("server") == null, "/server is there");
+            });
             return;
         }
         check("a player is saved", () -> savesPlayer(core));
@@ -73,6 +77,7 @@ public final class CoreServerTest extends ServerTestPlugin {
                     MoneyChecks.booksThroughVault(core);
                     return true;
                 }));
+        new NetworkChecks(this, core).run();
     }
 
     private void command(String line) throws Exception {

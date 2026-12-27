@@ -28,6 +28,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import de.datenente.cyberente.money.MoneySettings;
+import de.datenente.cyberente.network.NetworkSettings;
+import de.datenente.cyberente.network.ServerAddress;
 import de.datenente.cyberente.restart.RestartMode;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -97,5 +99,37 @@ class CoreConfigTest {
         CoreConfig config = new CoreConfig(LOGGER, folder);
         assertFalse(config.isMoneyEnabled());
         assertEquals(new MoneySettings("Space Coins", 0, 0, 1_000_000, 1), config.getMoneySettings());
+    }
+
+    private static NetworkSettings network(Path folder, String json) throws IOException {
+        Files.writeString(folder.resolve(CoreConfig.FILE_NAME), "{\"configVersion\": 1, \"network\": {" + json + "}}");
+        return new CoreConfig(LOGGER, folder).getNetworkSettings();
+    }
+
+    @Test
+    void theNetworkIsOffAtFirst(@TempDir Path folder) {
+        assertFalse(new CoreConfig(LOGGER, folder).getNetworkSettings().enabled());
+    }
+
+    @Test
+    void bedrockUsesTheHostOfJavaIfItHasNone(@TempDir Path folder) throws IOException {
+        NetworkSettings same = network(folder, "\"host\": \" play.example.org \", \"port\": 25566");
+        assertEquals(new ServerAddress("play.example.org", 25566), same.java());
+        assertEquals(new ServerAddress("play.example.org", 19132), same.bedrock());
+        NetworkSettings own = network(folder, "\"host\": \"a.org\", \"bedrockHost\": \"b.org\", \"bedrockPort\": 0");
+        assertEquals(new ServerAddress("b.org", 0), own.bedrock());
+        assertFalse(own.bedrock().isSet());
+    }
+
+    @Test
+    void aPortInTheHostIsNoAddress(@TempDir Path folder) throws IOException {
+        assertFalse(network(folder, "\"host\": \"a.org:25566\"").java().isSet());
+        assertTrue(network(folder, "\"host\": \"2001:db8::1\"").java().isSet());
+    }
+
+    @Test
+    void wordsOfTheCommandAreNoServerNames(@TempDir Path folder) throws IOException {
+        assertEquals("server", network(folder, "\"server\": \"npc\"").server());
+        assertEquals("welt_2", network(folder, "\"server\": \"welt_2\"").server());
     }
 }
