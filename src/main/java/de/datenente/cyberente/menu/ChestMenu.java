@@ -30,7 +30,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Consumer;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
@@ -46,20 +45,17 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 
-/** A menu as chest ({@link MenuStyle#CHEST}); nothing can be taken out or put in. */
+/** A menu as chest ({@link MenuStyle#CHEST}); nothing can be taken out or put in. A click closes it first. */
 final class ChestMenu implements InventoryHolder {
-
-    /** An item to click; it closes the chest first. */
-    record Button(Component label, Material icon, Consumer<Player> onClick) {}
 
     /** Item descriptions do not wrap by themselves. */
     static final int LINE_LENGTH = 45;
 
     private final TaskScheduler scheduler;
     private final Inventory inventory;
-    private final Map<Integer, Button> buttons = new HashMap<>();
+    private final Map<Integer, MenuEntry> buttons = new HashMap<>();
 
-    ChestMenu(TaskScheduler scheduler, Component title, List<Component> info, List<Button> buttons, Button exit) {
+    ChestMenu(TaskScheduler scheduler, Component title, List<Component> info, List<MenuEntry> buttons, MenuEntry exit) {
         this.scheduler = scheduler;
         ChestLayout layout = ChestLayout.of(buttons.size());
         this.inventory = Bukkit.createInventory(this, layout.size(), title);
@@ -73,7 +69,7 @@ final class ChestMenu implements InventoryHolder {
         put(layout.exit(), exit);
     }
 
-    private void put(int slot, Button button) {
+    private void put(int slot, MenuEntry button) {
         this.buttons.put(slot, button);
         ItemStack item = ItemStack.of(button.icon());
         item.editMeta(meta -> meta.itemName(button.label()));
@@ -133,7 +129,7 @@ final class ChestMenu implements InventoryHolder {
 
     /** A tick later, as inventories must not be changed during the click. */
     private void click(Player player, int slot) {
-        Button button = this.buttons.get(slot);
+        MenuEntry button = this.buttons.get(slot);
         if (button == null) return;
         this.scheduler.runOn(
                 player,
