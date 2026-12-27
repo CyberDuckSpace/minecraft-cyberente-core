@@ -38,13 +38,14 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
+import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.jetbrains.annotations.NotNull;
 import org.jspecify.annotations.Nullable;
 
 /**
- * {@code /cyberente}: the core brings {@code update} and {@code restart}, so they are there before the other plugins are
+ * {@code /cyberente}: the core brings {@code update}, {@code restart}, {@code give} and {@code version}, so they are there before the other plugins are
  * installed. Those add their parts, CyberEnte the help.
  */
 public final class RootCommand extends Command implements TreeCommand {
@@ -74,6 +75,8 @@ public final class RootCommand extends Command implements TreeCommand {
         this.parts.add(new UpdateSubcommand(updater, messages, page, bedrockPlayers));
         this.parts.add(new RestartSubcommand(restart, messages));
         this.parts.add(new GiveSubcommand(items, scheduler, messages));
+        this.parts.add(new VersionSubcommand(
+                VersionSubcommand::running, Bukkit.getName() + " " + Bukkit.getMinecraftVersion(), messages));
     }
 
     /** Only in the {@code onEnable} of a plugin: the command tree is built afterwards. */
