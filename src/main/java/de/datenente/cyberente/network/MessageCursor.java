@@ -34,7 +34,7 @@ import java.util.function.LongSupplier;
  * written, but shows it when its transaction ends, so id 6 can be visible before id 5. Skipped ids are asked for again
  * for a while; ids of failed writes never come. Not thread-safe.
  */
-final class MessageCursor {
+public final class MessageCursor {
 
     /** Longer than a write can take: the connection of the writer gives up after 30 seconds. */
     static final Duration GAP_LIFETIME = Duration.ofSeconds(60);
@@ -47,25 +47,25 @@ final class MessageCursor {
     private long last;
 
     /** @param last highest id at the start, everything up to it is old */
-    MessageCursor(long last, LongSupplier nanoTime) {
+    public MessageCursor(long last, LongSupplier nanoTime) {
         this.last = last;
         this.nanoTime = nanoTime;
     }
 
     /** All higher ids are new. */
-    long last() {
+    public long last() {
         return this.last;
     }
 
     /** Lower ids that may still appear. */
-    Set<Long> gaps() {
+    public Set<Long> gaps() {
         long now = this.nanoTime.getAsLong();
         this.gaps.values().removeIf(since -> now - since > GAP_LIFETIME.toNanos());
         return this.gaps.keySet();
     }
 
     /** @return true if the message is read for the first time. Ids above {@link #last} must come in ascending order. */
-    boolean read(long id) {
+    public boolean read(long id) {
         if (id <= this.last) return this.gaps.remove(id) != null;
         long now = this.nanoTime.getAsLong();
         for (long gap = Math.max(this.last + 1, id - MAX_GAPS); gap < id; gap++) this.gaps.put(gap, now);

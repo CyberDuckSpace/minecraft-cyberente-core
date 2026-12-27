@@ -26,6 +26,7 @@ package de.datenente.cyberente.network;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.platform.BedrockPlayers;
 import java.util.Optional;
+import java.util.function.BiConsumer;
 import java.util.function.BooleanSupplier;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
@@ -42,10 +43,12 @@ final class ServerSwitch {
     private final BooleanSupplier movesBedrock;
     private final Messages messages;
     private final SwitchEffect effect;
+    private final BiConsumer<Player, String> onSwitch;
 
     /**
      * @param link null if the network is off
      * @param movesBedrock whether Geyser on this server tells Bedrock clients their address
+     * @param onSwitch told when a player is on the way because of {@link #switchTo}
      */
     ServerSwitch(
             NetworkSettings settings,
@@ -53,38 +56,57 @@ final class ServerSwitch {
             BedrockPlayers bedrockPlayers,
             BooleanSupplier movesBedrock,
             Messages messages,
-            SwitchEffect effect) {
+            SwitchEffect effect,
+            BiConsumer<Player, String> onSwitch) {
         this.settings = settings;
         this.link = link;
         this.bedrockPlayers = bedrockPlayers;
         this.movesBedrock = movesBedrock;
         this.messages = messages;
         this.effect = effect;
+        this.onSwitch = onSwitch;
     }
 
     /** On the player's thread. Tells the player if it is not possible. */
     void switchTo(Player player, String server) {
-        if (target(player, server) == null) return;
+        if (target(player, server, 0) != null && begin(player, server)) this.onSwitch.accept(player, server);
+    }
+
+    /**
+     * Like {@link #switchTo} for somebody who goes with another player.
+     *
+     * @param ahead players who get their places there first
+     * @return false if it is not possible
+     */
+    boolean bringAlong(Player player, String server, int ahead) {
+        if (target(player, server, ahead) == null) return false;
+        begin(player, server);
+        return true;
+    }
+
+    /** @return false if the player is on the way already */
+    private boolean begin(Player player, String server) {
         if (!this.settings.switchEffect()) {
             this.messages.send(player, "network.switch.start", server);
             transfer(player, server);
-            return;
+            return true;
         }
         boolean started = this.effect.play(
                 player, this.messages.text("network.switch.title", server), () -> transfer(player, server));
         if (started) this.messages.send(player, "network.switch.start", server);
+        return started;
     }
 
     private void transfer(Player player, String server) {
         // Asked again: the server can have stopped during the effect
-        NetworkServer target = target(player, server);
+        NetworkServer target = target(player, server, 0);
         if (target != null) player.transfer(target.java().host(), target.java().port());
     }
 
     /** Null if the player cannot go there; the player is told why. */
-    private @Nullable NetworkServer target(Player player, String server) {
+    private @Nullable NetworkServer target(Player player, String server, int ahead) {
         NetworkServer target = find(server);
-        Optional<SwitchProblem> problem = problem(player, target);
+        Optional<SwitchProblem> problem = problem(player, target, ahead);
         if (problem.isEmpty()) return target;
         this.messages.send(player, problem.get().messageKey(), server);
         return null;
@@ -98,11 +120,11 @@ final class ServerSwitch {
                 .orElse(null);
     }
 
-    private Optional<SwitchProblem> problem(Player player, @Nullable NetworkServer target) {
+    private Optional<SwitchProblem> problem(Player player, @Nullable NetworkServer target, int ahead) {
         if (this.link == null || !this.settings.switching()) return Optional.of(SwitchProblem.DISABLED);
         if (!this.link.isReady()) return Optional.of(SwitchProblem.UNAVAILABLE);
         boolean bedrock = this.bedrockPlayers.isBedrock(player);
-        Optional<SwitchProblem> problem = SwitchProblem.of(target, this.settings.server(), bedrock);
+        Optional<SwitchProblem> problem = SwitchProblem.of(target, this.settings.server(), bedrock, ahead);
         if (problem.isEmpty() && bedrock && !this.movesBedrock.getAsBoolean()) {
             return Optional.of(SwitchProblem.NO_BEDROCK);
         }
