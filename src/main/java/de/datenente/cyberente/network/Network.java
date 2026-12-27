@@ -44,7 +44,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Predicate;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import lombok.Getter;
 import org.bukkit.Bukkit;
+import org.bukkit.command.Command;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 import org.jspecify.annotations.Nullable;
@@ -77,6 +79,10 @@ public final class Network {
     private final ServerSwitch serverSwitch;
     private final ServerMenu menu;
     private final AtomicBoolean running = new AtomicBoolean();
+
+    /** Empty while the network is off. */
+    @Getter
+    private List<Command> commands = List.of();
 
     private volatile Predicate<Player> hidden = player -> false;
     private volatile boolean movesBedrock;
@@ -143,12 +149,12 @@ public final class Network {
         if (this.link == null) return;
         Bukkit.getPluginManager()
                 .registerEvents(new NetworkListener(this.logger, this.settings, this.link, this.outbox), this.plugin);
-        ServerCommand command = new ServerCommand(this, npcs, new ServerList(this, this.messages), this.messages);
+        this.commands = List.of(new ServerCommand(this, npcs, new ServerList(this, this.messages), this.messages));
         this.plugin
                 .getLifecycleManager()
                 .registerEventHandler(
                         LifecycleEvents.COMMANDS,
-                        event -> BrigadierCommands.register(event.registrar(), List.of(command)));
+                        event -> BrigadierCommands.register(event.registrar(), this.commands));
         // The first tick is after the start: nobody can join before, and Geyser is there
         this.scheduler.runGlobalLater(
                 () -> {

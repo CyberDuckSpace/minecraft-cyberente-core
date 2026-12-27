@@ -55,6 +55,10 @@ public final class MoneyModule implements Listener {
     @Getter
     private final MoneyService service;
 
+    /** Empty before {@link #start}. */
+    @Getter
+    private List<Command> commands = List.of();
+
     private final TaskScheduler scheduler;
     private final Messages messages;
     private final AfkState afkState;
@@ -89,12 +93,13 @@ public final class MoneyModule implements Listener {
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
         this.scheduler.runGlobalTimer(task -> this.minute(), MINUTE_TICKS, MINUTE_TICKS);
         AccountLookup accounts = new AccountLookup(this.service, databases.getPlayerDatabase());
-        List<Command> commands = List.of(
+        this.commands = List.of(
                 new MoneyCommand(plugin.getLogger(), this.service, accounts, this.messages),
                 new PayCommand(this.service, accounts, this::tell, this.messages));
         plugin.getLifecycleManager()
                 .registerEventHandler(
-                        LifecycleEvents.COMMANDS, event -> BrigadierCommands.register(event.registrar(), commands));
+                        LifecycleEvents.COMMANDS,
+                        event -> BrigadierCommands.register(event.registrar(), this.commands));
         if (plugin.getServer().getPluginManager().getPlugin(VaultLink.PLUGIN) != null) {
             VaultLink.register(plugin, this.service);
         }

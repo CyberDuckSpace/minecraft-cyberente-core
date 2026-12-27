@@ -35,8 +35,12 @@ public final class AfkState {
 
     static final Duration IDLE = Duration.ofMinutes(5);
 
-    private volatile Predicate<Player> check =
-            player -> player.getIdleDuration().compareTo(IDLE) >= 0;
+    private volatile Predicate<Player> check = AfkState::isIdle;
+
+    /** The rule without CyberEnte: some minutes without any action. */
+    public static boolean isIdle(Player player) {
+        return player.getIdleDuration().compareTo(IDLE) >= 0;
+    }
 
     /** @param check is asked on any thread */
     public void use(Predicate<Player> check) {

@@ -47,11 +47,14 @@ import de.datenente.cyberente.scheduler.TaskScheduler;
 import de.datenente.cyberente.updater.UpdaterModule;
 import de.datenente.cyberente.utils.worlds.WorldTypes;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import lombok.AccessLevel;
 import lombok.Getter;
+import org.bukkit.command.Command;
 import org.bukkit.event.Listener;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jspecify.annotations.Nullable;
@@ -165,6 +168,13 @@ public final class CyberEnteCore extends JavaPlugin {
                 this.messages,
                 this.afkState);
         this.moneyModule.start(this, this.databases);
+    }
+
+    /** The commands the core has registered itself, for the help of CyberEnte. */
+    public List<Command> getCommands() {
+        List<Command> commands = new ArrayList<>(this.network.getCommands());
+        if (this.moneyModule != null) commands.addAll(this.moneyModule.getCommands());
+        return List.copyOf(commands);
     }
 
     /** The money of all servers; empty if it is switched off in {@code core.json}. */
