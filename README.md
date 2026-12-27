@@ -1,67 +1,34 @@
-# 🦆 CyberEnte Extended
+![CyberEnte Core](images/banner.png)
 
-[![Build](https://img.shields.io/github/actions/workflow/status/keksgauner/minecraft-cyberente-extended/ci.yaml?branch=master&label=Build&style=for-the-badge)](https://github.com/keksgauner/minecraft-cyberente-extended/actions)
-[![Release](https://img.shields.io/github/v/release/keksgauner/minecraft-cyberente-extended?label=Release&style=for-the-badge)](https://github.com/keksgauner/minecraft-cyberente-extended/releases)
-[![Java](https://img.shields.io/badge/Java-25+-orange?style=for-the-badge&logo=openjdk)](https://jdk.java.net/25/)
-[![License](https://img.shields.io/github/license/keksgauner/minecraft-cyberente-extended?style=for-the-badge)](https://github.com/keksgauner/minecraft-cyberente-extended/blob/master/LICENSE)
+> CyberEnte Core – Plugin für Minecraft: Datenbank, Inventare, Geld, Menüs, Updater und die Verbindung zwischen Servern. Für den CyberEnte-Server.
 
-> 🛠️ Ein maßgeschneidertes **Minecraft Paper-Plugin** für den privaten CyberEnte-Server. Der Bibliotheken für das **Minecraft Paper-Plugin [CyberEnte](https://github.com/keksgauner/minecraft-cyberente)** enthält, die für den Betrieb des Plugins erforderlich sind.
-
----
-
-## 👥 Autoren
-
-- 🐤 [@CyberEnte](https://www.github.com/cyberente)
-- 🍪 [@KeksGauner](https://www.github.com/keksgauner)
-
----
+[![Release](https://img.shields.io/github/v/release/keksgauner/minecraft-cyberente-core?label=Release&style=for-the-badge)](https://github.com/keksgauner/minecraft-cyberente-core/releases/latest)
+[![Build](https://img.shields.io/github/actions/workflow/status/keksgauner/minecraft-cyberente-core/ci.yaml?branch=master&label=Build&style=for-the-badge)](https://github.com/keksgauner/minecraft-cyberente-core/actions)
+[![Lizenz](https://img.shields.io/github/license/keksgauner/minecraft-cyberente-core?label=Lizenz&style=for-the-badge)](LICENSE)
 
 ## 📥 Installation
 
-1. Lade die neueste Version von der [**Releases-Seite**](https://github.com/keksgauner/minecraft-cyberente-extended/releases) herunter.
-2. Kopiere die `CyberEnte-Extended-paper.jar` in den `plugins`-Ordner deines Paper-Servers.
-3. Starte den Server neu.
+[CyberEnte](https://github.com/keksgauner/minecraft-cyberente) lädt Core von selbst. Von Hand:
+[`CyberEnte-Core-paper.jar`](https://github.com/keksgauner/minecraft-cyberente-core/releases/latest) in den
+`plugins`-Ordner legen und den Server neu starten.
 
----
+Core ersetzt CyberEnte-Extended. Die alte Jar kann danach weg.
 
-## Additional Libraries
+## 📚 Mehr
 
-This plugin uses the following libraries:
-- [Hibernate](https://hibernate.org/) - For database access
-- [HikariCP](https://github.com/brettwooldridge/HikariCP) - Connection pool for Hibernate
-- [exp4j](https://www.objecthunter.net/exp4j/) - For evaluating mathematical expressions
+[Geld](docs/money.md) · [Server verbinden](docs/network.md) · [Konfiguration](https://github.com/keksgauner/minecraft-cyberente/blob/master/docs/configuration.md) ·
+[Wie alles zusammenhängt](https://github.com/keksgauner/minecraft-cyberente/blob/master/docs/architecture.md)
 
----
+## 🧪 Selbst bauen
 
-## 🧪 Kompilieren aus dem Quellcode
-
-**Voraussetzungen:**
-
-- ✅ JDK 25 oder höher
-- 🌐 Internetverbindung
-
-**Schritte:**
+Mit JDK 25:
 
 ```bash
-git clone https://github.com/keksgauner/minecraft-cyberente-extended.git
-cd minecraft-cyberente-extended
-./gradlew build
+./gradlew build        # build/libs/CyberEnte-Core-paper.jar
+./gradlew runServer    # Testserver zum Ausprobieren
+./gradlew serverTest   # automatische Tests auf einem echten Server
 ```
 
-🗃️ Das fertige Plugin befindet sich anschließend in `build/libs` und trägt den Namen:
-`CyberEnte-Extended-paper.jar`
+## 👥 Autoren
 
----
-
-## 🧹 Code-Check & Formatierung
-
-- 🔍 Code prüfen:
-  `./gradlew spotlessCheck`
-
-- 🎨 Code formatieren:
-  `./gradlew spotlessApply`
-
-- 🧪 Tests (JUnit 6 + Mockito, ohne laufenden Server):
-  `./gradlew test` – Berichte unter `build/reports/tests/test`
-
----
+🐤 [@CyberEnte](https://www.github.com/cyberente) · 🍪 [@KeksGauner](https://www.github.com/keksgauner)
