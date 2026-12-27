@@ -41,7 +41,15 @@ public final class CoreServerTest extends ServerTestPlugin {
                 }));
         check("the updater is there", () -> isTrue(core.getUpdaterModule() != null, "no updater"));
         check("texts are there", () -> isTrue(core.getMessages() != null, "no texts"));
-        if (DATABASE) check("a player is saved", () -> savesPlayer(core));
+        if (DATABASE) {
+            check("a player is saved", () -> savesPlayer(core));
+            new NetworkChecks(this, core).run();
+        } else {
+            check("the network is off", () -> {
+                isTrue(!core.getNetwork().isEnabled(), "network is on");
+                isTrue(getServer().getCommandMap().getCommand("server") == null, "/server is there");
+            });
+        }
     }
 
     private static void savesPlayer(CyberEnteCore core) throws Exception {
