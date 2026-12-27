@@ -13,6 +13,8 @@ version = project.property("version")
 // Versions shared by compileOnly and the test servers
 def serverVersion = "26.2"
 def nbtApiVersion = "2.16.1"
+def vaultVersion = "1.7.3"
+def vaultUnlockedVersion = "2.20.3"
 
 repositories {
     mavenCentral()
@@ -27,6 +29,13 @@ repositories {
     maven {
         name = "CodeMC"
         url = uri("https://repo.codemc.io/repository/maven-public/")
+    }
+    maven {
+        name = "jitpack"
+        url = uri("https://jitpack.io")
+        content {
+            includeGroup("com.github.MilkBowl")
+        }
     }
 }
 
@@ -53,8 +62,16 @@ dependencies {
     // Minecraft Libs
     compileOnly("de.tr7zw:item-nbt-api-plugin:${nbtApiVersion}")
 
+    // Money for other plugins, optional
+    compileOnly("com.github.MilkBowl:VaultAPI:1.7.1") {
+        transitive = false
+    }
+
     // Tests (JUnit 6 + Mockito, no running server)
     testImplementation("dev.folia:folia-api:26.2.build.7-beta")
+    testImplementation("com.github.MilkBowl:VaultAPI:1.7.1") {
+        transitive = false
+    }
     testImplementation("org.junit.jupiter:junit-jupiter:6.1.3")
     testImplementation("org.mockito:mockito-core:5.25.0")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher:6.1.3")
@@ -98,6 +115,7 @@ tasks.named("runFolia") {
 
 // region Server test
 // ./gradlew serverTest: starts a new Paper server with the plugin, runs the checks of src/serverTest on it and stops it.
+// -PtestVault=unlocked takes VaultUnlocked instead of Vault.
 // -PtestDatabase=127.0.0.1:3306 also checks the database; it has to be an empty one, user root, password "servertest".
 sourceSets {
     serverTest {
@@ -122,6 +140,13 @@ tasks.register("serverTest", xyz.jpenilla.runpaper.task.RunServer) {
     }, serverTestJar.flatMap {
         it.archiveFile
     })
+    downloadPlugins {
+        if (providers.gradleProperty("testVault").orNull == "unlocked") {
+            modrinth("vaultunlocked", vaultUnlockedVersion)
+        } else {
+            github("MilkBowl", "Vault", vaultVersion, "Vault.jar")
+        }
+    }
     timeout = Duration.ofMinutes(4)
     doFirst {
         // A new server each time, on a free port

@@ -25,3 +25,22 @@ dependencies:
       load: BEFORE
       required: false
       join-classpath: true
+    # Money for other plugins; VaultUnlocked has the same name
+    Vault:
+      load: BEFORE
+      required: false
+      join-classpath: true
+
+permissions:
+  cyberente.money:
+    description: Erlaubt /money (/geld, /coins) - eigenes Geld.
+    default: true
+  cyberente.money.others:
+    description: /money für andere Spieler und die Bestenliste (top).
+    default: op
+  cyberente.money.manage:
+    description: /money give, take und set.
+    default: op
+  cyberente.pay:
+    description: Erlaubt /pay (/bezahlen, /zahlen) - anderen Spielern Geld geben.
+    default: true

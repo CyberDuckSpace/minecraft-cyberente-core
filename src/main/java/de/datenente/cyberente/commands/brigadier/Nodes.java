@@ -24,6 +24,7 @@
 package de.datenente.cyberente.commands.brigadier;
 
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.LongArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -99,6 +100,11 @@ public final class Nodes {
     /** A whole number in a range; the client checks the range while typing. */
     public RequiredArgumentBuilder<CommandSourceStack, Integer> integer(String name, int min, int max) {
         return Commands.argument(name, IntegerArgumentType.integer(min, max)).executes(this::run);
+    }
+
+    /** Like {@link #integer} for large numbers. */
+    public RequiredArgumentBuilder<CommandSourceStack, Long> number(String name, long min, long max) {
+        return Commands.argument(name, LongArgumentType.longArg(min, max)).executes(this::run);
     }
 
     /** Free text up to the end; suggestions come from the command's {@link Command#tabComplete}. */
