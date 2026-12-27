@@ -19,7 +19,7 @@
       "title": "Server wechseln",
       "lines": [
         "<yellow>/server</yellow> zeigt alle Server. Ein Klick bringt dich hin, auch über das Schnellmenü oder eine Figur in der Welt.",
-        "<yellow>/server \\<name></yellow> wechselt direkt, <yellow>/server list</yellow> zeigt, wer wo spielt.",
+        "<yellow>/server tp \\<name></yellow> wechselt direkt, <yellow>/server list</yellow> zeigt, wer wo spielt.",
         "Der Chat kommt auf allen Servern an. Inventar, Homes und Welten hat jeder Server für sich."
       ]
     },

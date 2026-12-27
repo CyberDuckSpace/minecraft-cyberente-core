@@ -116,8 +116,7 @@ final class BankCommand extends Command implements TreeCommand {
         if (!player.hasPermission(NPC_PERMISSION)) {
             this.messages.send(player, "bank.npc.no-permission");
         } else if (action.equalsIgnoreCase(CREATE)) {
-            this.npcs.create(
-                    player, NPC_JOB, this.messages.text("bank.npc.name"), this.messages.text("bank.npc.description"));
+            this.npcs.create(player, NPC_JOB);
             this.messages.send(player, "bank.npc.created");
         } else if (action.equalsIgnoreCase(REMOVE)) {
             boolean removed = this.npcs.remove(player, NPC_JOB);

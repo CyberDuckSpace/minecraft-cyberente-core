@@ -30,6 +30,7 @@ import de.datenente.cyberente.menu.MenuDialogs;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.npc.ClickNpcListener;
 import de.datenente.cyberente.npc.ClickNpcs;
+import de.datenente.cyberente.npc.NpcLook;
 import de.datenente.cyberente.platform.AfkState;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import de.datenente.cyberente.utils.TimeFormat;
@@ -112,7 +113,9 @@ public final class MoneyModule implements Listener {
         List<Command> all = new ArrayList<>(List.of(
                 new MoneyCommand(plugin.getLogger(), this.service, accounts, this.messages),
                 new PayCommand(this.service, accounts, this::tell, this.messages)));
-        ClickNpcs npcs = new ClickNpcs(this.scheduler, BANK_NPC_MARK);
+        NpcLook banker =
+                new NpcLook(this.messages.text("bank.npc.name"), this.messages.text("bank.npc.description"), null);
+        ClickNpcs npcs = new ClickNpcs(this.scheduler, BANK_NPC_MARK, job -> banker);
         BankMenu bank = new BankMenu(this.service, this.scheduler, this.dialogs, this.messages);
         // Also without a bank: the NPCs then say so
         plugin.getServer()

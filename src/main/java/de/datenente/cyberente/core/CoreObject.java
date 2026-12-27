@@ -83,7 +83,7 @@ public class CoreObject {
         private boolean playerList = true;
         // Joins and leaves from and to the other servers
         private boolean joinMessages = true;
-        // /server <name>, menu and NPCs
+        // /server tp <name>, menu and NPCs
         private boolean switching = true;
         // Light and sound before a player leaves
         private boolean switchEffect = true;

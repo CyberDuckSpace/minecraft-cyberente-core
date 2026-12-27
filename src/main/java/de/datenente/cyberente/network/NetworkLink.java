@@ -27,6 +27,9 @@ import de.datenente.cyberente.utils.hibernate.HibernateConnection;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -46,6 +49,9 @@ final class NetworkLink {
     private static final Duration LIST_PERIOD = Duration.ofSeconds(2);
     private static final Duration CLEAN_UP_PERIOD = Duration.ofMinutes(1);
 
+    /** Who was on another server within this time has switched. */
+    private static final Duration SWITCH_TIME = Duration.ofMinutes(1);
+
     /** While the database is down. */
     private static final Duration RETRY_PERIOD = Duration.ofSeconds(5);
 
@@ -64,6 +70,7 @@ final class NetworkLink {
     private final Consumer<List<NetworkMessage>> onMessages;
 
     private final AtomicBoolean playersChanged = new AtomicBoolean(true);
+    private final Map<UUID, Long> elsewhere = new ConcurrentHashMap<>();
     private volatile List<NetworkServer> servers = List.of();
     private volatile long listedAt;
     private volatile boolean connected;
@@ -105,6 +112,15 @@ final class NetworkLink {
     /** Whether this server is part of the network and the list is current. */
     boolean isReady() {
         return this.connected && !isOver(this.listedAt, NetworkDatabase.OFFLINE_AFTER);
+    }
+
+    /**
+     * Whether the player was on another server a moment ago; asked once per arrival. Bedrock clients do not tell it
+     * themselves. Unknown for servers that do not name their players.
+     */
+    boolean cameFromElsewhere(UUID player) {
+        Long seenAt = this.elsewhere.remove(player);
+        return seenAt != null && !isOver(seenAt, SWITCH_TIME);
     }
 
     /** Reports the players with the next run. */
@@ -177,6 +193,11 @@ final class NetworkLink {
     private void list() {
         this.servers = this.connection.fromTransaction(this.database::servers);
         this.listedAt = System.nanoTime();
+        this.elsewhere.values().removeIf(seenAt -> isOver(seenAt, SWITCH_TIME));
+        for (NetworkServer server : this.servers) {
+            if (server.name().equals(this.settings.server())) continue;
+            server.players().keySet().forEach(player -> this.elsewhere.put(player, this.listedAt));
+        }
     }
     // endregion
 

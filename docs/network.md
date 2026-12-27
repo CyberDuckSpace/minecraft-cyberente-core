@@ -39,13 +39,13 @@ Beispiel mit zwei Servern, `survival` und `kreativ`, auf einer MariaDB.
 |---|---|---|
 | `enabled` | `false` | Verbindung an oder aus |
 | `database` | leer | Name der gemeinsamen Datenbank |
-| `server` | `server` | Name dieses Servers, jeder braucht einen eigenen: `a-z`, `0-9`, `_`, `-`, nicht `list` oder `npc` |
+| `server` | `server` | Name dieses Servers, jeder braucht einen eigenen: `a-z`, `0-9`, `_`, `-` |
 | `host`, `port` | leer, `25565` | Adresse für Java-Spieler, wie sie von außen erreichbar ist. Ohne `host` kann niemand hierher wechseln |
 | `bedrockHost`, `bedrockPort` | leer, `19132` | Adresse für Bedrock-Spieler. Leer = wie `host`, Port `0` = kein Wechsel mit Bedrock |
 | `chat` | `true` | Chat senden und anzeigen |
 | `playerList` | `true` | Namen der Spieler an die anderen melden, sonst nur die Anzahl |
 | `joinMessages` | `true` | Kommen und Gehen senden und anzeigen |
-| `switching` | `true` | `/server <name>`, Menü und NPCs auf diesem Server |
+| `switching` | `true` | `/server tp <name>`, Menü und NPCs auf diesem Server |
 | `switchEffect` | `true` | Funken und Ton vor dem Wechsel |
 
 Änderungen gelten nach einem Neustart.
@@ -56,16 +56,25 @@ Beispiel mit zwei Servern, `survival` und `kreativ`, auf einer MariaDB.
 |---|---|---|
 | `/server` | `cyberente.server` (OP) | Menü mit allen Servern |
 | `/server list` | `cyberente.server` | Server mit Status und Spielern, auch in der Konsole |
-| `/server <name>` | `cyberente.server` | zu diesem Server wechseln |
+| `/server tp <name>` | `cyberente.server` | zu diesem Server wechseln |
 | `/server npc create <name>` | `cyberente.server.npc` (OP) | stellt an deinem Platz einen NPC auf, ein Klick wechselt den Server. Klicken darf jeder |
 | `/server npc remove <name>` | `cyberente.server.npc` | entfernt den nächsten NPC dieses Servers (bis 8 Blöcke) |
 
 Vor dem Wechsel wirbeln knapp zwei Sekunden lang Funken um den Spieler. Das sehen auch die anderen, bei unsichtbaren
 Spielern nur sie selbst.
 
+Der NPC trägt die Farbe seines Servers, über ihm stehen Name und Spielerzahl. Er sieht Spieler in der Nähe an und begrüßt
+sie, jeden höchstens alle fünf Minuten.
+
 NPCs bleiben nach einem Neustart stehen, sind unverwundbar und gehen an ihren Platz zurück, wenn ein Kolben sie schiebt.
 Ist der Wechsel aus oder gibt es den Server nicht mehr, sagen sie das beim Klick. Ist das Netzwerk aus, entfernt sie
 `/kill @e[type=mannequin,distance=..3]`.
+
+## Ankommen
+
+Man steht dort, wo man auf diesem Server zuletzt war. Mit CyberEnte-Space und einer Lobby-Welt kommt man in der Lobby an und
+kann von dort zurück an die letzte Position. Bei Bedrock-Spielern erkennt der Server den Wechsel nur, wenn die Server ihre
+Spieler melden (`playerList`).
 
 ## Gut zu wissen
 

@@ -130,10 +130,4 @@ class CoreConfigTest {
         assertFalse(network(folder, "\"host\": \"a.org:25566\"").java().isSet());
         assertTrue(network(folder, "\"host\": \"2001:db8::1\"").java().isSet());
     }
-
-    @Test
-    void wordsOfTheCommandAreNoServerNames(@TempDir Path folder) throws IOException {
-        assertEquals("server", network(folder, "\"server\": \"npc\"").server());
-        assertEquals("welt_2", network(folder, "\"server\": \"welt_2\"").server());
-    }
 }
