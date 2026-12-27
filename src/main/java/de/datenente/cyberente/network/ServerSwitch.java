@@ -65,6 +65,11 @@ final class ServerSwitch {
     /** On the player's thread. Tells the player if it is not possible. */
     void switchTo(Player player, String server) {
         if (target(player, server) == null) return;
+        if (!this.settings.switchEffect()) {
+            this.messages.send(player, "network.switch.start", server);
+            transfer(player, server);
+            return;
+        }
         boolean started = this.effect.play(
                 player, this.messages.text("network.switch.title", server), () -> transfer(player, server));
         if (started) this.messages.send(player, "network.switch.start", server);

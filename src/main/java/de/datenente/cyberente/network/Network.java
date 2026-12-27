@@ -55,7 +55,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Connects the servers that share a database: server list, chat and switching between them. Off unless
- * {@code network.enabled} is set in {@code core.json}; then only the NPCs answer, saying that it is off.
+ * {@code network.enabled} is set in {@code config.json}; then only the NPCs answer, saying that it is off.
  */
 public final class Network {
 
@@ -133,12 +133,14 @@ public final class Network {
 
     private void warnAboutSettings(String sharedDatabase) {
         if (sharedDatabase.isBlank()) {
-            this.logger.warning("network.database in core.json is empty: only servers that use the same database in"
-                    + " mysql.json see each other, and those overwrite each other's data.");
+            this.logger.warning(
+                    "network.database in CyberEnte-Core/config.json is empty: only servers that use the same database in"
+                            + " mysql.json see each other, and those overwrite each other's data.");
         }
         if (!this.settings.switching()) return;
         if (!this.settings.java().isSet()) {
-            this.logger.warning("network.host in core.json is empty: nobody can switch to this server.");
+            this.logger.warning(
+                    "network.host in CyberEnte-Core/config.json is empty: nobody can switch to this server.");
         }
         if (!Bukkit.getServer().isAcceptingTransfers()) {
             this.logger.warning(

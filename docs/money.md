@@ -6,7 +6,7 @@ Buchung steht im Protokoll.
 
 ## Einstellungen
 
-In `plugins/CyberEnte/core.json`, gilt nach einem Neustart:
+In `plugins/CyberEnte-Core/config.json`, gilt nach einem Neustart:
 
 ```json
 "money": {
@@ -16,7 +16,8 @@ In `plugins/CyberEnte/core.json`, gilt nach einem Neustart:
   "dailyReward": 10,
   "playtimeReward": 5,
   "playtimeMinutes": 30,
-  "bank": false
+  "bank": false,
+  "topLimit": 10
 }
 ```
 
@@ -28,6 +29,7 @@ In `plugins/CyberEnte/core.json`, gilt nach einem Neustart:
 | `dailyReward` | einmal pro Tag (deutsche Zeit), von selbst beim Beitritt oder nach Mitternacht |
 | `playtimeReward` | jedes Mal, wenn ein Spieler `playtimeMinutes` Minuten aktiv war. AFK zählt nicht |
 | `bank` | `true`: jeder Server hat eigenes Geld, die [Bank](#bank) verbindet sie |
+| `topLimit` | so viele Spieler zeigt `/money top` (1–50) |
 
 Die drei Beträge gehen bis 1.000.000, `0` schaltet sie einzeln aus. Startgeld und Belohnung gibt es nur einmal, auch bei
 mehreren Servern (mit Bank: einmal je Server). Die gezählten Minuten bleiben bei Neustart und Serverwechsel erhalten.

@@ -34,7 +34,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 /**
- * {@code plugins/CyberEnte/updater.json}. Gson keeps the defaults below for keys missing in the file; the file is
+ * {@code plugins/CyberEnte-Core/updater.json}. Gson keeps the defaults below for keys missing in the file; the file is
  * saved once on start, so new keys show up. Changes need a restart, except those made with
  * {@code /cyberente update enable|disable|notify|autoupdate|installmissing|prereleases|majorupdates|autorestart}.
  */
@@ -54,7 +54,8 @@ public class UpdaterObject {
     boolean checkOnStart = true;
     // Minutes between automatic checks; 0 = no periodic check (default 480 = 8 hours)
     int checkIntervalMinutes = 480;
-    // Days copies in plugins/CyberEnte/backup are kept; the newest copy of every file always stays; 0 = never deleted
+    // Days copies in plugins/CyberEnte-Core/backup are kept; the newest copy of every file always stays; 0 = never
+    // deleted
     int backupRetentionDays = DEFAULT_BACKUP_RETENTION_DAYS;
     // CyberEnte, CyberEnte-Core and CyberEnte-Space (same fields as plugins, versions compared strictly); never
     // installed when missing

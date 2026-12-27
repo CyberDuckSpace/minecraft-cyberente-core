@@ -24,13 +24,14 @@
 package de.datenente.cyberente.network;
 
 /**
- * {@code network} of {@code core.json}.
+ * {@code network} of {@code config.json}.
  *
  * @param server name of this server
  * @param java address for Java players
  * @param bedrock address for Bedrock players
  * @param playerList names of the players in the list, not only their number
  * @param switching {@code /server <name>}, menu and NPCs
+ * @param switchEffect light and sound before a player leaves
  */
 public record NetworkSettings(
         boolean enabled,
@@ -40,7 +41,8 @@ public record NetworkSettings(
         boolean chat,
         boolean playerList,
         boolean joinMessages,
-        boolean switching) {
+        boolean switching,
+        boolean switchEffect) {
 
     /** Whether lines of this kind are sent and shown. */
     boolean uses(MessageKind kind) {

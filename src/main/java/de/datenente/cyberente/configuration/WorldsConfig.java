@@ -40,7 +40,7 @@ import org.bukkit.World;
 import org.jspecify.annotations.Nullable;
 
 /**
- * {@code plugins/CyberEnte/worlds.json}: the worlds created with {@code /worlds} and the world groups. Up to 3.9.0 the
+ * {@code plugins/CyberEnte-Core/worlds.json}: the worlds created with {@code /worlds} and the world groups. Up to 3.9.0 the
  * file was called {@code storage.json}; it is renamed once on start ({@link #renameOldFile}).
  */
 @Getter

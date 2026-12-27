@@ -50,7 +50,6 @@ final class MoneyCommand extends Command implements TreeCommand {
     static final String MANAGE_PERMISSION = "cyberente.money.manage";
 
     private static final String TOP = "top";
-    private static final int TOP_LIMIT = 10;
 
     private final Logger logger;
     private final MoneyService money;
@@ -168,7 +167,10 @@ final class MoneyCommand extends Command implements TreeCommand {
             return;
         }
         if (isTop) {
-            answer(sender, this.money.top(TOP_LIMIT), accounts -> this.showTop(sender, accounts));
+            answer(
+                    sender,
+                    this.money.top(this.money.getSettings().topLimit()),
+                    accounts -> this.showTop(sender, accounts));
             return;
         }
         this.find(sender, name, account -> {

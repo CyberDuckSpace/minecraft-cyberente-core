@@ -44,7 +44,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * All texts players see, from {@code messages.json}: the bundled file in the jar, overridden by
- * {@code plugins/CyberEnte/messages.json}. Keys missing there are added on load, so new texts of an update
+ * {@code plugins/CyberEnte-Core/messages.json}. Keys missing there are added on load, so new texts of an update
  * show up for editing. Values are MiniMessage strings (or lists of them); {@code {0}}, {@code {1}} … are
  * filled like {@link Message#text(String, Object...)}, as placeholders, never parsed.
  *

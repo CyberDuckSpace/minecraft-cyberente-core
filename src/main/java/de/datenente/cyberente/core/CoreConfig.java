@@ -38,17 +38,17 @@ import java.util.logging.Logger;
 import java.util.regex.Pattern;
 
 /**
- * {@code plugins/CyberEnte/core.json}: settings of the core. {@code restart} was in the {@code config.json} of CyberEnte
+ * {@code plugins/CyberEnte-Core/config.json}: settings of the core. {@code restart} was in the {@code config.json} of CyberEnte
  * before and is taken from there once.
  */
 public final class CoreConfig extends BoundedConfig<CoreObject> {
 
-    static final String FILE_NAME = "core.json";
+    static final String FILE_NAME = "config.json";
 
     /** Layout of the file. 1: first version. */
     static final int CONFIG_VERSION = 1;
 
-    /** Where {@code restart} was before. */
+    /** Where {@code restart} was before, in the folder of CyberEnte. */
     static final String OLD_FILE = "config.json";
 
     /** Prefix for log keys: a dotted literal would count as a message key (MessagesTest). */
@@ -58,6 +58,7 @@ public final class CoreConfig extends BoundedConfig<CoreObject> {
 
     static final String DEFAULT_CURRENCY = "Space Coins";
     private static final int MAX_CURRENCY_LENGTH = 32;
+    private static final int MAX_TOP_LIMIT = 50;
     private static final int MAX_REWARD = 1_000_000;
     private static final int MAX_PLAYTIME_MINUTES = 24 * 60;
 
@@ -70,8 +71,14 @@ public final class CoreConfig extends BoundedConfig<CoreObject> {
 
     private static final Pattern SERVER_NAME = Pattern.compile("[a-z0-9_-]{1,32}");
 
-    public CoreConfig(Logger logger, Path dataDirectory) {
+    /** @param oldFolder that of CyberEnte */
+    public CoreConfig(Logger logger, Path dataDirectory, Path oldFolder) {
         super(logger, dataDirectory, CoreObject.class, FILE_NAME);
+        CoreObject config = this.getStorage();
+        if (config == null || config.getConfigVersion() >= CONFIG_VERSION) return;
+        takeRestart(config.getRestart(), oldFolder);
+        config.setConfigVersion(CONFIG_VERSION);
+        this.save();
     }
 
     @Override
@@ -81,15 +88,11 @@ public final class CoreConfig extends BoundedConfig<CoreObject> {
         if (config.getRestart() == null) config.setRestart(new CoreObject.Restart());
         if (config.getNetwork() == null) config.setNetwork(new CoreObject.Network());
         if (config.getMoney() == null) config.setMoney(new CoreObject.Money());
-        if (config.getConfigVersion() < CONFIG_VERSION) {
-            takeRestart(config.getRestart());
-            config.setConfigVersion(CONFIG_VERSION);
-        }
         this.save();
     }
 
-    private void takeRestart(CoreObject.Restart restart) {
-        JsonObject old = JsonFiles.file(this.getDataDirectory().resolve(OLD_FILE), this.getPluginLogger())
+    private void takeRestart(CoreObject.Restart restart, Path oldFolder) {
+        JsonObject old = JsonFiles.file(oldFolder.resolve(OLD_FILE), this.getPluginLogger())
                 .map(json -> json.get("restart"))
                 .filter(JsonElement::isJsonObject)
                 .map(JsonElement::getAsJsonObject)
@@ -131,7 +134,8 @@ public final class CoreConfig extends BoundedConfig<CoreObject> {
                 bounded(MONEY + "dailyReward", money.getDailyReward(), 0, MAX_REWARD),
                 bounded(MONEY + "playtimeReward", money.getPlaytimeReward(), 0, MAX_REWARD),
                 bounded(MONEY + "playtimeMinutes", money.getPlaytimeMinutes(), 1, MAX_PLAYTIME_MINUTES),
-                money.isBank());
+                money.isBank(),
+                bounded(MONEY + "topLimit", money.getTopLimit(), 1, MAX_TOP_LIMIT));
     }
 
     private String currency(String name) {
@@ -155,7 +159,8 @@ public final class CoreConfig extends BoundedConfig<CoreObject> {
                 network.isChat(),
                 network.isPlayerList(),
                 network.isJoinMessages(),
-                network.isSwitching());
+                network.isSwitching(),
+                network.isSwitchEffect());
     }
 
     /** A host without a port; {@code host:port} in one value is a common mistake, IPv6 has more colons. */

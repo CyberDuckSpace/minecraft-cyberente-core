@@ -47,7 +47,7 @@ public class SQLMoneyWallet {
     @Column(columnDefinition = SQLMoneyAccount.UUID_COLUMN)
     private String playerUuid;
 
-    /** Name of the server in {@code core.json}. */
+    /** Name of the server in {@code config.json}. */
     @Id
     @Column(columnDefinition = "varchar(32) character set ascii collate ascii_bin")
     private String server;

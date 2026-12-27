@@ -41,7 +41,7 @@ import java.util.function.Predicate;
 import java.util.logging.Logger;
 
 /**
- * {@code plugins/CyberEnte/updater.json}: other plugins and the resource pack for the updater (ADR-026). Read on
+ * {@code plugins/CyberEnte-Core/updater.json}: other plugins and the resource pack for the updater (ADR-026). Read on
  * start; broken entries are logged and skipped. Older layouts are migrated ({@link #migrate}); the switches can be
  * changed with {@code /cyberente update ...} ({@link #change}).
  */

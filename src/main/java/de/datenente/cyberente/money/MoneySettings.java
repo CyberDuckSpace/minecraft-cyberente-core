@@ -26,16 +26,23 @@ package de.datenente.cyberente.money;
 import java.util.Locale;
 
 /**
- * The part {@code money} of {@code core.json}; an amount of 0 switches that way of earning off.
+ * The part {@code money} of {@code config.json}; an amount of 0 switches that way of earning off.
  *
  * @param currency name of the currency
  * @param startingBalance once per player
  * @param dailyReward once per day and player
  * @param playtimeReward each time a player was active for {@code playtimeMinutes}
  * @param bank each server has its own money and pays starting balance and daily reward itself; the bank is shared
+ * @param topLimit players in {@code /money top}
  */
 public record MoneySettings(
-        String currency, int startingBalance, int dailyReward, int playtimeReward, int playtimeMinutes, boolean bank) {
+        String currency,
+        int startingBalance,
+        int dailyReward,
+        int playtimeReward,
+        int playtimeMinutes,
+        boolean bank,
+        int topLimit) {
 
     /** {@code 1.234 Space Coins} */
     public String format(long amount) {

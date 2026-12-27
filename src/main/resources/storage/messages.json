@@ -228,7 +228,7 @@
   "updater.manage.server-pre-releases-on": "<green>Server-Software: auch Builds der Arten {0}</green> <gray>(beta, alpha; rc und snapshot gibt es dort nicht).</gray>",
   "updater.manage.unchanged": "<gray>Schon so eingestellt \u2013 nichts geändert.</gray>",
   "updater.manage.unknown-entry": "<red>Unbekannter Eintrag {0}.</red> <gray>Möglich: {1}</gray>",
-  "updater.off": "<gray>Der Updater ist aus.</gray> <gray>Einschalten:</gray> <yellow>/cyberente update enable</yellow> <gray>(gilt sofort) oder</gray> <white>enabled</white> <gray>in</gray> <white>plugins/CyberEnte/updater.json</white><gray>.</gray>",
+  "updater.off": "<gray>Der Updater ist aus.</gray> <gray>Einschalten:</gray> <yellow>/cyberente update enable</yellow> <gray>(gilt sofort) oder</gray> <white>enabled</white> <gray>in</gray> <white>plugins/CyberEnte-Core/updater.json</white><gray>.</gray>",
   "updater.pack.bedrock-installed": "<green>Bedrock-Pack {0} und Mappings liegen bei Geyser \u2013 aktiv nach dem Neustart.</green>",
   "updater.pack.bedrock-no-checksum": "<yellow>Bedrock-Pack {0}: ohne SHA256SUMS.txt nicht installiert, nur Hinweis.</yellow>",
   "updater.pack.java-active": "<green>Java-Pack {0} ist aktiv \u2013 Spieler bekommen es beim nächsten Join.</green>",
@@ -261,7 +261,7 @@
   "updater.server.info-header": "<gold><bold>CyberEnte \u2013 Update-Info: Server-Software</bold></gold>",
   "updater.server.info-last": "<gray>Letzte Prüfung: {0}</gray> <dark_gray>(Stand ohne neue Abfrage; /cyberente update server prüft jetzt)</dark_gray>",
   "updater.server.info-never": "<gray>Noch nicht geprüft</gray> <dark_gray>(/cyberente update server)</dark_gray>",
-  "updater.server.installed": "<green>{0} installiert</green> <gray>\u2013 {1} wurde ersetzt, die alte Jar liegt in plugins/CyberEnte/backup.</gray>",
+  "updater.server.installed": "<green>{0} installiert</green> <gray>\u2013 {1} wurde ersetzt, die alte Jar liegt in plugins/CyberEnte-Core/backup.</gray>",
   "updater.server.installing": "<gray>Suche den Build, lade ihn, prüfe die SHA-256 und ersetze die Server-Jar \u2026</gray>",
   "updater.server.jar": "<gray>Server-Jar:</gray> <white>{0}</white>",
   "updater.server.jar-missing": "<yellow>Server-Jar nicht gefunden (Start ohne Paperclip?) \u2013 nur Hinweis, Installation von Hand.</yellow>",
@@ -286,7 +286,7 @@
     "<yellow>\u2022 Die Welten werden beim ersten Start umgewandelt und lassen sich danach nicht mehr mit {0} öffnen.</yellow>",
     "<yellow>\u2022 Vorher ein Backup der Welten und des Server-Ordners machen.</yellow>",
     "<yellow>\u2022 Prüfen, ob alle Plugins (CyberEnte, Geyser, ViaVersion \u2026) und das Resource Pack die neue Version unterstützen.</yellow>",
-    "<gray>Die alte Server-Jar kommt nach plugins/CyberEnte/backup; die neue wirkt erst nach dem Neustart, neu gestartet wird nicht von selbst.</gray>"
+    "<gray>Die alte Server-Jar kommt nach plugins/CyberEnte-Core/backup; die neue wirkt erst nach dem Neustart, neu gestartet wird nicht von selbst.</gray>"
   ],
   "updater.state.check-failed": "<red>Prüfung fehlgeschlagen (Server-Log)</red>",
   "updater.state.installable": "<green>installierbar</green>",

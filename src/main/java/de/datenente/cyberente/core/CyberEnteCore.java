@@ -66,11 +66,6 @@ import org.jspecify.annotations.Nullable;
 @Getter
 public final class CyberEnteCore extends JavaPlugin {
 
-    /** All data stays in the folder of CyberEnte: the inventory journal and the settings were there before the core. */
-    private static final String DATA_FOLDER = "CyberEnte";
-
-    private static final String MESSAGES_FILE = "core-messages.json";
-
     /** Texts of CyberEnte, which had those of the core before. */
     private static final String OLD_MESSAGES_FILE = "messages.json";
 
@@ -82,7 +77,9 @@ public final class CyberEnteCore extends JavaPlugin {
     /** CyberEnte tells it who is AFK. */
     private final AfkState afkState = new AfkState();
 
-    private Path sharedFolder;
+    @Getter(AccessLevel.NONE)
+    private CoreFolder folder;
+
     private ServerPlatform platform;
     private TaskScheduler taskScheduler;
     private Messages messages;
@@ -106,16 +103,18 @@ public final class CyberEnteCore extends JavaPlugin {
     @Override
     public void onEnable() {
         Logger logger = getLogger();
-        this.sharedFolder = getDataFolder().toPath().resolveSibling(DATA_FOLDER);
+        this.folder = new CoreFolder(logger, getDataFolder().toPath());
+        this.folder.takeOver();
+        Path dataFolder = this.folder.path();
         this.platform = new ServerPlatform(logger);
         logger.info("Server-Type: " + this.platform.getName());
         this.taskScheduler = new PaperFoliaTaskScheduler(this);
 
-        this.messages = new Messages(CyberEnteCore.class, logger, this.sharedFolder, MESSAGES_FILE);
-        this.messages.takeOver(this.sharedFolder.resolve(OLD_MESSAGES_FILE));
+        this.messages = new Messages(CyberEnteCore.class, logger, dataFolder);
+        this.messages.takeOver(this.folder.old().resolve(OLD_MESSAGES_FILE));
         this.messages.load();
-        this.coreConfig = new CoreConfig(logger, this.sharedFolder);
-        this.mySQLConfig = new MySQLConfig(logger, this.sharedFolder);
+        this.coreConfig = new CoreConfig(logger, dataFolder, this.folder.old());
+        this.mySQLConfig = new MySQLConfig(logger, dataFolder);
 
         this.databases = new Databases(logger, this.mySQLConfig, this.taskScheduler);
         this.databases.openDatabaseConnection();
@@ -136,7 +135,7 @@ public final class CyberEnteCore extends JavaPlugin {
         this.updaterModule = new UpdaterModule(
                 this,
                 getFile().toPath(),
-                this.sharedFolder,
+                dataFolder,
                 this.taskScheduler,
                 this.messages,
                 this.bedrockPlayers,
@@ -178,7 +177,7 @@ public final class CyberEnteCore extends JavaPlugin {
         return List.copyOf(commands);
     }
 
-    /** The money of the players; empty if it is switched off in {@code core.json}. */
+    /** The money of the players; empty if it is switched off in {@code config.json}. */
     public Optional<MoneyService> getMoney() {
         return Optional.ofNullable(this.moneyModule).map(MoneyModule::getService);
     }
@@ -190,9 +189,10 @@ public final class CyberEnteCore extends JavaPlugin {
      */
     public void startInventories() {
         if (this.groupInventories != null) throw new IllegalStateException("Inventories are already started");
-        this.worldsConfig = new WorldsConfig(getLogger(), this.sharedFolder, this.worldTypes);
+        this.folder.takeOverWorlds();
+        this.worldsConfig = new WorldsConfig(getLogger(), this.folder.path(), this.worldTypes);
         this.groupInventories = new GroupInventories(
-                getLogger(), this.sharedFolder, this.databases, this.taskScheduler, this.worldsConfig, this.messages);
+                getLogger(), this.folder.path(), this.databases, this.taskScheduler, this.worldsConfig, this.messages);
         listen(new GroupInventoryListener(this.groupInventories));
         listen(new LockedItemsListener(this.groupInventories));
         this.groupInventories.start();

@@ -15,7 +15,7 @@ Beispiel mit zwei Servern, `survival` und `kreativ`, auf einer MariaDB.
    ```
 
    In `mysql.json` tragen beide Server dieselbe MariaDB ein (`host`, `port`), aber je eine **eigene** `database`.
-2. **`plugins/CyberEnte/core.json`** auf jedem Server anpassen. Erster Server:
+2. **`plugins/CyberEnte-Core/config.json`** auf jedem Server anpassen. Erster Server:
 
    ```json
    "network": {
@@ -46,6 +46,7 @@ Beispiel mit zwei Servern, `survival` und `kreativ`, auf einer MariaDB.
 | `playerList` | `true` | Namen der Spieler an die anderen melden, sonst nur die Anzahl |
 | `joinMessages` | `true` | Kommen und Gehen senden und anzeigen |
 | `switching` | `true` | `/server <name>`, Menü und NPCs auf diesem Server |
+| `switchEffect` | `true` | Funken und Ton vor dem Wechsel |
 
 Änderungen gelten nach einem Neustart.
 

@@ -98,8 +98,8 @@ public final class MoneyModule implements Listener {
         this.service = new MoneyService(database, settings);
         if (settings.bank() && server.equals(DEFAULT_SERVER)) {
             plugin.getLogger()
-                    .warning("money.bank is on, but network.server in core.json is still \"" + DEFAULT_SERVER
-                            + "\": servers with the same name share their money.");
+                    .warning("money.bank is on, but network.server in CyberEnte-Core/config.json is still \""
+                            + DEFAULT_SERVER + "\": servers with the same name share their money.");
         }
         this.earnings = new MoneyEarnings(this.service, database, server, Clock.system(TimeFormat.ZONE), this::tell);
     }
