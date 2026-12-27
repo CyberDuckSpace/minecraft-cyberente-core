@@ -3,6 +3,13 @@
 Dieselben Texte wie `/cyberente help <thema>` im Spiel (`src/main/resources/storage/help.json`). Themen und Zeilen fehlen
 dort, solange Geld, Bank oder Netzwerk aus sind.
 
+## ⚙️ Einstellungen – `/cyberente help settings` (oder `einstellungen`)
+
+- `/settings` zeigt, was du für dich einstellen kannst.
+- Art der Menüs: als Formular, als Inventar oder im Chat zum Anklicken. Direkt geht es mit
+  `/settings menu <dialog|chest|chat>`.
+- Die Wahl gilt für alle Menüs auf diesem Server. Menüs mit Eingabefeldern bleiben Formulare. Den Chat gibt es nur auf Java.
+
 ## 💰 Geld – `/cyberente help money` (oder `geld`, `coins`)
 
 - `/money` zeigt dein Geld.

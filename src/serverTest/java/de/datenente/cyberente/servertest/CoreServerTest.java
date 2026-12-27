@@ -60,6 +60,7 @@ public final class CoreServerTest extends ServerTestPlugin {
         check("texts are there", () -> isTrue(core.getMessages() != null, "no texts"));
         check("items of the NBT API are read", CoreServerTest::readsOldItems);
         check("money is on", () -> isTrue(core.getMoney().isPresent(), "no money"));
+        new SettingsChecks(this, core).run();
         if (!DATABASE) {
             check("money without a database", () -> MoneyChecks.failsWithoutDatabase(core));
             check("the network is off", () -> {
