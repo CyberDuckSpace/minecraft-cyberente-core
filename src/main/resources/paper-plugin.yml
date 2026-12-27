@@ -1,10 +1,27 @@
-name: CyberEnte-Extended
+name: CyberEnte-Core
 version: '${version}'
 
-main: de.datenente.cyberente.extended.CyberEnteExtended
+main: de.datenente.cyberente.core.CyberEnteCore
 api-version: '26.2'
 folia-supported: true
 
+load: STARTUP
+
 website: https://cyberduckspace.de
-description:  Ein maßgeschneidertes Minecraft Paper-Plugin für den privaten CyberEnte-Server. Der Bibliotheken für das Minecraft Paper-Plugin CyberEnte enthält, die für den Betrieb des Plugins erforderlich sind.
+description: 'CyberEnte Core – Paper-Plugin für Minecraft: Datenbank, Inventare, Menüs, Updater und Bibliotheken der CyberEnte-Plugins. Für den CyberEnte-Server.'
 authors: [CyberEnte, KeksGauner]
+
+dependencies:
+  server:
+    NBTAPI:
+      load: BEFORE
+      required: false
+      join-classpath: true
+    floodgate:
+      load: BEFORE
+      required: false
+      join-classpath: true
+    Geyser-Spigot:
+      load: BEFORE
+      required: false
+      join-classpath: true

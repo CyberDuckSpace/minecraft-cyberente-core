@@ -45,7 +45,7 @@ dependencies {
     implementation("net.objecthunter:exp4j:0.4.8")
 
     // Minecraft Libs
-    //implementation("de.tr7zw:item-nbt-api:2.16.0")
+    compileOnly("de.tr7zw:item-nbt-api-plugin:2.16.1")
 
     // Tests (JUnit 6 + Mockito, no running server)
     testImplementation("dev.folia:folia-api:26.2.build.7-beta")

@@ -1,0 +1,102 @@
+/*
+ * MIT License
+ *
+ * Copyright (c) 2025 - 2026 KeksGauner, CyberEnte
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+package de.datenente.cyberente.core;
+
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import de.datenente.cyberente.configuration.BoundedConfig;
+import de.datenente.cyberente.restart.Countdown;
+import de.datenente.cyberente.restart.RestartMode;
+import de.datenente.cyberente.utils.configuration.JsonFiles;
+import java.nio.file.Path;
+import java.util.logging.Logger;
+
+/**
+ * {@code plugins/CyberEnte/core.json}: settings of the core. {@code restart} was in the {@code config.json} of CyberEnte
+ * before and is taken from there once.
+ */
+public final class CoreConfig extends BoundedConfig<CoreObject> {
+
+    static final String FILE_NAME = "core.json";
+
+    /** Layout of the file. 1: first version. */
+    static final int CONFIG_VERSION = 1;
+
+    /** Where {@code restart} was before. */
+    static final String OLD_FILE = "config.json";
+
+    /** Prefix for log keys: a dotted literal would count as a message key (MessagesTest). */
+    private static final String RESTART = "restart.";
+
+    public CoreConfig(Logger logger, Path dataDirectory) {
+        super(logger, dataDirectory, CoreObject.class, FILE_NAME);
+    }
+
+    @Override
+    public void loadContent() {
+        CoreObject config = this.getStorage();
+        if (config == null) return;
+        if (config.getRestart() == null) config.setRestart(new CoreObject.Restart());
+        if (config.getConfigVersion() < CONFIG_VERSION) {
+            takeRestart(config.getRestart());
+            config.setConfigVersion(CONFIG_VERSION);
+        }
+        this.save();
+    }
+
+    private void takeRestart(CoreObject.Restart restart) {
+        JsonObject old = JsonFiles.file(this.getDataDirectory().resolve(OLD_FILE), this.getPluginLogger())
+                .map(json -> json.get("restart"))
+                .filter(JsonElement::isJsonObject)
+                .map(JsonElement::getAsJsonObject)
+                .orElse(null);
+        if (old == null) return;
+        try {
+            if (old.has("mode")) restart.setMode(old.get("mode").getAsString());
+            if (old.has("countdownSeconds")) {
+                restart.setCountdownSeconds(old.get("countdownSeconds").getAsInt());
+            }
+        } catch (RuntimeException ex) {
+            this.getPluginLogger().warning("Unusable restart settings in " + OLD_FILE + ", check " + FILE_NAME);
+        }
+    }
+
+    /** {@code restart.mode}; unknown values mean {@code stop} (logged). */
+    public RestartMode getRestartMode() {
+        String mode = this.getStorage().getRestart().getMode();
+        if (mode == null) return RestartMode.STOP;
+        return RestartMode.parse(mode).orElseGet(() -> {
+            warnOnce(RESTART + "mode", mode, "is unknown, using stop");
+            return RestartMode.STOP;
+        });
+    }
+
+    public int getRestartCountdownSeconds() {
+        return bounded(
+                RESTART + "countdownSeconds",
+                this.getStorage().getRestart().getCountdownSeconds(),
+                Countdown.MIN_SECONDS,
+                Countdown.MAX_SECONDS);
+    }
+}
