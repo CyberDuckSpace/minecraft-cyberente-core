@@ -24,6 +24,12 @@
 
 ---
 
+## 🔗 Server verbinden
+
+Chat, Serverliste und Wechsel zwischen mehreren Servern: [docs/network.md](docs/network.md)
+
+---
+
 ## Additional Libraries
 
 This plugin uses the following libraries:
