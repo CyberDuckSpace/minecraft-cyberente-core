@@ -39,6 +39,7 @@ import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.money.MoneyModule;
 import de.datenente.cyberente.money.MoneyService;
 import de.datenente.cyberente.network.Network;
+import de.datenente.cyberente.party.Parties;
 import de.datenente.cyberente.platform.AfkState;
 import de.datenente.cyberente.platform.BedrockPlayers;
 import de.datenente.cyberente.platform.ResourcePackPlayers;
@@ -110,6 +111,9 @@ public final class CyberEnteCore extends JavaPlugin {
     private ServerRestart serverRestart;
     private UpdaterModule updaterModule;
     private Network network;
+    /** Parties of players on all servers. */
+    private Parties parties;
+
     private RootCommand rootCommand;
     private final ExtraItems extraItems = new ExtraItems();
 
@@ -190,6 +194,7 @@ public final class CyberEnteCore extends JavaPlugin {
                 this.menuDialogs,
                 this.bedrockPlayers);
         this.network.start();
+        startParties();
     }
 
     private void startMoney() {
@@ -206,11 +211,25 @@ public final class CyberEnteCore extends JavaPlugin {
         this.moneyModule.start(this, this.databases);
     }
 
+    private void startParties() {
+        this.parties = new Parties(
+                this,
+                this.databases,
+                this.coreConfig.getSharedDatabase(),
+                this.network,
+                this.taskScheduler,
+                this.messages,
+                this.menuDialogs,
+                this.bedrockPlayers);
+        this.parties.start();
+    }
+
     /** The commands the core has registered itself, for the help of CyberEnte. */
     public List<Command> getCommands() {
         List<Command> commands = new ArrayList<>();
         commands.add(this.settingsCommand);
         commands.addAll(this.network.getCommands());
+        commands.addAll(this.parties.getCommands());
         if (this.moneyModule != null) commands.addAll(this.moneyModule.getCommands());
         return List.copyOf(commands);
     }
@@ -255,6 +274,7 @@ public final class CyberEnteCore extends JavaPlugin {
             safely("invsee stop", this.invseeListener::stop);
             safely("inventory copies", this.groupInventories::copyAll);
         }
+        if (this.parties != null) safely("parties stop", this.parties::stop);
         if (this.network != null) safely("network stop", this.network::stop);
         if (this.databases != null) safely("database close", this.databases::close);
     }

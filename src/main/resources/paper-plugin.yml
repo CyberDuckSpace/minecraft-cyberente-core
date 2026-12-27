@@ -43,6 +43,9 @@ permissions:
   cyberente.money.manage:
     description: /money give, take und set.
     default: op
+  cyberente.party:
+    description: Erlaubt /party (/p) und /pc - gemeinsam spielen, auch über mehrere Server.
+    default: true
   cyberente.pay:
     description: Erlaubt /pay (/bezahlen, /zahlen) - anderen Spielern Geld geben.
     default: true

@@ -35,6 +35,20 @@
       ]
     },
     {
+      "name": "party",
+      "aliases": ["gruppe"],
+      "permission": "cyberente.party",
+      "title": "Party",
+      "lines": [
+        "<yellow>/party</yellow> (kurz <yellow>/p</yellow>) öffnet das Menü. <yellow>/party invite \\<spieler></yellow> lädt jemanden ein, auch von einem anderen Server. Bis zu 8 Spieler passen hinein.",
+        "Eine Einladung gilt 60 Sekunden: anklicken oder <yellow>/party accept</yellow> und <yellow>/party deny</yellow>.",
+        "<yellow>/pc \\<text></yellow> schreibt nur an deine Party. <yellow>/party list</yellow> zeigt, wer dabei ist und wo.",
+        "Wechselt der Leiter den Server, kommen alle auf seinem Server mit. <yellow>/party follow</yellow> schaltet das für dich aus und wieder an.",
+        "Der Leiter macht mit <yellow>/party promote</yellow> Co-Leiter und übergibt mit <yellow>/party transfer</yellow> die Leitung. Co-Leiter laden ein, werfen mit <yellow>/party kick</yellow> hinaus und ändern <yellow>/party settings</yellow>.",
+        "Mitglieder können sich nicht verletzen, außer es ist eingeschaltet. Wer 30 Minuten offline ist, ist nicht mehr dabei. <yellow>/party leave</yellow> verlässt die Party."
+      ]
+    },
+    {
       "name": "update",
       "aliases": ["updates"],
       "permission": "cyberente.update",
