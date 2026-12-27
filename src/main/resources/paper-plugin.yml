@@ -67,3 +67,6 @@ permissions:
   cyberente.restart:
     description: Erlaubt /cyberente restart - Server-Neustart mit Countdown starten oder abbrechen.
     default: op
+  cyberente.give:
+    description: Erlaubt /cyberente give - Items der CyberEnte-Plugins an sich oder andere geben.
+    default: op

@@ -26,10 +26,12 @@ package de.datenente.cyberente.root;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import de.datenente.cyberente.commands.brigadier.Nodes;
 import de.datenente.cyberente.commands.brigadier.TreeCommand;
+import de.datenente.cyberente.items.ExtraItems;
 import de.datenente.cyberente.menu.TextPage;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.platform.BedrockPlayers;
 import de.datenente.cyberente.restart.ServerRestart;
+import de.datenente.cyberente.scheduler.TaskScheduler;
 import de.datenente.cyberente.updater.UpdaterModule;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import java.util.List;
@@ -59,6 +61,8 @@ public final class RootCommand extends Command implements TreeCommand {
             ServerRestart restart,
             TextPage page,
             BedrockPlayers bedrockPlayers,
+            ExtraItems items,
+            TaskScheduler scheduler,
             Messages messages) {
         super(
                 "cyberente",
@@ -69,6 +73,7 @@ public final class RootCommand extends Command implements TreeCommand {
         this.messages = messages;
         this.parts.add(new UpdateSubcommand(updater, messages, page, bedrockPlayers));
         this.parts.add(new RestartSubcommand(restart, messages));
+        this.parts.add(new GiveSubcommand(items, scheduler, messages));
     }
 
     /** Only in the {@code onEnable} of a plugin: the command tree is built afterwards. */

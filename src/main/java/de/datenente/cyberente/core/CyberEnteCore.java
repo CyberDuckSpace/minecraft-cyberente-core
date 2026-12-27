@@ -32,6 +32,7 @@ import de.datenente.cyberente.inventories.GroupInventoryListener;
 import de.datenente.cyberente.inventories.LockedItemsListener;
 import de.datenente.cyberente.invsee.InvseeCommand;
 import de.datenente.cyberente.invsee.InvseeListener;
+import de.datenente.cyberente.items.ExtraItems;
 import de.datenente.cyberente.menu.MenuDialogs;
 import de.datenente.cyberente.menu.TextPage;
 import de.datenente.cyberente.messages.Messages;
@@ -102,6 +103,7 @@ public final class CyberEnteCore extends JavaPlugin {
     private UpdaterModule updaterModule;
     private Network network;
     private RootCommand rootCommand;
+    private final ExtraItems extraItems = new ExtraItems();
 
     @Getter(AccessLevel.NONE)
     private @Nullable MoneyModule moneyModule;
@@ -157,6 +159,8 @@ public final class CyberEnteCore extends JavaPlugin {
                 this.serverRestart,
                 new TextPage(this.menuDialogs, this.messages),
                 this.bedrockPlayers,
+                this.extraItems,
+                this.taskScheduler,
                 this.messages);
         getLifecycleManager()
                 .registerEventHandler(
