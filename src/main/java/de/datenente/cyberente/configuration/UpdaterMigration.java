@@ -54,6 +54,17 @@ final class UpdaterMigration {
         if (from < 9) migrateToVersionNine(storage);
         if (from < 12) migrateToVersionTwelve(storage);
         if (from < 13) migrateToVersionThirteen(storage);
+        if (from < 14) migrateToVersionFourteen(storage);
+    }
+
+    /** To 14: the updater installs CyberEnte and Space if they are missing. A value that is already set stays. */
+    static void migrateToVersionFourteen(UpdaterObject storage) {
+        if (storage.getCyberente() == null) return;
+        for (UpdaterObject.PluginOptions options : storage.getCyberente()) {
+            if (options == null || options.getPlugin() == null || options.getInstallMissing() != null) continue;
+            boolean core = UpdateTargets.CORE_NAME.equalsIgnoreCase(options.getPlugin());
+            if (!core) options.setInstallMissing(true);
+        }
     }
 
     /** To 13: CyberEnte-Extended is now CyberEnte-Core. The switches of the entry stay, a removed entry stays removed. */
@@ -164,11 +175,7 @@ final class UpdaterMigration {
      */
     static void fillDefaults(UpdaterObject storage) {
         for (UpdaterObject.PluginOptions options : UpdaterConfig.allEntries(storage)) options.fillDefaults();
-        if (storage.getPlugins() != null) {
-            for (UpdaterObject.PluginOptions options : storage.getPlugins()) {
-                if (options != null) options.fillInstallMissing();
-            }
-        }
+        UpdaterConfig.installable(storage).forEach(UpdaterObject.PluginOptions::fillInstallMissing);
         if (storage.getResourcePack() == null) storage.setResourcePack(new UpdaterObject.ResourcePackOptions());
         UpdaterObject.ResourcePackOptions pack = storage.getResourcePack();
         if (pack.getJava() == null) pack.setJava(new UpdaterObject.JavaOptions());

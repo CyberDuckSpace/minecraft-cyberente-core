@@ -48,7 +48,8 @@ final class EntrySettingsReader {
                 "notify", !Boolean.FALSE.equals(options.getNotify()), EntrySettings.Toggle.NOTIFY));
         switches.add(EntrySettings.Switch.of(
                 "autoUpdate", !Boolean.FALSE.equals(options.getAutoUpdate()), EntrySettings.Toggle.AUTO_UPDATE));
-        if (group == EntrySettings.Group.PLUGINS) {
+        // Not at the core, which is always there
+        if (options.getInstallMissing() != null) {
             switches.add(EntrySettings.Switch.of(
                     "installMissing",
                     Boolean.TRUE.equals(options.getInstallMissing()),

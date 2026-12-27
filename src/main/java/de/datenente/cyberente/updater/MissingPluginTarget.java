@@ -39,7 +39,7 @@ import java.util.zip.ZipFile;
 import org.jspecify.annotations.Nullable;
 
 /**
- * A plugin of {@code plugins} with {@code installMissing: true} that is not on the server. The newest version the
+ * A plugin with {@code installMissing: true} that is not on the server. The newest version the
  * source offers (with the entry's {@code preReleases}; there is no installed major version to keep) goes directly into
  * the plugins folder, Paper loads it on the next start. The jar is named {@code fileName}, else like the release file.
  * Needs a SHA-256 or SHA-512, unless the entry has {@code requireChecksum: false}.

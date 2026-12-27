@@ -85,8 +85,8 @@ public final class UpdateTargets {
     }
 
     /**
-     * The group {@code cyberente} (CyberEnte, CyberEnte-Core, CyberEnte-Space; strict versions). An entry whose
-     * plugin is not installed is skipped, it is never installed from here: CyberEnte does that.
+     * The group {@code cyberente} (CyberEnte, CyberEnte-Core, CyberEnte-Space; strict versions) and the
+     * missing ones with {@code installMissing}.
      *
      * @param self the plugin with the updater
      * @param selfJar its jar ({@code JavaPlugin#getFile()} is only visible to the plugin itself)
@@ -98,7 +98,7 @@ public final class UpdateTargets {
             boolean isSelf = entry.plugin().equalsIgnoreCase(self.getName());
             Plugin plugin = isSelf ? self : this.plugins.getPlugin(entry.plugin());
             if (plugin == null) {
-                this.logger.info("Updater: " + entry.plugin() + " is not installed, it is skipped");
+                if (entry.installMissing()) missing(entry, gameVersion).ifPresent(targets::add);
                 continue;
             }
             Optional<Path> jar = isSelf ? Optional.of(selfJar) : jarOf(plugin);

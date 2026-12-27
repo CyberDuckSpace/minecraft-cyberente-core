@@ -28,6 +28,7 @@ import de.datenente.cyberente.restart.AutoRestartSettings;
 import de.datenente.cyberente.updater.EntrySettings;
 import de.datenente.cyberente.updater.PluginEntry;
 import de.datenente.cyberente.updater.PreReleases;
+import de.datenente.cyberente.updater.UpdateTargets;
 import de.datenente.cyberente.updater.UpdaterSettings;
 import de.datenente.cyberente.updater.pack.ResourcePackSettings;
 import de.datenente.cyberente.utils.configuration.JsonDocument;
@@ -59,9 +60,10 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
      * {@code installMissing} at the entries of {@code plugins}. 9: {@code installMissing} only at the core of the
      * default list ({@link UpdaterMigration#OPTIONAL_DEFAULT_PLUGINS} set to false). 10: {@code backupRetentionDays} (a missing key
      * gets its default 7). 11: {@code server} with {@code preReleases} for the server software (ADR-034). 12:
-     * CyberEnte-Space in {@code cyberente}.
+     * CyberEnte-Space in {@code cyberente}. 13: the core is CyberEnte-Core. 14: {@code installMissing} at CyberEnte and
+     * CyberEnte-Space.
      */
-    public static final int CONFIG_VERSION = 13;
+    public static final int CONFIG_VERSION = 14;
 
     /** Key of the resource pack in commands. */
     public static final String RESOURCE_PACK_KEY = "resourcepack";
@@ -197,7 +199,7 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
     }
 
     /**
-     * Sets {@code installMissing} of one entry of {@code plugins} or of all of them ({@link #ALL}); CyberEnte,
+     * Sets {@code installMissing} of one plugin or of all of them ({@link #ALL});
      * the core and the resource pack have no such switch ({@link Change#UNKNOWN_ENTRY}). Save with {@link #save()}.
      */
     public Change setInstallMissing(String key, boolean on) {
@@ -205,7 +207,7 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
         boolean all = ALL.equals(wanted);
         boolean found = false;
         boolean changed = false;
-        for (UpdaterObject.PluginOptions options : pluginEntries(this.getStorage())) {
+        for (UpdaterObject.PluginOptions options : installable(this.getStorage())) {
             if (!all && !options.getPlugin().equalsIgnoreCase(wanted)) continue;
             found = true;
             changed |= !Boolean.valueOf(on).equals(options.getInstallMissing());
@@ -229,24 +231,22 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
         return this.getStorage().getServer();
     }
 
-    /** The keys for {@code installmissing}: the names of the entries of {@code plugins} in lower case. */
+    /** The keys for {@code installmissing}: the names of all plugins but the core in lower case. */
     public List<String> installMissingKeys() {
         List<String> keys = new ArrayList<>();
-        for (UpdaterObject.PluginOptions options : pluginEntries(this.getStorage())) {
+        for (UpdaterObject.PluginOptions options : installable(this.getStorage())) {
             String key = options.getPlugin().toLowerCase(Locale.ROOT);
             if (!keys.contains(key)) keys.add(key);
         }
         return keys;
     }
 
-    /** The entries of {@code plugins} with a plugin name. */
-    static List<UpdaterObject.PluginOptions> pluginEntries(UpdaterObject storage) {
-        List<UpdaterObject.PluginOptions> entries = new ArrayList<>();
-        for (UpdaterObject.PluginOptions options :
-                Optional.ofNullable(storage.getPlugins()).orElse(List.of())) {
-            if (options != null && options.getPlugin() != null) entries.add(options);
-        }
-        return entries;
+    /** All entries with a plugin name that can be missing: not the core. */
+    static List<UpdaterObject.PluginOptions> installable(UpdaterObject storage) {
+        return allEntries(storage).stream()
+                .filter(options -> options.getPlugin() != null)
+                .filter(options -> !UpdateTargets.CORE_NAME.equalsIgnoreCase(options.getPlugin()))
+                .toList();
     }
 
     Change change(
@@ -327,7 +327,7 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
                 return Optional.of(EntrySettingsReader.entry(options, EntrySettings.Group.CYBERENTE));
             }
         }
-        for (UpdaterObject.PluginOptions options : pluginEntries(this.getStorage())) {
+        for (UpdaterObject.PluginOptions options : installable(this.getStorage())) {
             if (options.getPlugin().equalsIgnoreCase(wanted)) {
                 return Optional.of(EntrySettingsReader.entry(options, EntrySettings.Group.PLUGINS));
             }

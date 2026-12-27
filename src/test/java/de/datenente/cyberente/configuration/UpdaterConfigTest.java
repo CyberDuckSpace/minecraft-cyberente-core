@@ -39,6 +39,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.Arrays;
 import java.util.List;
 import java.util.logging.Logger;
 import org.junit.jupiter.api.Test;
@@ -226,20 +227,37 @@ class UpdaterConfigTest {
     @Test
     void defaultEntriesInstallMissingPlugins(@TempDir Path folder) throws IOException {
         UpdaterConfig config = new UpdaterConfig(LOGGER, folder);
-        // only the core of the default list installs missing plugins, the own group has no such switch (User,
-        // 2026-12-16)
+        // only the core of the default list installs missing plugins, and CyberEnte and Space of the own group
         assertEquals(
                 List.of("Geyser-Spigot", "floodgate", "ViaVersion", "ViaBackwards"),
                 config.getPluginEntries().stream()
                         .filter(PluginEntry::installMissing)
                         .map(PluginEntry::plugin)
                         .toList());
-        assertTrue(config.getOwnEntries().stream().noneMatch(PluginEntry::installMissing));
+        assertEquals(
+                List.of("CyberEnte", "CyberEnte-Space"),
+                config.getOwnEntries().stream()
+                        .filter(PluginEntry::installMissing)
+                        .map(PluginEntry::plugin)
+                        .toList());
         String written = written(folder);
         assertTrue(written.contains("\"installMissing\": true"), written);
         assertTrue(written.contains("\"installMissing\": false"), written);
-        UpdaterObject stored = new com.google.gson.Gson().fromJson(written, UpdaterObject.class);
-        assertTrue(stored.getCyberente().stream().allMatch(entry -> entry.getInstallMissing() == null));
+    }
+
+    @Test
+    void migrationInstallsTheOwnPlugins(@TempDir Path folder) throws IOException {
+        UpdaterConfig old = config(folder, """
+                {"configVersion": 13, "cyberente": [
+                  {"plugin": "CyberEnte", "source": "none"},
+                  {"plugin": "CyberEnte-Core", "source": "none"},
+                  {"plugin": "CyberEnte-Space", "source": "none", "installMissing": false}]}
+                """);
+        assertEquals(
+                Arrays.asList(true, null, false),
+                old.getStorage().getCyberente().stream()
+                        .map(UpdaterObject.PluginOptions::getInstallMissing)
+                        .toList());
     }
 
     @Test
@@ -397,10 +415,12 @@ class UpdaterConfigTest {
         assertEquals(
                 "github a/b (Mine-*.jar)",
                 config.entrySettings("mine").orElseThrow().source());
-        // the own plugins have no installMissing
+        // the core is always there
         EntrySettings own = config.entrySettings("cyberente").orElseThrow();
         assertEquals(EntrySettings.Group.CYBERENTE, own.group());
-        assertTrue(own.switches().stream().noneMatch(entry -> entry.name().equals("installMissing")));
+        assertTrue(own.switches().stream().anyMatch(entry -> entry.name().equals("installMissing")));
+        EntrySettings core = config.entrySettings("cyberente-core").orElseThrow();
+        assertTrue(core.switches().stream().noneMatch(entry -> entry.name().equals("installMissing")));
         EntrySettings pack =
                 config.entrySettings(UpdaterConfig.RESOURCE_PACK_KEY).orElseThrow();
         assertEquals("github keksgauner/minecraft-cyberente-resource-pack", pack.source());
@@ -414,13 +434,16 @@ class UpdaterConfigTest {
         assertEquals(UpdaterConfig.Change.CHANGED, config.setInstallMissing("ViaRewind", true));
         assertEquals(UpdaterConfig.Change.UNCHANGED, config.setInstallMissing("viarewind", true));
         assertEquals(UpdaterConfig.Change.UNCHANGED, config.setInstallMissing("viaversion", true));
-        // only entries of plugins: not CyberEnte, Extended or the resource pack
-        assertEquals(UpdaterConfig.Change.UNKNOWN_ENTRY, config.setInstallMissing("cyberente", true));
+        // not the core and the resource pack
+        assertEquals(UpdaterConfig.Change.UNCHANGED, config.setInstallMissing("cyberente", true));
+        assertEquals(UpdaterConfig.Change.UNKNOWN_ENTRY, config.setInstallMissing("cyberente-core", true));
         assertEquals(
                 UpdaterConfig.Change.UNKNOWN_ENTRY, config.setInstallMissing(UpdaterConfig.RESOURCE_PACK_KEY, true));
         assertEquals(UpdaterConfig.Change.UNKNOWN_ENTRY, config.setInstallMissing("nope", true));
         assertEquals(
                 List.of(
+                        "cyberente",
+                        "cyberente-space",
                         "geyser-spigot",
                         "floodgate",
                         "viaversion",
@@ -440,7 +463,7 @@ class UpdaterConfigTest {
         assertEquals(UpdaterConfig.Change.CHANGED, again.setInstallMissing(UpdaterConfig.ALL, false));
         assertTrue(again.getPluginEntries().stream().noneMatch(PluginEntry::installMissing));
         assertEquals(UpdaterConfig.Change.UNCHANGED, again.setInstallMissing(UpdaterConfig.ALL, false));
-        assertTrue(again.getStorage().getCyberente().stream().allMatch(entry -> entry.getInstallMissing() == null));
+        assertTrue(again.getOwnEntries().stream().noneMatch(PluginEntry::installMissing));
     }
 
     @Test

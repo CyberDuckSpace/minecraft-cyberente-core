@@ -57,8 +57,8 @@ public class UpdaterObject {
     // Days copies in plugins/CyberEnte-Core/backup are kept; the newest copy of every file always stays; 0 = never
     // deleted
     int backupRetentionDays = DEFAULT_BACKUP_RETENTION_DAYS;
-    // CyberEnte, CyberEnte-Core and CyberEnte-Space (same fields as plugins, versions compared strictly); never
-    // installed when missing
+    // CyberEnte, CyberEnte-Core and CyberEnte-Space (same fields as plugins, versions compared strictly); the
+    // ones with installMissing are installed if they are not there
     List<PluginOptions> cyberente = PluginOptions.own();
     // Other plugins: checked on start and every checkIntervalMinutes, installed automatically (autoUpdate, default
     // true) or on /cyberente update install. Not installed ones are skipped, unless installMissing is true.
@@ -98,9 +98,9 @@ public class UpdaterObject {
         Boolean notify;
         // true = installed after a check without a command; false = only with /cyberente update install (default true)
         Boolean autoUpdate;
-        // Only in plugins: true = installed from its source when it is not on the server, like an update (autoUpdate
-        // or /cyberente update install); false = not installed ones are skipped (default false; true at Geyser,
-        // Floodgate, ViaVersion and ViaBackwards)
+        // true = installed from its source when it is not on the server, like an update (autoUpdate
+        // or /cyberente update install); false = not installed ones are skipped (default false; true at CyberEnte,
+        // Space, Geyser, Floodgate, ViaVersion and ViaBackwards)
         Boolean installMissing;
         // Kinds of pre-releases offered besides stable releases: alpha, beta, rc, snapshot, any (default [] = only
         // stable releases). GitHub: by tag suffix; Modrinth: alpha/beta add those version types
@@ -148,23 +148,32 @@ public class UpdaterObject {
         /** CyberEnte, CyberEnte-Core and CyberEnte-Space over their GitHub releases. */
         static List<PluginOptions> own() {
             List<PluginOptions> plugins = new ArrayList<>();
-            plugins.add(github(UpdateTargets.PLUGIN_NAME, UpdateTargets.PLUGIN_REPOSITORY, UpdateTargets.PLUGIN_ASSET));
+            plugins.add(cyberEnte());
             plugins.add(core());
             plugins.add(space());
             return plugins;
         }
 
-        /** CyberEnte-Core, up to 3.0.2 CyberEnte-Extended. */
+        static PluginOptions cyberEnte() {
+            PluginOptions options =
+                    github(UpdateTargets.PLUGIN_NAME, UpdateTargets.PLUGIN_REPOSITORY, UpdateTargets.PLUGIN_ASSET);
+            options.installMissing = true;
+            return options;
+        }
+
+        /** CyberEnte-Core, up to 3.0.2 CyberEnte-Extended. It is always there: the updater is in it. */
         public static PluginOptions core() {
             return github(UpdateTargets.CORE_NAME, UpdateTargets.CORE_REPOSITORY, UpdateTargets.CORE_ASSET);
         }
 
-        /** CyberEnte-Space: updated where it is installed. */
         public static PluginOptions space() {
-            return github(UpdateTargets.SPACE_NAME, UpdateTargets.SPACE_REPOSITORY, UpdateTargets.SPACE_ASSET);
+            PluginOptions options =
+                    github(UpdateTargets.SPACE_NAME, UpdateTargets.SPACE_REPOSITORY, UpdateTargets.SPACE_ASSET);
+            options.installMissing = true;
+            return options;
         }
 
-        /** Writes {@code installMissing} with its default (false) if missing; only for entries of {@code plugins}. */
+        /** Writes {@code installMissing} with its default (false) if missing; not for the core. */
         public void fillInstallMissing() {
             if (this.installMissing == null) this.installMissing = false;
         }
