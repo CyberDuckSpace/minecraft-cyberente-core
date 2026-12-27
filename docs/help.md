@@ -24,6 +24,18 @@ dort, solange Geld, Bank oder Netzwerk aus sind.
 - `/server tp <name>` wechselt direkt, `/server list` zeigt, wer wo spielt.
 - Der Chat kommt auf allen Servern an. Inventar, Homes und Welten hat jeder Server für sich.
 
+## 🎉 Party – `/cyberente help party` (oder `gruppe`)
+
+- `/party` (kurz `/p`) öffnet das Menü. `/party invite <spieler>` lädt jemanden ein, auch von einem anderen Server. Bis zu
+  8 Spieler passen hinein.
+- Eine Einladung gilt 60 Sekunden: anklicken oder `/party accept` und `/party deny`.
+- `/pc <text>` schreibt nur an deine Party. `/party list` zeigt, wer dabei ist und wo.
+- Wechselt der Leiter den Server, kommen alle auf seinem Server mit. `/party follow` schaltet das für dich aus und wieder an.
+- Der Leiter macht mit `/party promote` Co-Leiter und übergibt mit `/party transfer` die Leitung. Co-Leiter laden ein, werfen
+  mit `/party kick` hinaus und ändern `/party settings`.
+- Mitglieder können sich nicht verletzen, außer es ist eingeschaltet. Wer 30 Minuten offline ist, ist nicht mehr dabei.
+  `/party leave` verlässt die Party.
+
 ## 🔄 Updates und Neustart (nur OPs) – `/cyberente help update` (oder `updates`)
 
 - Bei einer Neuinstallation ist der Updater an, auf bestehenden Servern bleibt die Einstellung. Einschalten mit `/cyberente update enable` (gilt sofort und wird in

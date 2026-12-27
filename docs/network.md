@@ -63,6 +63,8 @@ Beispiel mit zwei Servern, `survival` und `kreativ`, auf einer MariaDB.
 Vor dem Wechsel wirbeln knapp zwei Sekunden lang Funken um den Spieler. Das sehen auch die anderen, bei unsichtbaren
 Spielern nur sie selbst.
 
+Wechselt der Leiter einer [Party](party.md), kommen ihre Mitglieder mit, auch ohne `cyberente.server`.
+
 Der NPC trägt die Farbe seines Servers, über ihm stehen Name und Spielerzahl. Er sieht Spieler in der Nähe an und begrüßt
 sie, jeden höchstens alle fünf Minuten.
 
