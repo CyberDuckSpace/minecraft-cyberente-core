@@ -47,8 +47,8 @@ permissions:
     description: Erlaubt /pay (/bezahlen, /zahlen) - anderen Spielern Geld geben.
     default: true
   cyberente.server:
-    description: Erlaubt /server - Server im Netzwerk ansehen und wechseln, auch über Menü und NPC.
-    default: true
+    description: Erlaubt /server und das Menü dazu - Server im Netzwerk ansehen und wechseln. NPCs darf jeder anklicken.
+    default: op
   cyberente.server.npc:
     description: Erlaubt /server npc - NPCs für den Serverwechsel aufstellen und entfernen.
     default: op
