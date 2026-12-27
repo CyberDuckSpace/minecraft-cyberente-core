@@ -8,7 +8,7 @@ folia-supported: true
 load: STARTUP
 
 website: https://cyberduckspace.de
-description: 'CyberEnte Core – Paper-Plugin für Minecraft: Datenbank, Inventare, Menüs, Updater und Bibliotheken der CyberEnte-Plugins. Für den CyberEnte-Server.'
+description: 'CyberEnte Core – Paper-Plugin für Minecraft: Gemeinsamer Unterbau aller CyberEnte-Plugins. Für den CyberEnte-Server.'
 authors: [CyberEnte, KeksGauner]
 
 dependencies:
