@@ -34,8 +34,8 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Money that comes by itself: starting balance, daily reward and playtime. Starting balance and daily reward have a
- * fixed key per player (and day), the minutes of playtime are in the database. So neither a restart nor a second server
- * pays twice.
+ * fixed key per player (and day), the minutes of playtime are in the database. So a restart never pays twice, and
+ * a second server only if each has its own money ({@link MoneySettings#bank()}).
  */
 final class MoneyEarnings {
 
@@ -53,13 +53,18 @@ final class MoneyEarnings {
 
     private final Notice notice;
 
+    /** With a bank every server pays itself. */
+    private final String keyPrefix;
+
     /** The day for which a player on this server has everything, so the database is only asked once. */
     private final Map<UUID, LocalDate> settled = new ConcurrentHashMap<>();
 
-    MoneyEarnings(MoneyService money, MoneyDatabase database, Clock clock, Notice notice) {
+    /** @param server name of this server */
+    MoneyEarnings(MoneyService money, MoneyDatabase database, String server, Clock clock, Notice notice) {
         this.money = money;
         this.database = database;
         this.settings = money.getSettings();
+        this.keyPrefix = this.settings.bank() ? server + ":" : "";
         this.clock = clock;
         this.notice = notice;
     }
@@ -70,12 +75,16 @@ final class MoneyEarnings {
         return this.money
                 .open(player, name)
                 .thenCompose(opened -> this.once(
-                        player, this.settings.startingBalance(), "start", "start:" + player, "money.earned.start"))
+                        player,
+                        this.settings.startingBalance(),
+                        "start",
+                        "start:" + this.keyPrefix + player,
+                        "money.earned.start"))
                 .thenCompose(paid -> this.once(
                         player,
                         this.settings.dailyReward(),
                         "daily",
-                        "daily:" + today + ":" + player,
+                        "daily:" + today + ":" + this.keyPrefix + player,
                         "money.earned.daily"))
                 .thenCompose(paid -> this.money.remember(player))
                 .thenRun(() -> this.settled.put(player, today));

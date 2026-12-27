@@ -70,6 +70,10 @@ public final class CoreServerTest extends ServerTestPlugin {
         check("parallel withdrawals never give more than there is", money::withdrawsOnlyWhatIsThere);
         check("starting balance and daily reward come once", money::greetsOnce);
         check("names, top list and set", money::findsAndSets);
+        check("the bank connects the money of two servers", money::theBankConnectsTheServers);
+        check("the bank gives and takes only what is possible", money::theBankKeepsTheLimits);
+        check("parallel moves to and from the bank keep the sum", money::theBankKeepsTheSum);
+        check("with a bank every server pays itself", money::everyServerPaysWithABank);
         check("money commands of the console", () -> money.runsCommands(this::command));
         check(
                 "Vault books",

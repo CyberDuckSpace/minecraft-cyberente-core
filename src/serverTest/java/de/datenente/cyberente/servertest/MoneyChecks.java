@@ -61,6 +61,10 @@ final class MoneyChecks {
     private final MoneyModule secondServer;
     private final MoneyService one;
     private final MoneyService two;
+    private final MoneyModule firstWithBank;
+    private final MoneyModule secondWithBank;
+    private final MoneyService walletOne;
+    private final MoneyService walletTwo;
 
     /** A console command. */
     @FunctionalInterface
@@ -70,21 +74,33 @@ final class MoneyChecks {
 
     MoneyChecks(CyberEnteCore core) {
         this.core = core;
-        this.firstServer = module(core, "one");
-        this.secondServer = module(core, "two");
+        this.firstServer = module(core, "one", false);
+        this.secondServer = module(core, "two", false);
         this.one = this.firstServer.getService();
         this.two = this.secondServer.getService();
+        this.firstWithBank = module(core, "one", true);
+        this.secondWithBank = module(core, "two", true);
+        this.walletOne = this.firstWithBank.getService();
+        this.walletTwo = this.secondWithBank.getService();
     }
 
-    private static MoneyModule module(CyberEnteCore core, String server) {
+    private static MoneyModule module(CyberEnteCore core, String server, boolean bank) {
+        MoneySettings settings = core.getCoreConfig().getMoneySettings();
         return new MoneyModule(
                 core,
                 core.getDatabases(),
                 core.getCoreConfig().getSharedDatabase(),
                 server,
-                core.getCoreConfig().getMoneySettings(),
+                new MoneySettings(
+                        settings.currency(),
+                        settings.startingBalance(),
+                        settings.dailyReward(),
+                        settings.playtimeReward(),
+                        settings.playtimeMinutes(),
+                        bank),
                 core.getTaskScheduler(),
                 core.getMessages(),
+                core.getMenuDialogs(),
                 core.getAfkState());
     }
 
@@ -257,6 +273,92 @@ final class MoneyChecks {
         is(1, count("receiver = '" + ben + "' AND amount = 40 AND reason = 'give by CONSOLE'"));
         is(3, await(this.one.balance(ben)));
     }
+
+    // region Bank
+    void theBankConnectsTheServers() throws Exception {
+        UUID anna = UUID.randomUUID();
+        // From the time before the bank
+        await(this.one.deposit(anna, 500, "test"));
+        is(500, await(this.walletOne.onBank(anna)));
+        is(0, await(this.walletOne.balance(anna)));
+        Booking got = await(this.walletOne.fromBank(anna, 200));
+        same(Status.BOOKED, got.status());
+        is(300, got.payer().amount());
+        is(200, got.receiver().amount());
+        is(0, await(this.walletTwo.balance(anna)));
+        is(50, await(this.walletOne.toBank(anna, 150)).payer().amount());
+        await(this.walletTwo.fromBank(anna, 450));
+        is(50, await(this.walletOne.balance(anna)));
+        is(450, await(this.walletTwo.balance(anna)));
+        is(0, await(this.walletOne.onBank(anna)));
+        is(2, count("payer = '" + anna + "' AND receiver = '" + anna + "' AND reason = 'bank withdraw'"));
+        is(
+                1,
+                count("payer = '" + anna + "' AND reason = 'bank deposit' AND amount = 150 AND payerBalance = 50"
+                        + " AND receiverBalance = 450 AND server = 'one'"));
+    }
+
+    void theBankKeepsTheLimits() throws Exception {
+        UUID anna = UUID.randomUUID();
+        await(this.walletOne.deposit(anna, 10, "test"));
+        Booking refused = await(this.walletOne.toBank(anna, 11));
+        same(Status.NOT_ENOUGH, refused.status());
+        is(10, refused.balance());
+        same(Status.NOT_ENOUGH, await(this.walletOne.fromBank(anna, 1)).status());
+        same(Status.NOT_ENOUGH, await(this.walletTwo.withdraw(anna, 1, "test")).status());
+        await(this.one.deposit(anna, Amounts.MAX, "test"));
+        same(Status.ACCOUNT_FULL, await(this.walletOne.toBank(anna, 1)).status());
+        same(
+                Status.ACCOUNT_FULL,
+                await(this.walletOne.fromBank(anna, Amounts.MAX)).status());
+        is(10, await(this.walletOne.balance(anna)));
+        is(Amounts.MAX, await(this.walletOne.onBank(anna)));
+        await(this.one.set(anna, 0, "test"));
+    }
+
+    void theBankKeepsTheSum() throws Exception {
+        UUID anna = UUID.randomUUID();
+        await(this.walletOne.deposit(anna, START, "test"));
+        await(this.walletTwo.deposit(anna, START, "test"));
+        List<CompletableFuture<Booking>> bookings = new ArrayList<>();
+        for (int i = 0; i < 2 * BOOKINGS; i++) {
+            MoneyService server = i % 2 == 0 ? this.walletOne : this.walletTwo;
+            long amount = ThreadLocalRandom.current().nextLong(1, START);
+            boolean toBank = ThreadLocalRandom.current().nextBoolean();
+            bookings.add(toBank ? server.toBank(anna, amount) : server.fromBank(anna, amount));
+        }
+        int booked = statuses(bookings, Status.BOOKED);
+        isTrue(booked > 0, "nothing was moved");
+        long one = await(this.walletOne.balance(anna));
+        long two = await(this.walletTwo.balance(anna));
+        long bank = await(this.walletOne.onBank(anna));
+        isTrue(one >= 0 && two >= 0 && bank >= 0, one + ", " + two + ", " + bank);
+        is(2 * START, one + two + bank);
+        is(booked, count("payer = '" + anna + "' AND receiver = '" + anna + "'"));
+    }
+
+    void everyServerPaysWithABank() throws Exception {
+        UUID anna = UUID.randomUUID();
+        MoneySettings settings = this.walletOne.getSettings();
+        long once = settings.startingBalance() + settings.dailyReward();
+        PlayerJoinEvent join = new PlayerJoinEvent(player(anna, "Saver"), Component.empty());
+        for (int i = 0; i < 5; i++) {
+            this.firstWithBank.onJoin(join);
+            this.secondWithBank.onJoin(join);
+        }
+        eventually(() -> await(this.walletOne.balance(anna)) >= once, "no money on the first server");
+        eventually(() -> await(this.walletTwo.balance(anna)) >= once, "no money on the second server");
+        is(2, count("receiver = '" + anna + "' AND reason = 'start'"));
+        is(2, count("receiver = '" + anna + "' AND reason = 'daily'"));
+        is(once, await(this.walletOne.find("saver")).orElseThrow().balance());
+        await(this.walletOne.deposit(anna, 600_000, "test"));
+        await(this.walletOne.toBank(anna, 600_000));
+        Account richest = await(this.walletTwo.top(1)).getFirst();
+        same(anna, richest.player());
+        is(2 * once + 600_000, richest.balance());
+        await(this.one.set(anna, 0, "test"));
+    }
+    // endregion
 
     /** On the main thread, where most plugins call Vault. */
     @SuppressWarnings("deprecation")

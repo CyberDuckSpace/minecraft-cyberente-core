@@ -130,7 +130,8 @@ public final class CoreConfig extends BoundedConfig<CoreObject> {
                 bounded(MONEY + "startingBalance", money.getStartingBalance(), 0, MAX_REWARD),
                 bounded(MONEY + "dailyReward", money.getDailyReward(), 0, MAX_REWARD),
                 bounded(MONEY + "playtimeReward", money.getPlaytimeReward(), 0, MAX_REWARD),
-                bounded(MONEY + "playtimeMinutes", money.getPlaytimeMinutes(), 1, MAX_PLAYTIME_MINUTES));
+                bounded(MONEY + "playtimeMinutes", money.getPlaytimeMinutes(), 1, MAX_PLAYTIME_MINUTES),
+                money.isBank());
     }
 
     private String currency(String name) {

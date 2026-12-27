@@ -166,6 +166,7 @@ public final class CyberEnteCore extends JavaPlugin {
                 this.coreConfig.getMoneySettings(),
                 this.taskScheduler,
                 this.messages,
+                this.menuDialogs,
                 this.afkState);
         this.moneyModule.start(this, this.databases);
     }
@@ -177,7 +178,7 @@ public final class CyberEnteCore extends JavaPlugin {
         return List.copyOf(commands);
     }
 
-    /** The money of all servers; empty if it is switched off in {@code core.json}. */
+    /** The money of the players; empty if it is switched off in {@code core.json}. */
     public Optional<MoneyService> getMoney() {
         return Optional.ofNullable(this.moneyModule).map(MoneyModule::getService);
     }

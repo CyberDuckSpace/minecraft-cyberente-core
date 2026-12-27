@@ -38,7 +38,7 @@ public class CoreObject {
     // Connection between servers of the same MariaDB
     private Network network = new Network();
 
-    // One currency for all servers of the shared database
+    // One currency for all servers of the shared database; with the bank each server has its own money
     private Money money = new Money();
 
     /** {@code "money"}. An amount of 0 switches that way of earning off. */
@@ -55,6 +55,8 @@ public class CoreObject {
         // Each time a player was active (not AFK) for playtimeMinutes
         private int playtimeReward = 5;
         private int playtimeMinutes = 30;
+        // true: each server has its own money, /bank moves it between them. The money from before is on the bank
+        private boolean bank = false;
     }
 
     /** {@code "network"}. */

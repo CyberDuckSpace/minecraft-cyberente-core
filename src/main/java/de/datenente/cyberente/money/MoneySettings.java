@@ -32,9 +32,10 @@ import java.util.Locale;
  * @param startingBalance once per player
  * @param dailyReward once per day and player
  * @param playtimeReward each time a player was active for {@code playtimeMinutes}
+ * @param bank each server has its own money and pays starting balance and daily reward itself; the bank is shared
  */
 public record MoneySettings(
-        String currency, int startingBalance, int dailyReward, int playtimeReward, int playtimeMinutes) {
+        String currency, int startingBalance, int dailyReward, int playtimeReward, int playtimeMinutes, boolean bank) {
 
     /** {@code 1.234 Space Coins} */
     public String format(long amount) {

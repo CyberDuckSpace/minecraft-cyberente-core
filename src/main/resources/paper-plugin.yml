@@ -28,6 +28,12 @@ dependencies:
       join-classpath: true
 
 permissions:
+  cyberente.bank:
+    description: Erlaubt /bank - Geld einzahlen und abheben, auch beim NPC.
+    default: true
+  cyberente.bank.npc:
+    description: Erlaubt /bank npc - NPCs für die Bank aufstellen und entfernen.
+    default: op
   cyberente.money:
     description: Erlaubt /money (/geld, /coins) - eigenes Geld.
     default: true

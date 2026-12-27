@@ -86,7 +86,7 @@ class CoreConfigTest {
         Files.writeString(folder.resolve(CoreConfig.FILE_NAME), "{\"configVersion\": 1}");
         CoreConfig config = new CoreConfig(LOGGER, folder);
         assertTrue(config.isMoneyEnabled());
-        assertEquals(new MoneySettings("Space Coins", 100, 10, 5, 30), config.getMoneySettings());
+        assertEquals(new MoneySettings("Space Coins", 100, 10, 5, 30, false), config.getMoneySettings());
         assertTrue(Files.readString(folder.resolve(CoreConfig.FILE_NAME)).contains("startingBalance"));
     }
 
@@ -98,7 +98,7 @@ class CoreConfigTest {
                         + " \"dailyReward\": 0, \"playtimeReward\": 2000000, \"playtimeMinutes\": 0}}");
         CoreConfig config = new CoreConfig(LOGGER, folder);
         assertFalse(config.isMoneyEnabled());
-        assertEquals(new MoneySettings("Space Coins", 0, 0, 1_000_000, 1), config.getMoneySettings());
+        assertEquals(new MoneySettings("Space Coins", 0, 0, 1_000_000, 1, false), config.getMoneySettings());
     }
 
     private static NetworkSettings network(Path folder, String json) throws IOException {

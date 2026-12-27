@@ -26,7 +26,10 @@ package de.datenente.cyberente.money;
 import de.datenente.cyberente.commands.brigadier.BrigadierCommands;
 import de.datenente.cyberente.hibernate.Databases;
 import de.datenente.cyberente.hibernate.PluginDatabase;
+import de.datenente.cyberente.menu.MenuDialogs;
 import de.datenente.cyberente.messages.Messages;
+import de.datenente.cyberente.npc.ClickNpcListener;
+import de.datenente.cyberente.npc.ClickNpcs;
 import de.datenente.cyberente.platform.AfkState;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import de.datenente.cyberente.utils.TimeFormat;
@@ -52,6 +55,11 @@ public final class MoneyModule implements Listener {
 
     private static final long MINUTE_TICKS = 20L * 60L;
 
+    private static final String BANK_NPC_MARK = "bank_npc";
+
+    /** Name of a server nobody has named yet. */
+    private static final String DEFAULT_SERVER = "server";
+
     @Getter
     private final MoneyService service;
 
@@ -63,12 +71,13 @@ public final class MoneyModule implements Listener {
     private final Messages messages;
     private final AfkState afkState;
     private final MoneyEarnings earnings;
+    private final MenuDialogs dialogs;
 
     /**
      * Opens the database, blocks until connected or failed.
      *
      * @param sharedDatabase see {@link Databases#openShared}
-     * @param server name of this server, for the log
+     * @param server name of this server, for the log and the wallets
      */
     public MoneyModule(
             Plugin plugin,
@@ -78,14 +87,21 @@ public final class MoneyModule implements Listener {
             MoneySettings settings,
             TaskScheduler scheduler,
             Messages messages,
+            MenuDialogs dialogs,
             AfkState afkState) {
         this.scheduler = scheduler;
         this.messages = messages;
+        this.dialogs = dialogs;
         this.afkState = afkState;
-        PluginDatabase shared = databases.openShared(sharedDatabase, plugin, MoneyDatabase.ENTITIES);
-        MoneyDatabase database = new MoneyDatabase(shared, server);
+        PluginDatabase shared = databases.openShared(sharedDatabase, plugin, MoneyDatabase.entities(settings.bank()));
+        MoneyDatabase database = new MoneyDatabase(shared, server, settings.bank());
         this.service = new MoneyService(database, settings);
-        this.earnings = new MoneyEarnings(this.service, database, Clock.system(TimeFormat.ZONE), this::tell);
+        if (settings.bank() && server.equals(DEFAULT_SERVER)) {
+            plugin.getLogger()
+                    .warning("money.bank is on, but network.server in core.json is still \"" + DEFAULT_SERVER
+                            + "\": servers with the same name share their money.");
+        }
+        this.earnings = new MoneyEarnings(this.service, database, server, Clock.system(TimeFormat.ZONE), this::tell);
     }
 
     /** Only while {@code plugin} is being enabled: Paper does not take commands later. */
@@ -93,9 +109,17 @@ public final class MoneyModule implements Listener {
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
         this.scheduler.runGlobalTimer(task -> this.minute(), MINUTE_TICKS, MINUTE_TICKS);
         AccountLookup accounts = new AccountLookup(this.service, databases.getPlayerDatabase());
-        this.commands = List.of(
+        List<Command> all = new ArrayList<>(List.of(
                 new MoneyCommand(plugin.getLogger(), this.service, accounts, this.messages),
-                new PayCommand(this.service, accounts, this::tell, this.messages));
+                new PayCommand(this.service, accounts, this::tell, this.messages)));
+        ClickNpcs npcs = new ClickNpcs(this.scheduler, BANK_NPC_MARK);
+        BankMenu bank = new BankMenu(this.service, this.scheduler, this.dialogs, this.messages);
+        // Also without a bank: the NPCs then say so
+        plugin.getServer()
+                .getPluginManager()
+                .registerEvents(new ClickNpcListener(npcs, (player, job) -> bank.click(player)), plugin);
+        if (this.service.getSettings().bank()) all.add(new BankCommand(bank, npcs, this.messages));
+        this.commands = List.copyOf(all);
         plugin.getLifecycleManager()
                 .registerEventHandler(
                         LifecycleEvents.COMMANDS,
