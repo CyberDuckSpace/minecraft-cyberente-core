@@ -125,7 +125,8 @@ public final class Network {
             this.database = null;
             this.link = null;
         }
-        this.serverSwitch = new ServerSwitch(settings, this.link, bedrockPlayers, () -> this.movesBedrock, messages);
+        this.serverSwitch = new ServerSwitch(
+                settings, this.link, bedrockPlayers, () -> this.movesBedrock, messages, new SwitchEffect(scheduler));
         this.menu = new ServerMenu(this, dialogs, messages);
         if (settings.enabled()) warnAboutSettings(sharedDatabase);
     }

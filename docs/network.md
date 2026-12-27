@@ -59,6 +59,9 @@ Beispiel mit zwei Servern, `survival` und `kreativ`, auf einer MariaDB.
 | `/server npc create <name>` | `cyberente.server.npc` (OP) | stellt an deinem Platz einen NPC auf, ein Klick wechselt den Server |
 | `/server npc remove <name>` | `cyberente.server.npc` | entfernt den nächsten NPC dieses Servers (bis 8 Blöcke) |
 
+Vor dem Wechsel wirbeln knapp zwei Sekunden lang Funken um den Spieler. Das sehen auch die anderen, bei unsichtbaren
+Spielern nur sie selbst.
+
 NPCs bleiben nach einem Neustart stehen, sind unverwundbar und gehen an ihren Platz zurück, wenn ein Kolben sie schiebt.
 Ist der Wechsel aus oder gibt es den Server nicht mehr, sagen sie das beim Klick. Ist das Netzwerk aus, entfernt sie
 `/kill @e[type=mannequin,distance=..3]`.

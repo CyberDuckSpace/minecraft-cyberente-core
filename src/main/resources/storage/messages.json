@@ -131,6 +131,7 @@
   "network.switch.no-transfers": "<red>{0} nimmt keine Wechsel an. Bitte sag einem Admin Bescheid.</red>",
   "network.switch.offline": "<red>{0} ist gerade offline.</red>",
   "network.switch.start": "<green>Du wechselst zu {0} \u2026</green>",
+  "network.switch.title": "<aqua>{0}</aqua>",
   "network.switch.unknown": "<red>Den Server {0} gibt es nicht.</red> <gray>Alle Server: /server list</gray>",
   "network.unavailable": "<red>Die anderen Server sind gerade nicht erreichbar, versuche es gleich noch einmal.</red>",
   "restart.already-running": "<red>Es läuft schon ein Neustart (noch {0} s).</red> <gray>Abbrechen mit /cyberente restart cancel</gray>",
