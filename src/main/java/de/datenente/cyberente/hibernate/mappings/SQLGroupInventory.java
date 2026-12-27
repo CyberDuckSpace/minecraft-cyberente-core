@@ -64,7 +64,7 @@ public class SQLGroupInventory extends TimestampEntity {
     @Column(nullable = false, columnDefinition = "varchar(255) character set utf8mb4 collate utf8mb4_bin")
     String groupName;
 
-    /** Base64 NBT, see {@code NbtInventory}. */
+    /** Items as text, see {@code NbtInventory}. */
     @Column(nullable = false, columnDefinition = "mediumtext")
     String contents;
 

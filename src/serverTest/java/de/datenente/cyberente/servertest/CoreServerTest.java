@@ -24,7 +24,16 @@
 package de.datenente.cyberente.servertest;
 
 import de.datenente.cyberente.core.CyberEnteCore;
+import de.datenente.cyberente.utils.serialization.NbtInventory;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.UUID;
+import org.bukkit.Material;
+import org.bukkit.block.ShulkerBox;
+import org.bukkit.enchantments.Enchantment;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.BlockStateMeta;
 
 /** The core without CyberEnte. */
 public final class CoreServerTest extends ServerTestPlugin {
@@ -41,7 +50,23 @@ public final class CoreServerTest extends ServerTestPlugin {
                 }));
         check("the updater is there", () -> isTrue(core.getUpdaterModule() != null, "no updater"));
         check("texts are there", () -> isTrue(core.getMessages() != null, "no texts"));
+        check("items of the NBT API are read", CoreServerTest::readsOldItems);
         if (DATABASE) check("a player is saved", () -> savesPlayer(core));
+    }
+
+    /** {@code old-items.txt} was written by the Item-NBT-API 2.16.1: 41 slots with items of many kinds. */
+    private static void readsOldItems() throws Exception {
+        String old;
+        try (InputStream file = CoreServerTest.class.getResourceAsStream("/old-items.txt")) {
+            old = new String(file.readAllBytes(), StandardCharsets.UTF_8);
+        }
+        ItemStack[] items = NbtInventory.itemStackArrayFromBase64(old);
+        isTrue(items.length == 41 && items[2] == null && items[40].getType() == Material.SHIELD, "wrong slots");
+        isTrue(items[0].getEnchantmentLevel(Enchantment.SHARPNESS) == 5, "the sword lost its enchantment");
+        ShulkerBox box = (ShulkerBox) ((BlockStateMeta) items[1].getItemMeta()).getBlockState();
+        isTrue(items[0].equals(box.getInventory().getItem(3)), "the box lost the sword");
+        ItemStack[] again = NbtInventory.itemStackArrayFromBase64(NbtInventory.itemStackArrayToBase64(items));
+        isTrue(Arrays.equals(items, again), "the new format changes items");
     }
 
     private static void savesPlayer(CyberEnteCore core) throws Exception {

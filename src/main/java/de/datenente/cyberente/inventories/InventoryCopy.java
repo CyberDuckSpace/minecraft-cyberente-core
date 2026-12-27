@@ -29,8 +29,8 @@ import java.util.UUID;
  * What a player carried at a moment, for looking at it while they are offline.
  *
  * @param group world group of the contents
- * @param contents Base64 NBT
- * @param enderChest Base64 NBT
+ * @param contents items as text
+ * @param enderChest items as text
  * @param copiedAt milliseconds
  */
 public record InventoryCopy(UUID player, String group, String contents, String enderChest, long copiedAt) {}

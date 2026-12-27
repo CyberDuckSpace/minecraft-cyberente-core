@@ -26,6 +26,6 @@ package de.datenente.cyberente.inventories;
 /**
  * What a player carries in one world group.
  *
- * @param contents the inventory as Base64 NBT ({@code NbtInventory})
+ * @param contents the inventory as text, see {@code NbtInventory}
  */
 public record GroupItems(String contents, int level, float exp) {}

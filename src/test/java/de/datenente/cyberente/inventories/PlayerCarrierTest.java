@@ -67,7 +67,7 @@ class PlayerCarrierTest {
     @Test
     void preparingChangesNothing() throws IOException {
         this.carrier.prepare(null);
-        // Neither valid Base64 nor an NBT API in the test
+        // Neither valid Base64 nor items
         assertThrows(IOException.class, () -> this.carrier.prepare(new GroupItems("%%%", 0, 0f)));
         assertThrows(IOException.class, () -> this.carrier.prepare(new GroupItems("aXRlbXM=", 0, 0f)));
         verify(this.inventory, never()).setContents(any());

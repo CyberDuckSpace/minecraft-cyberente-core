@@ -12,7 +12,6 @@ version = project.property("version")
 
 // Versions shared by compileOnly and the test servers
 def serverVersion = "26.2"
-def nbtApiVersion = "2.16.1"
 
 repositories {
     mavenCentral()
@@ -23,10 +22,6 @@ repositories {
     maven {
         name = "sonatype"
         url = "https://oss.sonatype.org/content/groups/public/"
-    }
-    maven {
-        name = "CodeMC"
-        url = uri("https://repo.codemc.io/repository/maven-public/")
     }
 }
 
@@ -49,9 +44,6 @@ dependencies {
 
     // Java Libs
     implementation("net.objecthunter:exp4j:0.4.8")
-
-    // Minecraft Libs
-    compileOnly("de.tr7zw:item-nbt-api-plugin:${nbtApiVersion}")
 
     // Tests (JUnit 6 + Mockito, no running server)
     testImplementation("dev.folia:folia-api:26.2.build.7-beta")
@@ -87,9 +79,6 @@ tasks.withType(xyz.jpenilla.runpaper.task.RunServer).configureEach {
     minecraftVersion(serverVersion)
     // Accepts the Minecraft EULA (https://aka.ms/MinecraftEULA) for the local test server
     jvmArgs("-Dcom.mojang.eula.agree=true")
-    downloadPlugins {
-        modrinth("nbtapi", nbtApiVersion)
-    }
 }
 
 tasks.named("runFolia") {

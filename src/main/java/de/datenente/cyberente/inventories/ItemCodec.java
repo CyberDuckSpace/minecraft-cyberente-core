@@ -29,7 +29,7 @@ import java.util.Arrays;
 import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.Nullable;
 
-/** Items as Base64 NBT. Every failure is an {@link IOException}, also those of a missing NBT API. */
+/** Items as text, see {@link NbtInventory}. Every failure is an {@link IOException}. */
 final class ItemCodec {
 
     private ItemCodec() {}
@@ -41,18 +41,14 @@ final class ItemCodec {
     }
 
     static ItemStack[] decode(String contents) throws IOException {
-        try {
-            return NbtInventory.itemStackArrayFromBase64(contents);
-        } catch (RuntimeException | LinkageError ex) {
-            throw new IOException("The NBT API could not read the items", ex);
-        }
+        return NbtInventory.itemStackArrayFromBase64(contents);
     }
 
     static String encode(@Nullable ItemStack[] items) throws IOException {
         try {
             return NbtInventory.itemStackArrayToBase64(items);
-        } catch (RuntimeException | LinkageError ex) {
-            throw new IOException("The NBT API could not write the items", ex);
+        } catch (RuntimeException ex) {
+            throw new IOException("Could not write the items", ex);
         }
     }
 

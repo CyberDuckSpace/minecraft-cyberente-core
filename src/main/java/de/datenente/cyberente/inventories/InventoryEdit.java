@@ -31,7 +31,7 @@ import org.jspecify.annotations.Nullable;
  *
  * @param editor name of who changed it
  * @param group world group, {@link #CARRIED} for the ender chest
- * @param before Base64 NBT of the item, null for an empty slot
+ * @param before the item as text, null for an empty slot
  */
 public record InventoryEdit(
         UUID player,
