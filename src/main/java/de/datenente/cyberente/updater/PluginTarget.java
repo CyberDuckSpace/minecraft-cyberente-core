@@ -30,7 +30,7 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 /**
- * A plugin jar: CyberEnte, CyberEnte-Extended or another plugin from {@code updater.json}. The new jar goes into
+ * A plugin jar: CyberEnte, CyberEnte-Core or another plugin from {@code updater.json}. The new jar goes into
  * Paper's update folder under the name of the running jar (Paper swaps it on the next start); the running jar is
  * backed up first. Needs a SHA-256 or SHA-512, unless the entry has {@code requireChecksum: false}.
  *
@@ -56,7 +56,7 @@ public record PluginTarget(
         boolean requireChecksum)
         implements UpdateTarget {
 
-    /** Largest jar accepted; the Extended jar with all libraries has about 25 MB. */
+    /** Largest jar accepted; the core jar with all libraries has about 25 MB. */
     static final long MAX_JAR_BYTES = 128L * 1024 * 1024;
 
     @Override

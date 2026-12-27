@@ -95,7 +95,8 @@ class JsonFilesTest {
 
     @Test
     void missingBundledResourceWarns() {
-        assertFalse(JsonFiles.resource(JsonFiles.class, "does-not-exist.json", logger).isPresent());
+        assertFalse(JsonFiles.resource(JsonFiles.class, "does-not-exist.json", logger)
+                .isPresent());
         verify(logger).warning(anyString());
     }
 }

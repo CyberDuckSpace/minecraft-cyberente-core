@@ -68,7 +68,7 @@ public final class JavaUpdateHttp implements UpdateHttp {
     static final String LAST_MODIFIED = "Last-Modified";
 
     static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(10);
-    /** Whole request including the body; the Extended jar has about 25 MB. */
+    /** Whole request including the body; the core jar has about 25 MB. */
     static final Duration REQUEST_TIMEOUT = Duration.ofMinutes(2);
 
     static final int STATUS_OK = 200;

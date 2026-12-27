@@ -52,6 +52,8 @@ public final class Messages {
 
     static final String FILE_NAME = "messages.json";
 
+    private static final int MAX_LISTED_KEYS = 5;
+
     /** A class of the plugin whose jar holds the bundled texts. */
     private final Class<?> owner;
 
@@ -120,15 +122,20 @@ public final class Messages {
                 if (bundled.containsKey(key)) merged.put(key, value);
                 else unknown.add(key);
             });
-            // One line: a feature that moved to another plugin leaves many behind
-            if (!unknown.isEmpty()) {
-                this.logger.warning("Unknown keys in " + this.file + " are ignored: " + String.join(", ", unknown));
-            }
+            reportUnknown(unknown);
             // A broken file is left alone (the admin fixes it), a missing or incomplete one is completed
             boolean readable = !exists || json.isPresent();
             if (readable && !custom.keySet().containsAll(bundled.keySet())) write(merged);
         }
         this.texts = Map.copyOf(merged);
+    }
+
+    /** One short line: texts that moved to another plugin leave many keys behind. */
+    private void reportUnknown(List<String> unknown) {
+        if (unknown.isEmpty()) return;
+        String keys = String.join(", ", unknown.subList(0, Math.min(unknown.size(), MAX_LISTED_KEYS)));
+        int more = unknown.size() - MAX_LISTED_KEYS;
+        this.logger.info("Unused texts in " + this.file + ": " + keys + (more > 0 ? " and " + more + " more" : ""));
     }
 
     static void read(JsonObject root, Map<String, List<String>> target) {

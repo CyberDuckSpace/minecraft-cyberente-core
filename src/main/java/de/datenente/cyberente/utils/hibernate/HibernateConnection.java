@@ -66,10 +66,10 @@ public class HibernateConnection {
     /** Connections HikariCP keeps open while idle. */
     static final int MIN_IDLE = 1;
 
-    /** The MariaDB JDBC driver, shipped by CyberEnte-Extended. */
+    /** The MariaDB JDBC driver, shipped by CyberEnte-Core. */
     static final String MARIADB_DRIVER = "org.mariadb.jdbc.Driver";
 
-    /** HikariCP integration, shipped by CyberEnte-Extended since 3.0.2. */
+    /** HikariCP integration, shipped by CyberEnte-Core since 3.0.2. */
     static final String HIKARI_PROVIDER = "org.hibernate.hikaricp.internal.HikariCPConnectionProvider";
 
     @Getter
@@ -110,7 +110,7 @@ public class HibernateConnection {
                 "jdbc:mariadb://" + host + ":" + port + "/" + database
                         + "?autoReconnect=true&connectTimeout=5000&socketTimeout=30000&tcpKeepAlive=true");
         // Named explicitly: without it HikariCP asks DriverManager, which does not see the driver in the
-        // CyberEnte-Extended jar (own plugin classloader) and fails with "No suitable driver"
+        // CyberEnte-Core jar (own plugin classloader) and fails with "No suitable driver"
         this.connectionSettings.put(JdbcSettings.JAKARTA_JDBC_DRIVER, MARIADB_DRIVER);
         this.connectionSettings.put(JdbcSettings.JAKARTA_JDBC_USER, username);
         this.connectionSettings.put(JdbcSettings.JAKARTA_JDBC_PASSWORD, password);
@@ -120,21 +120,21 @@ public class HibernateConnection {
         this.connectionSettings.put(JdbcSettings.ISOLATION, "READ_COMMITTED");
         // No AUTOCOMMIT: every unit of work runs in an explicit transaction (see fromTransaction).
         this.connectionSettings.put(JdbcSettings.POOL_SIZE, POOL_SIZE);
-        // HikariCP comes with CyberEnte-Extended (all deps are compileOnly); an older Extended without it
+        // HikariCP comes with CyberEnte-Core (all deps are compileOnly); an older Extended without it
         // keeps Hibernate's built-in pool, so the updater can still bring the new Extended
         if (hikariAvailable()) {
             this.connectionSettings.put(JdbcSettings.CONNECTION_PROVIDER, HIKARI_PROVIDER);
             this.connectionSettings.put(HikariCPSettings.HIKARI_MAX_SIZE, POOL_SIZE);
             this.connectionSettings.put(HikariCPSettings.HIKARI_MIN_IDLE_SIZE, MIN_IDLE);
         } else {
-            this.logger.warning("HikariCP not found (CyberEnte-Extended too old), using Hibernate's built-in pool.");
+            this.logger.warning("HikariCP not found (CyberEnte-Core too old), using Hibernate's built-in pool.");
         }
         this.connectionSettings.put(JdbcSettings.SHOW_SQL, debug);
         this.connectionSettings.put(JdbcSettings.FORMAT_SQL, debug);
         return this;
     }
 
-    /** Whether CyberEnte-Extended ships the HikariCP integration next to Hibernate. */
+    /** Whether CyberEnte-Core ships the HikariCP integration next to Hibernate. */
     static boolean hikariAvailable() {
         try {
             Class.forName(HIKARI_PROVIDER, false, SessionFactory.class.getClassLoader());
@@ -167,7 +167,7 @@ public class HibernateConnection {
 
         this.shutdownFactory();
         try {
-            // Hibernate lives in CyberEnte-Extended and cannot see the classes of a Paper plugin (own
+            // Hibernate lives in CyberEnte-Core and cannot see the classes of a Paper plugin (own
             // classloader): hand it that one, so it finds the entities
             final BootstrapServiceRegistry bootstrapRegistry = new BootstrapServiceRegistryBuilder()
                     .applyClassLoader(this.classLoader)

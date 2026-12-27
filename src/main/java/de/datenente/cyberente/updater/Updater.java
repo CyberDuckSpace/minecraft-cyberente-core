@@ -42,7 +42,7 @@ import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Updater for CyberEnte, CyberEnte-Extended, other plugins from {@code updater.json} and the resource pack
+ * Updater for CyberEnte, CyberEnte-Core, other plugins from {@code updater.json} and the resource pack
  * (ADR-025, ADR-026, ADR-027, ADR-030). After an installation OPs get a restart notice on every join
  * ({@link PendingRestart}); the server only restarts on its own with {@code autoRestart} ({@link AutoRestart}).
  *

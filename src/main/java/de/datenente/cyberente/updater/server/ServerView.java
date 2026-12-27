@@ -220,7 +220,7 @@ public final class ServerView {
     List<Component> confirm(ServerPlatform platform, String version, @Nullable ServerBuild build) {
         String text = build == null ? version : build.text();
         List<Component> lines = new ArrayList<>(this.messages.lines(
-                "updater.server.warning", platform.minecraftVersion(), version, platform.name() + " " + text));
+                "updater.server.major-warning", platform.minecraftVersion(), version, platform.name() + " " + text));
         // version matched FillApi.VERSION (it is in the API's list), safe inside the command
         lines.add(run(this.messages.text("updater.server.confirm", version), INSTALL + " " + version + " confirm"));
         return lines;

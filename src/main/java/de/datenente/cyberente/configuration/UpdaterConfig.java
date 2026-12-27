@@ -198,7 +198,7 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
 
     /**
      * Sets {@code installMissing} of one entry of {@code plugins} or of all of them ({@link #ALL}); CyberEnte,
-     * Extended and the resource pack have no such switch ({@link Change#UNKNOWN_ENTRY}). Save with {@link #save()}.
+     * the core and the resource pack have no such switch ({@link Change#UNKNOWN_ENTRY}). Save with {@link #save()}.
      */
     public Change setInstallMissing(String key, boolean on) {
         String wanted = key.toLowerCase(Locale.ROOT);
@@ -381,7 +381,7 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
         return this.reader.serverPreReleases(this.getStorage());
     }
 
-    /** The usable entries of {@code cyberente} (CyberEnte, CyberEnte-Extended, CyberEnte-Space). */
+    /** The usable entries of {@code cyberente} (CyberEnte, CyberEnte-Core, CyberEnte-Space). */
     public List<PluginEntry> getOwnEntries() {
         return this.reader.entries(this.getStorage().getCyberente(), "cyberente");
     }

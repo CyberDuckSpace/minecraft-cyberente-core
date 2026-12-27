@@ -197,11 +197,11 @@
   "updater.server.unknown-version": "<red>Unbekannte Minecraft-Version {0}.</red> <gray>Neuere: {1}</gray>",
   "updater.server.unsupported": "<red>Die Server-Software {0} wird nicht unterstützt</red> <gray>\u2013 nur Paper und Folia (PaperMC-Download-API).</gray>",
   "updater.server.up-to-date": "<green>Schon aktuell: {0}.</green>",
-  "updater.server.warning": [
+  "updater.server.major-warning": [
     "<red><bold>Achtung: Wechsel von Minecraft {0} auf {1}</bold></red> <gray>({2})</gray>",
     "<yellow>\u2022 Die Welten werden beim ersten Start umgewandelt und lassen sich danach nicht mehr mit {0} öffnen.</yellow>",
     "<yellow>\u2022 Vorher ein Backup der Welten und des Server-Ordners machen.</yellow>",
-    "<yellow>\u2022 Prüfen, ob alle Plugins (CyberEnte-Extended, Geyser, ViaVersion \u2026) und das Resource Pack die neue Version unterstützen.</yellow>",
+    "<yellow>\u2022 Prüfen, ob alle Plugins (CyberEnte, Geyser, ViaVersion \u2026) und das Resource Pack die neue Version unterstützen.</yellow>",
     "<gray>Die alte Server-Jar kommt nach plugins/CyberEnte/backup; die neue wirkt erst nach dem Neustart, neu gestartet wird nicht von selbst.</gray>"
   ],
   "updater.state.check-failed": "<red>Prüfung fehlgeschlagen (Server-Log)</red>",
