@@ -1,6 +1,6 @@
 ![CyberEnte Core](images/banner.png)
 
-> CyberEnte Core – Plugin für Minecraft: Datenbank, Inventare, Geld, Menüs, Updater und die Verbindung zwischen Servern. Für den CyberEnte-Server.
+> CyberEnte Core – Paper-Plugin für Minecraft: Datenbank, Inventare, Geld, Menüs, Updater und die Verbindung zwischen Servern. Für den CyberEnte-Server.
 
 [![Release](https://img.shields.io/github/v/release/keksgauner/minecraft-cyberente-core?label=Release&style=for-the-badge)](https://github.com/keksgauner/minecraft-cyberente-core/releases/latest)
 [![Build](https://img.shields.io/github/actions/workflow/status/keksgauner/minecraft-cyberente-core/ci.yaml?branch=master&label=Build&style=for-the-badge)](https://github.com/keksgauner/minecraft-cyberente-core/actions)
