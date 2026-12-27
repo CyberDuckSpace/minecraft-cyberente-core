@@ -36,9 +36,10 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 
-/** {@code /server [name|list]} and {@code /server npc create|remove <name>}. */
+/** {@code /server}, {@code /server tp <name>}, {@code /server list} and {@code /server npc create|remove <name>}. */
 final class ServerCommand extends Command implements TreeCommand {
 
+    private static final String TELEPORT = "tp";
     private static final String LIST = "list";
     private static final String NPC = "npc";
     private static final String CREATE = "create";
@@ -50,7 +51,7 @@ final class ServerCommand extends Command implements TreeCommand {
     private final Messages messages;
 
     ServerCommand(Network network, ClickNpcs npcs, ServerList list, Messages messages) {
-        super("server", messages.raw("command.server.description"), messages.raw("command.server.usage"), List.of());
+        super("server", messages.raw("command.server.description"), messages.raw("command.server.usage-tp"), List.of());
         this.setPermission(Network.PERMISSION);
         this.network = network;
         this.npcs = npcs;
@@ -62,17 +63,19 @@ final class ServerCommand extends Command implements TreeCommand {
     public boolean execute(
             @NotNull CommandSender sender, @NotNull String commandLabel, @NotNull String @NotNull [] args) {
         if (!this.testPermission(sender)) return true;
-        String target = args.length >= 1 ? args[0].toLowerCase(Locale.ROOT) : "";
-        if (target.equals(LIST) || (target.isEmpty() && !canOpenMenu(sender))) {
+        String action = args.length >= 1 ? args[0].toLowerCase(Locale.ROOT) : "";
+        if (action.equals(LIST) || (action.isEmpty() && !canOpenMenu(sender))) {
             this.list.show(sender);
         } else if (!(sender instanceof Player player)) {
             this.messages.send(sender, "common.player-only");
-        } else if (target.isEmpty()) {
+        } else if (action.isEmpty()) {
             this.network.openMenu(player);
-        } else if (target.equals(NPC)) {
+        } else if (action.equals(NPC)) {
             npc(player, args);
+        } else if (action.equals(TELEPORT) && args.length == 2) {
+            this.network.switchTo(player, args[1].toLowerCase(Locale.ROOT));
         } else {
-            this.network.switchTo(player, target);
+            this.messages.send(player, "common.usage", this.getUsage());
         }
         return true;
     }
@@ -101,11 +104,7 @@ final class ServerCommand extends Command implements TreeCommand {
 
     private void create(Player player, String server) {
         if (serverNames().contains(server)) {
-            this.npcs.create(
-                    player,
-                    server,
-                    this.messages.text("network.npc.name", server),
-                    this.messages.text("network.npc.description"));
+            this.npcs.create(player, server);
             this.messages.send(player, "network.npc.created", server);
         } else {
             this.messages.send(player, "network.switch.unknown", server);
@@ -120,7 +119,7 @@ final class ServerCommand extends Command implements TreeCommand {
                 .then(nodes.literal(NPC, Network.NPC_PERMISSION)
                         .then(nodes.literal(CREATE).then(nodes.rest("server")))
                         .then(nodes.literal(REMOVE).then(nodes.rest("server"))))
-                .then(nodes.rest("server"));
+                .then(nodes.literal(TELEPORT).then(nodes.rest("server")));
     }
 
     /** Only for the name, the rest are fixed words. */

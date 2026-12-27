@@ -26,6 +26,7 @@ package de.datenente.cyberente.network;
 import io.papermc.paper.event.player.AsyncChatEvent;
 import java.time.Duration;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Consumer;
 import java.util.logging.Logger;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
@@ -45,13 +46,15 @@ final class NetworkListener implements Listener {
     private final NetworkSettings settings;
     private final NetworkLink link;
     private final Outbox outbox;
+    private final Consumer<Player> onJoin;
     private final AtomicLong toldAboutDropsAt = new AtomicLong(System.nanoTime() - DROP_LOG_PERIOD.toNanos());
 
-    NetworkListener(Logger logger, NetworkSettings settings, NetworkLink link, Outbox outbox) {
+    NetworkListener(Logger logger, NetworkSettings settings, NetworkLink link, Outbox outbox, Consumer<Player> onJoin) {
         this.logger = logger;
         this.settings = settings;
         this.link = link;
         this.outbox = outbox;
+        this.onJoin = onJoin;
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -67,6 +70,7 @@ final class NetworkListener implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onJoin(PlayerJoinEvent event) {
+        this.onJoin.accept(event.getPlayer());
         this.link.playersChanged();
         // Without a message the player joins silently (vanish)
         if (this.settings.joinMessages() && event.joinMessage() != null) {

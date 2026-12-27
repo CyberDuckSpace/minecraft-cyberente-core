@@ -27,6 +27,7 @@ import com.destroystokyo.paper.event.entity.EntityAddToWorldEvent;
 import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
 import java.util.function.BiConsumer;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.Mannequin;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Cancellable;
 import org.bukkit.event.EventHandler;
@@ -83,7 +84,8 @@ public final class ClickNpcListener implements Listener {
     /** Placed or loaded with its chunk. */
     @EventHandler
     public void onAdd(EntityAddToWorldEvent event) {
-        if (this.npcs.jobOf(event.getEntity()) != null) this.npcs.keepInPlace(event.getEntity());
+        String job = this.npcs.jobOf(event.getEntity());
+        if (job != null) this.npcs.live((Mannequin) event.getEntity(), job);
     }
 
     /** {@code /kill} still works, to get rid of an NPC while its plugin part is off. */

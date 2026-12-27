@@ -43,6 +43,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -91,6 +92,7 @@ public final class Network {
 
     private volatile Predicate<Player> hidden = player -> false;
     private volatile boolean movesBedrock;
+    private volatile Consumer<Player> onArrival = player -> {};
 
     /**
      * Connects to the shared database if the network is on.
@@ -152,11 +154,13 @@ public final class Network {
     // region Lifecycle
     /** In {@code onEnable}: Paper only takes commands then. */
     public void start() {
-        ClickNpcs npcs = new ClickNpcs(this.scheduler, NPC_MARK);
+        ClickNpcs npcs = new ClickNpcs(this.scheduler, NPC_MARK, new ServerGuide(this, this.messages));
         Bukkit.getPluginManager().registerEvents(new ClickNpcListener(npcs, this::switchTo), this.plugin);
         if (this.link == null) return;
         Bukkit.getPluginManager()
-                .registerEvents(new NetworkListener(this.logger, this.settings, this.link, this.outbox), this.plugin);
+                .registerEvents(
+                        new NetworkListener(this.logger, this.settings, this.link, this.outbox, this::joined),
+                        this.plugin);
         this.commands = List.of(new ServerCommand(this, npcs, new ServerList(this, this.messages), this.messages));
         this.plugin
                 .getLifecycleManager()
@@ -242,6 +246,25 @@ public final class Network {
     /** After a player was hidden or shown: tells the other servers at once. */
     public void refreshPlayers() {
         if (this.link != null) this.link.playersChanged();
+    }
+
+    /**
+     * What happens with players who come from another server. Without it they stand where they were last.
+     *
+     * @param action called on the player's thread, one tick after the join
+     */
+    public void onArrival(Consumer<Player> action) {
+        this.onArrival = action;
+    }
+
+    /** On join: whether the player comes from another server of the network. */
+    private void joined(Player player) {
+        boolean arrived = this.link.cameFromElsewhere(player.getUniqueId()) || player.isTransferred();
+        if (arrived) this.scheduler.runOnLater(player, () -> this.onArrival.accept(player), null, 1);
+    }
+
+    boolean isHidden(Player player) {
+        return this.hidden.test(player);
     }
 
     /** Sends the player to another server or tells him why not. On the player's thread. */

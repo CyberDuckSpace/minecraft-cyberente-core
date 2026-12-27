@@ -33,7 +33,6 @@ import de.datenente.cyberente.restart.Countdown;
 import de.datenente.cyberente.restart.RestartMode;
 import de.datenente.cyberente.utils.configuration.JsonFiles;
 import java.nio.file.Path;
-import java.util.Set;
 import java.util.logging.Logger;
 import java.util.regex.Pattern;
 
@@ -65,9 +64,6 @@ public final class CoreConfig extends BoundedConfig<CoreObject> {
     private static final String NETWORK = "network.";
 
     private static final int MAX_PORT = 65535;
-
-    /** Words that {@code /server} already uses. */
-    private static final Set<String> RESERVED_NAMES = Set.of("list", "npc");
 
     private static final Pattern SERVER_NAME = Pattern.compile("[a-z0-9_-]{1,32}");
 
@@ -117,7 +113,7 @@ public final class CoreConfig extends BoundedConfig<CoreObject> {
     /** Name of this server, for the other ones and {@code /server}. */
     public String getServerName() {
         String name = this.getStorage().getNetwork().getServer();
-        if (name != null && SERVER_NAME.matcher(name).matches() && !RESERVED_NAMES.contains(name)) return name;
+        if (name != null && SERVER_NAME.matcher(name).matches()) return name;
         warnOnce(NETWORK + "server", String.valueOf(name), "is no name (a-z, 0-9, _ and -), using server");
         return "server";
     }

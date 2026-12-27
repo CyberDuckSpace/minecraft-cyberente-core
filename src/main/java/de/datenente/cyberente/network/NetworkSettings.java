@@ -30,7 +30,7 @@ package de.datenente.cyberente.network;
  * @param java address for Java players
  * @param bedrock address for Bedrock players
  * @param playerList names of the players in the list, not only their number
- * @param switching {@code /server <name>}, menu and NPCs
+ * @param switching {@code /server tp <name>}, menu and NPCs
  * @param switchEffect light and sound before a player leaves
  */
 public record NetworkSettings(

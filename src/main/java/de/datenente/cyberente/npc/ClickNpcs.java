@@ -27,12 +27,12 @@ import de.datenente.cyberente.scheduler.TaskScheduler;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
-import net.kyori.adventure.text.Component;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Mannequin;
 import org.bukkit.entity.Player;
+import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import org.jspecify.annotations.Nullable;
 
@@ -45,22 +45,22 @@ public final class ClickNpcs {
     /** x, y and z where it was placed; fixed like the marks of the kinds. */
     private static final NamespacedKey PLACE_KEY = new NamespacedKey("cyberente", "network_npc_place");
 
-    /** How often an NPC goes back to its place; only pistons move it at all. */
-    private static final long PLACE_PERIOD_TICKS = 20;
-
-    private static final double PLACE_TOLERANCE_SQUARED = 0.0001;
+    /** Where it looks when nobody is there. NPCs from before 3.1.4 get it when they are loaded. */
+    private static final NamespacedKey YAW_KEY = new NamespacedKey("cyberente", "network_npc_yaw");
 
     /** How far away {@link #remove} looks. */
     private static final double REMOVE_DISTANCE = 8;
 
     private final TaskScheduler scheduler;
     private final NamespacedKey mark;
+    private final NpcRole role;
 
     /**
      * @param mark name of the mark that tells what an NPC does. Never change it: NPCs in the worlds would lose their job
      */
-    public ClickNpcs(TaskScheduler scheduler, String mark) {
+    public ClickNpcs(TaskScheduler scheduler, String mark, NpcRole role) {
         this.scheduler = scheduler;
+        this.role = role;
         this.mark = new NamespacedKey("cyberente", mark);
     }
 
@@ -70,12 +70,8 @@ public final class ClickNpcs {
         return entity.getPersistentDataContainer().get(this.mark, PersistentDataType.STRING);
     }
 
-    /**
-     * Where the player stands, looking the same way. On the player's thread.
-     *
-     * @param description below the name
-     */
-    public void create(Player player, String job, Component name, Component description) {
+    /** Where the player stands, looking the same way. On the player's thread. */
+    public void create(Player player, String job) {
         Location location = player.getLocation();
         location.setPitch(0);
         player.getWorld().spawn(location, Mannequin.class, npc -> {
@@ -93,26 +89,18 @@ public final class ClickNpcs {
             npc.setSilent(true);
             npc.setCollidable(false);
             npc.setCanPickupItems(false);
-            npc.customName(name);
-            npc.setCustomNameVisible(true);
-            npc.setDescription(description);
         });
     }
 
-    /** Once the entity is in the world, on its thread; ends when it is unloaded. */
-    void keepInPlace(Entity npc) {
-        List<Double> place = npc.getPersistentDataContainer().get(PLACE_KEY, PersistentDataType.LIST.doubles());
+    /** Once the NPC is in the world, on its thread; its life ends when it is unloaded. */
+    void live(Mannequin npc, String job) {
+        PersistentDataContainer data = npc.getPersistentDataContainer();
+        List<Double> place = data.get(PLACE_KEY, PersistentDataType.LIST.doubles());
         if (place == null || place.size() != 3) return;
-        this.scheduler.runOnTimer(
-                npc,
-                handle -> {
-                    Location now = npc.getLocation();
-                    Location home = now.clone().set(place.get(0), place.get(1), place.get(2));
-                    if (now.distanceSquared(home) > PLACE_TOLERANCE_SQUARED) npc.teleportAsync(home);
-                },
-                null,
-                PLACE_PERIOD_TICKS,
-                PLACE_PERIOD_TICKS);
+        Location home = npc.getLocation().set(place.get(0), place.get(1), place.get(2));
+        if (!data.has(YAW_KEY)) data.set(YAW_KEY, PersistentDataType.FLOAT, home.getYaw());
+        home.setRotation(data.getOrDefault(YAW_KEY, PersistentDataType.FLOAT, home.getYaw()), 0);
+        this.scheduler.runOnTimer(npc, new NpcLife(npc, job, this.role, home), null, 1, NpcLife.PERIOD_TICKS);
     }
 
     /** Removes the nearest NPC with this job; on the player's thread. */

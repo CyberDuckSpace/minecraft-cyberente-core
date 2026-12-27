@@ -14,7 +14,7 @@ dort, solange Geld, Bank oder Netzwerk aus sind.
 ## 🌐 Server wechseln – `/cyberente help server` (oder `netzwerk`)
 
 - `/server` zeigt alle Server. Ein Klick bringt dich hin, auch über das Schnellmenü oder eine Figur in der Welt.
-- `/server <name>` wechselt direkt, `/server list` zeigt, wer wo spielt.
+- `/server tp <name>` wechselt direkt, `/server list` zeigt, wer wo spielt.
 - Der Chat kommt auf allen Servern an. Inventar, Homes und Welten hat jeder Server für sich.
 
 ## 🔄 Updates und Neustart (nur OPs) – `/cyberente help update` (oder `updates`)
