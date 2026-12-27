@@ -31,6 +31,7 @@ import de.datenente.cyberente.restart.RestartMode;
 import de.datenente.cyberente.utils.configuration.JsonFiles;
 import java.nio.file.Path;
 import java.util.logging.Logger;
+import java.util.regex.Pattern;
 
 /**
  * {@code plugins/CyberEnte/core.json}: settings of the core. {@code restart} was in the {@code config.json} of CyberEnte
@@ -49,6 +50,8 @@ public final class CoreConfig extends BoundedConfig<CoreObject> {
     /** Prefix for log keys: a dotted literal would count as a message key (MessagesTest). */
     private static final String RESTART = "restart.";
 
+    private static final Pattern SERVER_NAME = Pattern.compile("[a-z0-9_-]{1,32}");
+
     public CoreConfig(Logger logger, Path dataDirectory) {
         super(logger, dataDirectory, CoreObject.class, FILE_NAME);
     }
@@ -58,6 +61,7 @@ public final class CoreConfig extends BoundedConfig<CoreObject> {
         CoreObject config = this.getStorage();
         if (config == null) return;
         if (config.getRestart() == null) config.setRestart(new CoreObject.Restart());
+        if (config.getNetwork() == null) config.setNetwork(new CoreObject.Network());
         if (config.getConfigVersion() < CONFIG_VERSION) {
             takeRestart(config.getRestart());
             config.setConfigVersion(CONFIG_VERSION);
@@ -80,6 +84,20 @@ public final class CoreConfig extends BoundedConfig<CoreObject> {
         } catch (RuntimeException ex) {
             this.getPluginLogger().warning("Unusable restart settings in " + OLD_FILE + ", check " + FILE_NAME);
         }
+    }
+
+    /** Name of the database all servers share; blank = the own one. */
+    public String getSharedDatabase() {
+        String database = this.getStorage().getNetwork().getDatabase();
+        return database == null ? "" : database.trim();
+    }
+
+    /** Name of this server, for the other ones and {@code /server}. */
+    public String getServerName() {
+        String name = this.getStorage().getNetwork().getServer();
+        if (name != null && SERVER_NAME.matcher(name).matches()) return name;
+        warnOnce("network" + ".server", String.valueOf(name), "is no name (a-z, 0-9, _ and -), using server");
+        return "server";
     }
 
     /** {@code restart.mode}; unknown values mean {@code stop} (logged). */

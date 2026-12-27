@@ -64,4 +64,15 @@ class CoreConfigTest {
         assertEquals(RestartMode.STOP, config.getRestartMode());
         assertEquals(1, config.getRestartCountdownSeconds());
     }
+
+    @Test
+    void networkNeedsAUsableServerName(@TempDir Path folder) throws IOException {
+        assertEquals("", new CoreConfig(LOGGER, folder).getSharedDatabase());
+        Files.writeString(
+                folder.resolve(CoreConfig.FILE_NAME),
+                "{\"configVersion\": 1, \"network\": {\"database\": \" net \", \"server\": \"Mein Server\"}}");
+        CoreConfig config = new CoreConfig(LOGGER, folder);
+        assertEquals("net", config.getSharedDatabase());
+        assertEquals("server", config.getServerName());
+    }
 }

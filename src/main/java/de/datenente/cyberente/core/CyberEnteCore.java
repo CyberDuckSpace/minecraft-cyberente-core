@@ -74,6 +74,7 @@ public final class CyberEnteCore extends JavaPlugin {
     private ServerPlatform platform;
     private TaskScheduler taskScheduler;
     private Messages messages;
+    private CoreConfig coreConfig;
     private MySQLConfig mySQLConfig;
     private WorldsConfig worldsConfig;
     private Databases databases;
@@ -97,7 +98,7 @@ public final class CyberEnteCore extends JavaPlugin {
         this.messages = new Messages(CyberEnteCore.class, logger, this.sharedFolder, MESSAGES_FILE);
         this.messages.takeOver(this.sharedFolder.resolve(OLD_MESSAGES_FILE));
         this.messages.load();
-        CoreConfig config = new CoreConfig(logger, this.sharedFolder);
+        this.coreConfig = new CoreConfig(logger, this.sharedFolder);
         this.mySQLConfig = new MySQLConfig(logger, this.sharedFolder);
 
         this.databases = new Databases(logger, this.mySQLConfig, this.taskScheduler);
@@ -113,8 +114,8 @@ public final class CyberEnteCore extends JavaPlugin {
                 logger,
                 this.taskScheduler,
                 this.messages,
-                config.getRestartMode(),
-                config.getRestartCountdownSeconds(),
+                this.coreConfig.getRestartMode(),
+                this.coreConfig.getRestartCountdownSeconds(),
                 this.criticalWork);
         this.updaterModule = new UpdaterModule(
                 this,

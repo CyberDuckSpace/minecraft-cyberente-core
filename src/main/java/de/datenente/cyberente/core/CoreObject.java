@@ -35,6 +35,19 @@ public class CoreObject {
     // /cyberente restart
     private Restart restart = new Restart();
 
+    // Connection between servers of the same MariaDB
+    private Network network = new Network();
+
+    /** {@code "network"}. */
+    @Getter
+    @Setter
+    public static class Network {
+        // Database all servers share, e.g. "cyberente_network"; it has to exist. Empty = the own one of mysql.json
+        private String database = "";
+        // Name of this server in the list and for /server; each server needs its own
+        private String server = "server";
+    }
+
     /** {@code "restart"}. */
     @Getter
     @Setter

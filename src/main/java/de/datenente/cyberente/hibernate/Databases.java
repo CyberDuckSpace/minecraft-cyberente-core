@@ -96,7 +96,7 @@ public class Databases {
     }
 
     public void openDatabaseConnection() {
-        connect(this.hibernateConnection);
+        connect(this.hibernateConnection, this.mySQLConfig.getStorage().getDatabase());
     }
 
     /**
@@ -108,23 +108,38 @@ public class Databases {
      * @param entities all entity classes the plugin uses, also those of this plugin
      */
     public PluginDatabase openFor(Plugin plugin, Class<?>... entities) {
+        return open(this.mySQLConfig.getStorage().getDatabase(), plugin, entities);
+    }
+
+    /**
+     * Like {@link #openFor}, for data that several servers share (money, server list): another database on the same
+     * MariaDB. Homes, flags and inventories must stay in the own one, two servers would overwrite each other there.
+     *
+     * @param sharedDatabase its name, blank for the own database (only one server)
+     */
+    public PluginDatabase openShared(String sharedDatabase, Plugin plugin, Class<?>... entities) {
+        String own = this.mySQLConfig.getStorage().getDatabase();
+        return open(sharedDatabase.isBlank() ? own : sharedDatabase, plugin, entities);
+    }
+
+    private PluginDatabase open(String name, Plugin plugin, Class<?>... entities) {
         HibernateConnection connection =
                 new HibernateConnection(plugin.getLogger(), plugin.getClass().getClassLoader());
         for (Class<?> entity : entities) connection.addAnnotatedClass(entity);
         PluginDatabase database = new PluginDatabase(
                 connection,
                 Executors.newFixedThreadPool(EXECUTOR_THREADS, new DatabaseThreadFactory(plugin.getName())));
-        connect(connection);
+        connect(connection, name);
         this.pluginDatabases.add(database);
         return database;
     }
 
-    private void connect(HibernateConnection connection) {
+    private void connect(HibernateConnection connection, String database) {
         MySQLObject settings = this.mySQLConfig.getStorage();
         connection.addConnectionSettings(
                 settings.getHost(),
                 settings.getPort(),
-                settings.getDatabase(),
+                database,
                 settings.getUsername(),
                 settings.getPassword(),
                 settings.isShowSql());
