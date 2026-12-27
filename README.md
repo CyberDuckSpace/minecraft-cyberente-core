@@ -8,9 +8,10 @@
 
 ## 📥 Installation
 
-[CyberEnte](https://github.com/keksgauner/minecraft-cyberente) lädt Core von selbst. Von Hand:
-[`CyberEnte-Core-paper.jar`](https://github.com/keksgauner/minecraft-cyberente-core/releases/latest) in den
-`plugins`-Ordner legen und den Server neu starten.
+Nur [`CyberEnte-Core-paper.jar`](https://github.com/keksgauner/minecraft-cyberente-core/releases/latest) in den
+`plugins`-Ordner legen und den Server starten. Core lädt [CyberEnte](https://github.com/keksgauner/minecraft-cyberente) und
+[Space](https://github.com/keksgauner/minecraft-cyberente-space) herunter, nach einem Neustart sind sie aktiv. Updates und
+Neustart: `/cyberente update` und `/cyberente restart`.
 
 Core ersetzt CyberEnte-Extended. Die alte Jar kann danach weg.
 
