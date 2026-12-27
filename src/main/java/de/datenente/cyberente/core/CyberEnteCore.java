@@ -133,6 +133,7 @@ public final class CyberEnteCore extends JavaPlugin {
         this.resourcePackPlayers = new ResourcePackPlayers(this.bedrockPlayers);
         listen(this.resourcePackPlayers);
         this.menuDialogs = new MenuDialogs(this.taskScheduler, this.messages);
+        listen(MenuDialogs.chestClicks());
 
         this.serverRestart = new ServerRestart(
                 logger,

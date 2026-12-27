@@ -48,6 +48,7 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 import lombok.Getter;
 import org.bukkit.Bukkit;
+import org.bukkit.Material;
 import org.bukkit.command.Command;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
@@ -259,7 +260,12 @@ public final class Network {
 
     /** Opens the menu, for a menu of another plugin; hidden while switching is off. */
     public MenuButton menuButton() {
-        return new MenuButton(this.messages.text("network.menu.button"), PERMISSION, this::canSwitch, this::openMenu);
+        return new MenuButton(
+                this.messages.text("network.menu.button"),
+                PERMISSION,
+                this::canSwitch,
+                Material.COMPASS,
+                this::openMenu);
     }
     // endregion
 
