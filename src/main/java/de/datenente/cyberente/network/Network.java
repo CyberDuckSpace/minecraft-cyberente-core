@@ -60,7 +60,7 @@ import org.jspecify.annotations.Nullable;
  */
 public final class Network {
 
-    /** For looking at the servers and switching. */
+    /** For the command and the menu. The NPCs work for everyone: an admin put them there for the players. */
     public static final String PERMISSION = "cyberente.server";
 
     static final String NPC_PERMISSION = "cyberente.server.npc";
@@ -153,7 +153,7 @@ public final class Network {
     /** In {@code onEnable}: Paper only takes commands then. */
     public void start() {
         ClickNpcs npcs = new ClickNpcs(this.scheduler, NPC_MARK);
-        Bukkit.getPluginManager().registerEvents(new ClickNpcListener(npcs, this::clicked), this.plugin);
+        Bukkit.getPluginManager().registerEvents(new ClickNpcListener(npcs, this::switchTo), this.plugin);
         if (this.link == null) return;
         Bukkit.getPluginManager()
                 .registerEvents(new NetworkListener(this.logger, this.settings, this.link, this.outbox), this.plugin);
@@ -170,10 +170,6 @@ public final class Network {
                     this.scheduler.runAsyncTimer(handle -> submitRun(), Duration.ZERO, RUN_PERIOD);
                 },
                 1);
-    }
-
-    private void clicked(Player player, String server) {
-        if (player.hasPermission(PERMISSION)) switchTo(player, server);
     }
 
     private void listenToGeyser() {

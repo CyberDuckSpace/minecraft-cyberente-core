@@ -54,10 +54,10 @@ Beispiel mit zwei Servern, `survival` und `kreativ`, auf einer MariaDB.
 
 | Befehl | Permission | Wirkung |
 |---|---|---|
-| `/server` | `cyberente.server` (alle) | Menü mit allen Servern |
+| `/server` | `cyberente.server` (OP) | Menü mit allen Servern |
 | `/server list` | `cyberente.server` | Server mit Status und Spielern, auch in der Konsole |
 | `/server <name>` | `cyberente.server` | zu diesem Server wechseln |
-| `/server npc create <name>` | `cyberente.server.npc` (OP) | stellt an deinem Platz einen NPC auf, ein Klick wechselt den Server |
+| `/server npc create <name>` | `cyberente.server.npc` (OP) | stellt an deinem Platz einen NPC auf, ein Klick wechselt den Server. Klicken darf jeder |
 | `/server npc remove <name>` | `cyberente.server.npc` | entfernt den nächsten NPC dieses Servers (bis 8 Blöcke) |
 
 Vor dem Wechsel wirbeln knapp zwei Sekunden lang Funken um den Spieler. Das sehen auch die anderen, bei unsichtbaren
