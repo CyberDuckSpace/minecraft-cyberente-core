@@ -82,13 +82,22 @@ final class NpcChecks {
     private FakePlayer newPlayer() {
         FakePlayer player = new FakePlayer(this.test);
         player.answer("getLocation", args -> this.place.clone());
-        player.answer("getTargetEntity", args -> this.lookedAt);
+        player.answer("getEyeLocation", args -> eyes());
         player.answer("performCommand", args -> this.ran.add((String) args[0]));
         player.answer("teleportAsync", args -> {
             this.wentTo = (Location) args[0];
             return CompletableFuture.completedFuture(true);
         });
         return player;
+    }
+
+    /** From above down to {@link #lookedAt}, or into the sky. */
+    private Location eyes() {
+        Entity target = this.lookedAt;
+        Location eyes =
+                (target == null ? this.place : target.getLocation()).clone().add(0, 4, 0);
+        eyes.setPitch(target == null ? -90 : 90);
+        return eyes;
     }
 
     void run() {
