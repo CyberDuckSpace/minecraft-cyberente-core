@@ -23,6 +23,7 @@
  */
 package de.datenente.cyberente.names;
 
+import de.datenente.cyberente.utils.Message;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -30,12 +31,8 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
-import net.kyori.adventure.text.format.TextDecoration;
-import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.ParsingException;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
-import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
-import net.kyori.adventure.text.minimessage.tag.standard.StandardTags;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.jspecify.annotations.Nullable;
 
@@ -54,23 +51,11 @@ record NameStyle(String tags) {
      */
     private static final double MIN_LUMINANCE = 0.06;
 
-    /** Nothing to click, no other font, no unreadable letters and no text of its own. */
-    private static final MiniMessage TAGS = MiniMessage.builder()
-            .tags(TagResolver.resolver(
-                    StandardTags.color(),
-                    StandardTags.gradient(),
-                    StandardTags.rainbow(),
-                    StandardTags.transition(),
-                    StandardTags.decorations(TextDecoration.BOLD),
-                    StandardTags.decorations(TextDecoration.ITALIC),
-                    StandardTags.decorations(TextDecoration.UNDERLINED)))
-            .build();
-
     private static final String NAME = "name";
 
     /** The name in this style. */
     Component on(String name) {
-        return TAGS.deserialize(this.tags + "<" + NAME + ">", Placeholder.unparsed(NAME, name));
+        return Message.STYLES.deserialize(this.tags + "<" + NAME + ">", Placeholder.unparsed(NAME, name));
     }
 
     /** What is wrong with this style for this name, or empty. */

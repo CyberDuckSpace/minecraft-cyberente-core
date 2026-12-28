@@ -32,7 +32,8 @@ import java.util.function.Function;
 public enum CoreFeature {
     PARTY("party", "core.feature.party", CoreObject::getParty),
     NAMES("names", "core.feature.names", CoreObject::getNames),
-    BLINDNESS("blindness", "core.feature.blindness", CoreObject::getBlindness);
+    BLINDNESS("blindness", "core.feature.blindness", CoreObject::getBlindness),
+    NPC("npc", "core.feature.npc", CoreObject::getNpc);
 
     private final String id;
     private final String messageKey;

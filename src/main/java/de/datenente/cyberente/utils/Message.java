@@ -26,13 +26,27 @@ package de.datenente.cyberente.utils;
 import java.util.List;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.ComponentLike;
+import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
+import net.kyori.adventure.text.minimessage.tag.standard.StandardTags;
 
 public class Message {
 
     static final String PLACEHOLDER_PREFIX = "cyberente_arg_";
+
+    /** For what players and admins write themselves: nothing to click, no other font, no unreadable letters. */
+    public static final MiniMessage STYLES = MiniMessage.builder()
+            .tags(TagResolver.resolver(
+                    StandardTags.color(),
+                    StandardTags.gradient(),
+                    StandardTags.rainbow(),
+                    StandardTags.transition(),
+                    StandardTags.decorations(TextDecoration.BOLD),
+                    StandardTags.decorations(TextDecoration.ITALIC),
+                    StandardTags.decorations(TextDecoration.UNDERLINED)))
+            .build();
 
     /**
      * Get a message from the MiniMessage

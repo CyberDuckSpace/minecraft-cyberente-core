@@ -161,13 +161,19 @@ tasks.register("serverTest", xyz.jpenilla.runpaper.task.RunServer) {
         new File(data, "config.json").text = '{"configVersion": 1, "installSpace": false}'
         new File(data, "updater.json").text = '{"enabled": false}'
         // Off on a new server
-        def settings = [configVersion: 1, party: [enabled: true], names: [enabled: true], blindness: [enabled: true]]
+        def settings = [configVersion: 1, party: [enabled: true], names: [enabled: true], blindness: [enabled: true], npc: [enabled: true]]
         if (database != null) {
             def (host, port) = database.split(":")
             new File(data, "mysql.json").text = groovy.json.JsonOutput.toJson(
                     [host: host, port: port as int, username: "root", password: "servertest", database: "cyberente"])
             settings.network = [enabled: true, database: "cyberente", server: "test", host: "127.0.0.1"]
         }
+        // An NPC that is not in its chunk any more
+        def own = new File(folder, "plugins/CyberEnte-Core")
+        own.mkdirs()
+        def place = [world: "world", x: 4000.5, y: 100, z: 4000.5, yaw: 0]
+        def lost = [number: 7, kind: "bank", target: "", place: place]
+        new File(own, "npcs.json").text = groovy.json.JsonOutput.toJson([npcs: [(UUID.randomUUID().toString()): lost]])
         new File(data, "core.json").text = groovy.json.JsonOutput.toJson(settings)
     }
     systemProperty("servertest.database", database != null)
@@ -175,6 +181,8 @@ tasks.register("serverTest", xyz.jpenilla.runpaper.task.RunServer) {
         def result = new File(folder, "server-test.txt")
         if (!result.exists()) throw new GradleException("The server stopped before the checks were done")
         def lines = result.readLines()
+        // The stop unloads all NPCs, that must not remove them
+        if (!new File(folder, "plugins/CyberEnte-Core/npcs.json").text.contains("hello")) lines.add("FAIL the stop forgets NPCs")
         lines.each { logger.lifecycle(it) }
         if (lines.any {
                     it.startsWith("FAIL")

@@ -60,6 +60,20 @@
       ]
     },
     {
+      "name": "npc",
+      "group": "team",
+      "commands": ["npc"],
+      "aliases": ["npcs"],
+      "permission": "cyberente.npc",
+      "title": "NPCs",
+      "lines": [
+        "<yellow>/npc create \\<art> [ziel]</yellow> stellt an deinem Platz einen NPC auf: <white>server \\<name></white> wechselt den Server, <white>bank</white> öffnet die Bank, <white>command \\<befehl></white> führt einen Befehl aus.",
+        "Ein Befehl läuft mit den Rechten dessen, der klickt. Mit <yellow>/npc create command admin \\<befehl></yellow> führt ihn die Konsole aus. <white>{player}</white> wird durch den Namen des Spielers ersetzt.",
+        "Sieh einen NPC an, um ihn zu ändern: <yellow>/npc set \\<art> [ziel]</yellow> gibt ihm eine neue Aufgabe, <yellow>/npc name \\<text></yellow> einen Namen, <yellow>/npc skin \\<aussehen></yellow> ein anderes Aussehen. Ohne Text und mit <white>default</white> ist er wieder wie üblich.",
+        "<yellow>/npc list</yellow> zeigt alle NPCs, ein Klick bringt dich hin. <yellow>/npc remove</yellow> entfernt den, den du ansiehst, sonst den nächsten, auf den du in 30 Sekunden rechts klickst."
+      ]
+    },
+    {
       "name": "update",
       "group": "team",
       "commands": ["update", "update server", "cyberente restart", "give", "item", "summon"],

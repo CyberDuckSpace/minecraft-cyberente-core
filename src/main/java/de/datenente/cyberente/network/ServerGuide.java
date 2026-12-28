@@ -24,8 +24,9 @@
 package de.datenente.cyberente.network;
 
 import de.datenente.cyberente.messages.Messages;
+import de.datenente.cyberente.npc.NpcKind;
 import de.datenente.cyberente.npc.NpcLook;
-import de.datenente.cyberente.npc.NpcRole;
+import de.datenente.cyberente.npc.Npcs;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.ThreadLocalRandom;
@@ -34,7 +35,7 @@ import org.bukkit.Color;
 import org.bukkit.entity.Player;
 
 /** The NPC that brings players to another server: shows who is there and invites everybody who comes close. */
-final class ServerGuide implements NpcRole {
+final class ServerGuide implements NpcKind {
 
     /** Clothes, chosen by the name of the server, so every server keeps its color. */
     private static final List<Color> COLORS = List.of(
@@ -51,6 +52,26 @@ final class ServerGuide implements NpcRole {
     ServerGuide(Network network, Messages messages) {
         this.network = network;
         this.messages = messages;
+    }
+
+    @Override
+    public String id() {
+        return Npcs.SERVER_KIND;
+    }
+
+    @Override
+    public boolean needsTarget() {
+        return true;
+    }
+
+    @Override
+    public List<String> targets() {
+        return this.network.servers().stream().map(NetworkServer::name).toList();
+    }
+
+    @Override
+    public void click(Player player, String server) {
+        this.network.switchTo(player, server);
     }
 
     @Override
@@ -78,11 +99,6 @@ final class ServerGuide implements NpcRole {
                 this.messages.text("network.npc.greeting-2", name, player.getName()),
                 this.messages.text("network.npc.greeting-3", name, player.getName()));
         return Optional.of(greetings.get(ThreadLocalRandom.current().nextInt(greetings.size())));
-    }
-
-    @Override
-    public boolean sees(Player player) {
-        return !this.network.isHidden(player);
     }
 
     private Optional<NetworkServer> online(String server) {

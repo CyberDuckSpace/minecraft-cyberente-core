@@ -23,6 +23,7 @@
  */
 package de.datenente.cyberente.npc;
 
+import java.util.Objects;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Color;
 import org.jspecify.annotations.Nullable;
@@ -31,7 +32,24 @@ import org.jspecify.annotations.Nullable;
  * How an NPC looks.
  *
  * @param description below the name, only seen from nearby
- * @param color of its clothes; null for the normal look without clothes
+ * @param color of its clothes; null for none
+ * @param skin null for the usual one
  */
 public record NpcLook(
-        Component name, Component description, @Nullable Color color) {}
+        Component name,
+        Component description,
+        @Nullable Color color,
+        @Nullable NpcSkin skin) {
+
+    public NpcLook(Component name, Component description, @Nullable Color color) {
+        this(name, description, color, null);
+    }
+
+    boolean hasOutfit() {
+        return this.color != null || this.skin != null;
+    }
+
+    boolean hasOutfitOf(NpcLook other) {
+        return Objects.equals(this.color, other.color) && this.skin == other.skin;
+    }
+}

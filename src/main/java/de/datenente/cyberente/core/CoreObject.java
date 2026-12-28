@@ -50,7 +50,10 @@ public class CoreObject {
     // Blind for a moment when travelling; each player can switch it off in /settings
     private Switch blindness = new Switch();
 
-    /** {@code "party"}, {@code "names"} and {@code "blindness"}: what an admin switches on with {@code /cyberente enable}. */
+    // /npc and NPCs that run commands; NPCs that stand already work either way
+    private Switch npc = new Switch();
+
+    /** {@code "party"}, {@code "names"}, {@code "blindness"} and {@code "npc"}: what an admin switches on with {@code /cyberente enable}. */
     @Getter
     @Setter
     public static class Switch {

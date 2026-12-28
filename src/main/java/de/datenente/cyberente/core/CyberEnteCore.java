@@ -43,6 +43,7 @@ import de.datenente.cyberente.money.MoneyService;
 import de.datenente.cyberente.names.NameModule;
 import de.datenente.cyberente.names.PlayerNames;
 import de.datenente.cyberente.network.Network;
+import de.datenente.cyberente.npc.Npcs;
 import de.datenente.cyberente.party.Parties;
 import de.datenente.cyberente.platform.AfkState;
 import de.datenente.cyberente.platform.BedrockPlayers;
@@ -133,6 +134,9 @@ public final class CyberEnteCore extends JavaPlugin {
     @Getter(AccessLevel.NONE)
     private @Nullable NameModule nameModule;
 
+    /** NPCs of {@code /npc}; other plugins add what they can do. */
+    private Npcs npcs;
+
     private RootCommand rootCommand;
     private final ExtraItems extraItems = new ExtraItems();
 
@@ -209,6 +213,11 @@ public final class CyberEnteCore extends JavaPlugin {
             for (Command command : extendedCommands()) BrigadierCommands.extend(event.registrar(), command);
         });
         this.playerNames = new PlayerNames(this.messages, player -> getParties().flatMap(found -> found.of(player)));
+        // The network comes later, but before the first world
+        this.npcs =
+                new Npcs(this, dataFolder, this.taskScheduler, this.messages, player -> this.network.isHidden(player));
+        this.npcs.start();
+        if (this.coreConfig.isEnabled(CoreFeature.NPC)) this.npcs.startCommands();
         if (this.coreConfig.isMoneyEnabled()) startMoney();
 
         this.network = new Network(
@@ -221,7 +230,7 @@ public final class CyberEnteCore extends JavaPlugin {
                 this.menuDialogs,
                 this.bedrockPlayers,
                 this.playerNames);
-        this.network.start();
+        this.network.start(this.npcs);
         if (this.coreConfig.isEnabled(CoreFeature.PARTY)) startParties();
         if (this.coreConfig.isEnabled(CoreFeature.NAMES)) startNames();
         if (this.coreConfig.isEnabled(CoreFeature.BLINDNESS)) startBlindness();
@@ -239,7 +248,7 @@ public final class CyberEnteCore extends JavaPlugin {
                 this.menuDialogs,
                 this.afkState,
                 this.playerNames);
-        this.moneyModule.start(this, this.databases);
+        this.moneyModule.start(this, this.databases, this.npcs);
     }
 
     private void startParties() {
@@ -280,6 +289,7 @@ public final class CyberEnteCore extends JavaPlugin {
         List<Command> commands = new ArrayList<>();
         commands.add(this.settingsCommand);
         commands.addAll(extendedCommands());
+        commands.addAll(this.npcs.getCommands());
         commands.addAll(this.network.getCommands());
         if (this.parties != null) commands.addAll(this.parties.getCommands());
         if (this.moneyModule != null) commands.addAll(this.moneyModule.getCommands());
@@ -334,6 +344,7 @@ public final class CyberEnteCore extends JavaPlugin {
         if (this.nameModule != null) safely("names stop", this.nameModule::stop);
         if (this.parties != null) safely("parties stop", this.parties::stop);
         if (this.network != null) safely("network stop", this.network::stop);
+        if (this.npcs != null) safely("npcs stop", this.npcs::stop);
         if (this.databases != null) safely("database close", this.databases::close);
     }
 

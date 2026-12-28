@@ -29,9 +29,7 @@ import de.datenente.cyberente.hibernate.PluginDatabase;
 import de.datenente.cyberente.menu.MenuDialogs;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.names.PlayerNames;
-import de.datenente.cyberente.npc.ClickNpcListener;
-import de.datenente.cyberente.npc.ClickNpcs;
-import de.datenente.cyberente.npc.NpcLook;
+import de.datenente.cyberente.npc.Npcs;
 import de.datenente.cyberente.platform.AfkState;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import de.datenente.cyberente.utils.TimeFormat;
@@ -56,8 +54,6 @@ import org.bukkit.plugin.Plugin;
 public final class MoneyModule implements Listener {
 
     private static final long MINUTE_TICKS = 20L * 60L;
-
-    private static final String BANK_NPC_MARK = "bank_npc";
 
     /** Name of a server nobody has named yet. */
     private static final String DEFAULT_SERVER = "server";
@@ -110,22 +106,17 @@ public final class MoneyModule implements Listener {
     }
 
     /** Only while {@code plugin} is being enabled: Paper does not take commands later. */
-    public void start(Plugin plugin, Databases databases) {
+    public void start(Plugin plugin, Databases databases, Npcs npcs) {
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
         this.scheduler.runGlobalTimer(task -> this.minute(), MINUTE_TICKS, MINUTE_TICKS);
         AccountLookup accounts = new AccountLookup(this.service, databases.getPlayerDatabase());
         List<Command> all = new ArrayList<>(List.of(
                 new MoneyCommand(plugin.getLogger(), this.service, accounts, this.names, this.messages),
                 new PayCommand(this.service, accounts, this::tell, this.messages)));
-        NpcLook banker =
-                new NpcLook(this.messages.text("bank.npc.name"), this.messages.text("bank.npc.description"), null);
-        ClickNpcs npcs = new ClickNpcs(this.scheduler, BANK_NPC_MARK, job -> banker);
         BankMenu bank = new BankMenu(this.service, this.scheduler, this.dialogs, this.messages);
         // Also without a bank: the NPCs then say so
-        plugin.getServer()
-                .getPluginManager()
-                .registerEvents(new ClickNpcListener(npcs, (player, job) -> bank.click(player)), plugin);
-        if (this.service.getSettings().bank()) all.add(new BankCommand(bank, npcs, this.messages));
+        npcs.register(new BankNpc(bank, this.messages));
+        if (this.service.getSettings().bank()) all.add(new BankCommand(bank, this.messages));
         this.commands = List.copyOf(all);
         plugin.getLifecycleManager()
                 .registerEventHandler(
