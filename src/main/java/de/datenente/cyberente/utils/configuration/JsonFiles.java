@@ -35,6 +35,7 @@ import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.Optional;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -103,6 +104,26 @@ public final class JsonFiles {
             Files.writeString(file, text + "\n", StandardCharsets.UTF_8);
         } catch (IOException ex) {
             logger.log(Level.WARNING, "Could not write " + file, ex);
+        }
+    }
+
+    /**
+     * Writes next to the file and swaps it in, so a crash of the server never leaves half a file.
+     *
+     * @throws IOException if it failed; the old file is still there then
+     */
+    public static void replace(Path file, String text) throws IOException {
+        Path written = file.resolveSibling(file.getFileName() + ".tmp");
+        try {
+            Files.writeString(written, text, StandardCharsets.UTF_8);
+            Files.move(written, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        } catch (IOException ex) {
+            try {
+                Files.deleteIfExists(written);
+            } catch (IOException cleanup) {
+                ex.addSuppressed(cleanup);
+            }
+            throw ex;
         }
     }
 

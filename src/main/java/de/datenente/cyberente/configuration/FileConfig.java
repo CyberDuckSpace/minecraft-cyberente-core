@@ -25,10 +25,10 @@ package de.datenente.cyberente.configuration;
 
 import de.datenente.cyberente.configuration.mappings.PlayerInventoryObject;
 import de.datenente.cyberente.utils.configuration.JsonDocument;
+import de.datenente.cyberente.utils.configuration.JsonFiles;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import lombok.Getter;
@@ -49,24 +49,17 @@ public class FileConfig<T> extends JsonDocument<T> {
     }
 
     /**
-     * Saves items: writes next to the file and swaps it in, so a crash of the server never leaves half a file.
+     * Saves items, see {@link JsonFiles#replace}.
      *
      * @return false (logged) if it failed; the items must stay where they are then
      */
     boolean saveItems() {
         Path target = getFile().toPath();
-        Path written = target.resolveSibling(target.getFileName() + ".tmp");
         try {
-            Files.writeString(written, getGson().toJson(getStorage()));
-            Files.move(written, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            JsonFiles.replace(target, getGson().toJson(getStorage()));
             return true;
         } catch (IOException ex) {
             getPluginLogger().log(Level.SEVERE, "Could not save " + target, ex);
-            try {
-                Files.deleteIfExists(written);
-            } catch (IOException cleanup) {
-                getPluginLogger().log(Level.WARNING, "Could not delete " + written, cleanup);
-            }
             return false;
         }
     }
