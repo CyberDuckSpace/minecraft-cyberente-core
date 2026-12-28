@@ -1,7 +1,7 @@
 # ❓ Hilfe für Spieler
 
 Dieselben Texte wie `/cyberente help <thema>` im Spiel (`src/main/resources/storage/help.json`). Themen und Zeilen fehlen
-dort, solange Geld, Bank, Netzwerk, Party, das Aussehen der Namen oder die Blindheit beim Reisen aus sind.
+dort, solange Geld, Bank, Geld als Item, Netzwerk, Party, das Aussehen der Namen oder die Blindheit beim Reisen aus sind.
 
 ## ⚙️ Einstellungen – `/cyberente help settings` (oder `einstellungen`)
 
@@ -16,11 +16,13 @@ dort, solange Geld, Bank, Netzwerk, Party, das Aussehen der Namen oder die Blind
 
 ## 💰 Geld – `/cyberente help money` (oder `geld`, `coins`)
 
-- `/money` zeigt dein Geld.
-- `/pay <spieler> <betrag>` gibt einem Spieler davon, auch wenn er offline ist.
+- `/coins` zeigt dein Geld. Große Beträge sind gekürzt: 1,5k sind 1.500, 2M sind 2.000.000.
+- `/coins pay <spieler> <betrag>` oder kurz `/pay` gibt einem Spieler davon, auch wenn er offline ist.
 - Geld bekommst du zum Start, jeden Tag beim Betreten und für aktive Spielzeit.
 - Mit einer Bank hat jeder Server eigenes Geld. `/bank` oder ein Klick auf die Bank-Figur öffnet sie: auf einem Server
   einzahlen, auf dem anderen abheben.
+- `/coins withdraw` macht aus Geld ein Item, zum Weitergeben oder Aufheben. Rechtsklick zahlt es wieder ein, das geht nur einmal:
+  Kopien sind nichts wert.
 
 ## 🌐 Server wechseln – `/cyberente help server` (oder `netzwerk`)
 

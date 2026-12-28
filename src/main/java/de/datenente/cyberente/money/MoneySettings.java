@@ -23,8 +23,6 @@
  */
 package de.datenente.cyberente.money;
 
-import java.util.Locale;
-
 /**
  * The part {@code money} of {@code config.json}; an amount of 0 switches that way of earning off.
  *
@@ -44,8 +42,19 @@ public record MoneySettings(
         boolean bank,
         int topLimit) {
 
-    /** {@code 1.234 Space Coins} */
+    /** For prices and bookings, always the exact amount: {@code 100k Space Coins}, {@code 1.234 Space Coins}. */
     public String format(long amount) {
-        return String.format(Locale.GERMANY, "%,d %s", amount, this.currency);
+        return ShortNumbers.exact(amount) + " " + this.currency;
+    }
+
+    /** For a glance at a balance, small change is left out: {@code 1,2k Space Coins}. */
+    public String formatShort(long balance) {
+        return ShortNumbers.cut(balance) + " " + this.currency;
+    }
+
+    /** For who wants to know it: {@code 1,2k Space Coins (1.234)}. */
+    public String formatBoth(long balance) {
+        String text = formatShort(balance);
+        return ShortNumbers.isExact(balance) ? text : text + " (" + ShortNumbers.full(balance) + ")";
     }
 }

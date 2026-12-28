@@ -79,7 +79,7 @@ final class MoneyEarnings {
                         this.settings.startingBalance(),
                         "start",
                         "start:" + this.keyPrefix + player,
-                        "money.earned.start"))
+                        "money.earned.first"))
                 .thenCompose(paid -> this.once(
                         player,
                         this.settings.dailyReward(),

@@ -53,7 +53,10 @@ public class CoreObject {
     // /npc and NPCs that run commands; NPCs that stand already work either way
     private Switch npc = new Switch();
 
-    /** {@code "party"}, {@code "names"}, {@code "blindness"} and {@code "npc"}: what an admin switches on with {@code /cyberente enable}. */
+    // Money as an item, /money withdraw; items that exist can be paid in either way
+    private Switch coins = new Switch();
+
+    /** {@code "party"}, {@code "names"}, {@code "blindness"}, {@code "npc"} and {@code "coins"}: what an admin switches on with {@code /cyberente enable}. */
     @Getter
     @Setter
     public static class Switch {

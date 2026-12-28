@@ -40,6 +40,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
+import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -108,6 +109,7 @@ final class GiveSubcommand implements RootPart {
             return;
         }
         String amount = args.length == next + 2 ? args[next + 1] : "1";
+        if (handOut(sender, List.of(target), args[1], chosen, amount)) return;
         hand(sender, List.of(target), find(args[1], chosen), amount);
     }
 
@@ -131,7 +133,21 @@ final class GiveSubcommand implements RootPart {
             this.messages.send(sender, "give.usage", names(", "));
             return;
         }
-        hand(sender, targets, find(words.getFirst(), chosen), words.size() > next ? words.get(next) : "1");
+        String amount = words.size() > next ? words.get(next) : "1";
+        if (handOut(sender, targets, words.getFirst(), chosen, amount)) return;
+        hand(sender, targets, find(words.getFirst(), chosen), amount);
+    }
+
+    /** @return false if it is an item like any other */
+    private boolean handOut(
+            CommandSender sender, List<Player> targets, String word, Map<String, String> chosen, String amountWord) {
+        ExtraItems.HandOut handOut = this.items.handOut(id(word)).orElse(null);
+        if (handOut == null) return false;
+        amount(amountWord)
+                .ifPresentOrElse(
+                        amount -> targets.forEach(target -> handOut.give(sender, target, chosen, amount)),
+                        () -> this.messages.send(sender, "give.amount", MAX_AMOUNT));
+        return true;
     }
 
     /** Checks item and amount and tells the sender what came of it. */
@@ -149,7 +165,22 @@ final class GiveSubcommand implements RootPart {
             List<ItemStack> stacks = ExtraItems.stacks(item.get(), amount.get());
             // Folia: the target may be on another region. What does not fit is dropped
             this.scheduler.runOn(target, () -> target.give(stacks), null);
-            this.messages.send(sender, "give.given", amount.get(), item.get().effectiveName(), target.getName());
+        }
+        tell(sender, targets, amount.get(), item.get().effectiveName());
+    }
+
+    /** One line for each: the sender reads who got it, the others what they got. */
+    private void tell(CommandSender sender, List<Player> targets, int amount, Component item) {
+        for (Player target : targets) {
+            if (!target.equals(sender)) this.messages.send(target, "give.received", amount, item);
+        }
+        if (targets.size() > 1) {
+            this.messages.send(sender, "give.given-many", amount, item, targets.size());
+        } else if (targets.contains(sender)) {
+            this.messages.send(sender, "give.received", amount, item);
+        } else if (!targets.isEmpty()) {
+            this.messages.send(
+                    sender, "give.given", amount, item, targets.getFirst().getName());
         }
     }
 

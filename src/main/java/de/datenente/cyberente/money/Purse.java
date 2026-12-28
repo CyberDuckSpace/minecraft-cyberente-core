@@ -47,6 +47,11 @@ record Purse(String table, @Nullable String server) {
         return new Purse("money_wallets", server);
     }
 
+    /** Where the money of a server is. */
+    static Purse of(String server, boolean bank) {
+        return bank ? wallet(server) : ACCOUNT;
+    }
+
     private String ofServer() {
         return this.server == null ? "" : " AND server = :server";
     }

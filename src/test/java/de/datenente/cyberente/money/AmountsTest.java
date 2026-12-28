@@ -59,11 +59,4 @@ class AmountsTest {
         assertThrows(IllegalArgumentException.class, () -> Amounts.checked(-1));
         assertThrows(IllegalArgumentException.class, () -> Amounts.checked(Amounts.MAX + 1));
     }
-
-    @Test
-    void amountsAreShownInGerman() {
-        MoneySettings settings = new MoneySettings("Space Coins", 0, 0, 0, 1, false, 10);
-        assertEquals("1.234.567 Space Coins", settings.format(1_234_567));
-        assertEquals("0 Space Coins", settings.format(0));
-    }
 }

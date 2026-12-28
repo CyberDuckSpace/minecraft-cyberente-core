@@ -35,7 +35,7 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 
-/** {@code /pay <spieler> <betrag>}: gives own money to another player, also if he is offline. */
+/** {@code /pay <spieler> <betrag>}, also as {@code /coins pay}: gives own money to another player, also if they are offline. */
 final class PayCommand extends Command implements TreeCommand {
 
     static final String PERMISSION = "cyberente.pay";
@@ -43,15 +43,15 @@ final class PayCommand extends Command implements TreeCommand {
     private static final String REASON = "pay";
 
     private final MoneyService money;
-    private final AccountLookup accounts;
+    private final AccountAnswers answers;
     private final MoneyEarnings.Notice notice;
     private final Messages messages;
 
-    PayCommand(MoneyService money, AccountLookup accounts, MoneyEarnings.Notice notice, Messages messages) {
+    PayCommand(MoneyService money, AccountAnswers answers, MoneyEarnings.Notice notice, Messages messages) {
         super("pay", messages.raw("command.pay.description"), messages.raw("command.pay.usage"), List.of());
         this.setPermission(PERMISSION);
         this.money = money;
-        this.accounts = accounts;
+        this.answers = answers;
         this.notice = notice;
         this.messages = messages;
     }
@@ -74,37 +74,28 @@ final class PayCommand extends Command implements TreeCommand {
             this.messages.send(payer, "money.bad-amount", args[1]);
             return true;
         }
-        this.accounts.find(name).whenComplete((found, error) -> {
-            if (error != null) {
-                this.messages.send(payer, "common.database-unavailable");
-            } else if (found.isEmpty()) {
-                this.messages.send(payer, "stats.never-joined", name);
-            } else if (found.get().player().equals(payer.getUniqueId())) {
-                this.messages.send(payer, "money.pay.self");
-            } else {
-                this.pay(payer, found.get(), amount.getAsLong());
-            }
+        this.answers.find(payer, name, receiver -> {
+            if (receiver.player().equals(payer.getUniqueId())) this.messages.send(payer, "money.pay.self");
+            else this.pay(payer, receiver, amount.getAsLong());
         });
         return true;
     }
 
     private void pay(Player payer, Account receiver, long amount) {
-        this.money
-                .transfer(payer.getUniqueId(), receiver.player(), amount, REASON)
-                .whenComplete((booking, error) -> {
-                    if (error != null) this.messages.send(payer, "common.database-unavailable");
-                    else this.paid(payer, receiver, amount, booking);
-                });
+        this.answers.answer(
+                payer,
+                this.money.transfer(payer.getUniqueId(), receiver.player(), amount, REASON),
+                booking -> this.paid(payer, receiver, amount, booking));
     }
 
     private void paid(Player payer, Account receiver, long amount, Booking booking) {
         String text = this.money.format(amount);
         switch (booking.status()) {
-            case NOT_ENOUGH -> this.messages.send(payer, "money.not-enough", this.money.format(booking.balance()));
+            case NOT_ENOUGH -> this.messages.send(payer, "money.not-enough", this.money.formatBoth(booking.balance()));
             case ACCOUNT_FULL -> this.messages.send(payer, "money.account-full", receiver.name());
             case BOOKED, ALREADY_BOOKED -> {
                 this.messages.send(
-                        payer, "money.pay.sent", receiver.name(), text, this.money.format(booking.balance()));
+                        payer, "money.pay.sent", receiver.name(), text, this.money.formatShort(booking.balance()));
                 this.notice.send(receiver.player(), "money.pay.received", payer.getName(), text);
             }
         }

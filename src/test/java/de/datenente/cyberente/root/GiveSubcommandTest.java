@@ -28,6 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import com.mojang.brigadier.CommandDispatcher;
@@ -43,8 +44,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
+import net.kyori.adventure.text.Component;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -96,6 +99,27 @@ class GiveSubcommandTest {
     }
 
     @Test
+    void itemsWithANumberAreHandedOutByTheirPlugin() {
+        Messages messages = mock();
+        List<String> given = new ArrayList<>();
+        ExtraItems items = new ExtraItems();
+        items.addHandOut(
+                "coin",
+                () -> true,
+                List.of(ExtraItems.Choice.number("wert", 1, 1000)),
+                (sender, target, words, amount) -> given.add(words + " " + amount));
+        CommandSender sender = mock();
+        GiveSubcommand give = new GiveSubcommand(items, mock(), messages);
+        List<Player> targets = List.of(mock(), mock());
+        give.give(sender, targets, List.of("cyberente:coin", "250", "2"));
+        assertEquals(List.of("{wert=250} 2", "{wert=250} 2"), given);
+        give.give(sender, targets, List.of("cyberente:coin", "250", "65"));
+        verify(messages).send(sender, "give.amount", GiveSubcommand.MAX_AMOUNT);
+        assertEquals(2, given.size());
+        assertTrue(items.all().isEmpty(), "a copy of it would be worth nothing");
+    }
+
+    @Test
     void giveReadsTheVariantAndTheAmount() {
         Messages messages = mock();
         List<Map<String, String>> made = new ArrayList<>();
@@ -113,4 +137,53 @@ class GiveSubcommandTest {
         verify(messages).send(sender, "give.usage", "cyberente:car");
         assertEquals(2, made.size());
     }
+
+    // region Messages
+    private final Messages messages = mock();
+    private final CommandSender console = mock();
+    private final Component diamond = Component.translatable("item.minecraft.diamond");
+
+    private static Player named(String name) {
+        Player player = mock();
+        when(player.getName()).thenReturn(name);
+        return player;
+    }
+
+    private void giveDiamonds(CommandSender sender, Player... targets) {
+        ItemStack item = mock();
+        when(item.getMaxStackSize()).thenReturn(64);
+        when(item.effectiveName()).thenReturn(this.diamond);
+        ExtraItems items = new ExtraItems();
+        items.add("diamond", () -> true, () -> item);
+        new GiveSubcommand(items, mock(), this.messages)
+                .give(sender, List.of(targets), List.of("cyberente:diamond", "3"));
+    }
+
+    @Test
+    void senderAndReceiverReadOneLineEach() {
+        Player anna = named("Anna");
+        giveDiamonds(this.console, anna);
+        verify(this.messages).send(this.console, "give.given", 3, this.diamond, "Anna");
+        verify(this.messages).send(anna, "give.received", 3, this.diamond);
+        verifyNoMoreInteractions(this.messages);
+    }
+
+    @Test
+    void whoGivesToThemselvesReadsItOnce() {
+        Player anna = named("Anna");
+        giveDiamonds(anna, anna);
+        verify(this.messages).send(anna, "give.received", 3, this.diamond);
+        verifyNoMoreInteractions(this.messages);
+    }
+
+    @Test
+    void severalReceiversAreOneLineWithTheirNumber() {
+        Player anna = named("Anna");
+        Player bert = named("Bert");
+        giveDiamonds(anna, anna, bert);
+        verify(this.messages).send(anna, "give.given-many", 3, this.diamond, 2);
+        verify(this.messages).send(bert, "give.received", 3, this.diamond);
+        verifyNoMoreInteractions(this.messages);
+    }
+    // endregion
 }

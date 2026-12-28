@@ -48,11 +48,11 @@ public final class Balances {
         this.money = money;
     }
 
-    /** {@code 1.234 Space Coins}, or null if there is no money or it is not known yet. */
+    /** {@code 1,2k Space Coins}, or null if there is no money or it is not known yet. */
     public @Nullable String text(UUID player) {
         Long amount = this.known.get(player);
         if (amount == null) return null;
-        return this.money.get().map(service -> service.format(amount)).orElse(null);
+        return this.money.get().map(service -> service.formatShort(amount)).orElse(null);
     }
 
     /** Reads these players again and forgets all others. A player who cannot be read keeps what was known. */
