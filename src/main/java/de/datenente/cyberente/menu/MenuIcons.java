@@ -113,6 +113,11 @@ final class MenuIcons {
         return picture == null ? label : Component.textOfChildren(picture, Component.space(), label);
     }
 
+    /** The same, but a button without an item of its own has no picture. */
+    static Component drawn(MenuIcon icon, Component label, Viewer viewer) {
+        return icon.type() == MenuDialogs.DEFAULT_ICON && icon.like() == null ? label : label(icon, label, viewer);
+    }
+
     static boolean hasOwn(@Nullable String look) {
         return look != null && OWN.contains(look);
     }

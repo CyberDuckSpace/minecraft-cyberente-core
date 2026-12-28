@@ -23,13 +23,13 @@
  */
 package de.datenente.cyberente.money;
 
-import de.datenente.cyberente.menu.MenuDialogs;
+import de.datenente.cyberente.menu.Menu;
+import de.datenente.cyberente.menu.MenuAnswers;
+import de.datenente.cyberente.menu.MenuEntry;
+import de.datenente.cyberente.menu.MenuInput;
+import de.datenente.cyberente.menu.Menus;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.scheduler.TaskScheduler;
-import io.papermc.paper.dialog.DialogResponseView;
-import io.papermc.paper.registry.data.dialog.ActionButton;
-import io.papermc.paper.registry.data.dialog.body.DialogBody;
-import io.papermc.paper.registry.data.dialog.input.DialogInput;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.OptionalLong;
@@ -51,7 +51,7 @@ final class BankMenu {
 
     private final MoneyService money;
     private final TaskScheduler scheduler;
-    private final MenuDialogs dialogs;
+    private final Menus menus;
     private final HistoryCommand history;
     /** Null if money cannot become an item. */
     private final @Nullable CoinMenu coins;
@@ -100,13 +100,13 @@ final class BankMenu {
     BankMenu(
             MoneyService money,
             TaskScheduler scheduler,
-            MenuDialogs dialogs,
+            Menus menus,
             HistoryCommand history,
             @Nullable CoinMenu coins,
             Messages messages) {
         this.money = money;
         this.scheduler = scheduler;
-        this.dialogs = dialogs;
+        this.menus = menus;
         this.history = history;
         this.coins = coins;
         this.messages = messages;
@@ -129,64 +129,57 @@ final class BankMenu {
         UUID id = player.getUniqueId();
         this.money
                 .balance(id)
-                .thenCombine(this.money.onBank(id), (here, bank) -> body(result, here, bank))
-                .whenComplete((body, error) -> {
-                    if (error == null) this.scheduler.runOn(player, () -> show(player, body), null);
+                .thenCombine(this.money.onBank(id), (here, bank) -> texts(result, here, bank))
+                .whenComplete((texts, error) -> {
+                    if (error == null) this.scheduler.runOn(player, () -> show(player, texts), null);
                     else this.messages.send(player, "common.database-unavailable");
                 });
     }
 
-    private List<DialogBody> body(@Nullable Component result, long here, long bank) {
-        List<DialogBody> body = new ArrayList<>();
-        if (result != null) body.add(DialogBody.plainMessage(result));
-        body.add(DialogBody.plainMessage(this.messages.text("bank.on-hand", this.money.formatBoth(here))));
-        body.add(DialogBody.plainMessage(this.messages.text("bank.on-bank", this.money.formatBoth(bank))));
-        return body;
+    private List<Component> texts(@Nullable Component result, long here, long bank) {
+        List<Component> texts = new ArrayList<>();
+        if (result != null) texts.add(result);
+        texts.add(this.messages.text("bank.on-hand", this.money.formatBoth(here)));
+        texts.add(this.messages.text("bank.on-bank", this.money.formatBoth(bank)));
+        return texts;
     }
 
-    private void show(Player player, List<DialogBody> body) {
-        DialogInput amount = DialogInput.text(AMOUNT, this.messages.text("bank.amount"))
-                .width(MenuDialogs.INPUT_WIDTH)
-                .maxLength(MAX_DIGITS)
-                .build();
-        List<ActionButton> buttons = new ArrayList<>(List.of(
-                typed("bank.deposit", Material.GOLD_NUGGET, Move.DEPOSIT),
-                typed("bank.withdraw", Material.EMERALD, Move.WITHDRAW),
-                all("bank.all.deposit", Material.GOLD_BLOCK, Move.DEPOSIT),
-                all("bank.all.withdraw", Material.EMERALD_BLOCK, Move.WITHDRAW)));
+    private void show(Player player, List<Component> texts) {
+        Menu.Builder menu = Menu.list(this.messages.text("bank.title"))
+                .input(new MenuInput.Text(AMOUNT, this.messages.text("bank.amount"), MAX_DIGITS))
+                .button(typed("bank.deposit", Material.GOLD_NUGGET, Move.DEPOSIT))
+                .button(typed("bank.withdraw", Material.EMERALD, Move.WITHDRAW))
+                .button(all("bank.all.deposit", Material.GOLD_BLOCK, Move.DEPOSIT))
+                .button(all("bank.all.withdraw", Material.EMERALD_BLOCK, Move.WITHDRAW))
+                .exit(this.menus.close());
+        texts.forEach(menu::text);
         if (this.coins != null && player.hasPermission(CoinDesk.PERMISSION)) {
-            buttons.add(this.dialogs.button(
-                    this.messages.text("money.coin.title"),
-                    Material.GOLD_NUGGET,
-                    (clicker, view) -> this.coins.open(clicker)));
+            menu.button(MenuEntry.of(this.messages.text("money.coin.title"), Material.GOLD_NUGGET, this.coins::open));
         }
         if (player.hasPermission(CoinsCommand.PERMISSION)) {
-            buttons.add(this.dialogs.button(
+            menu.button(MenuEntry.of(
                     this.messages.text("bank.history"),
                     Material.WRITABLE_BOOK,
-                    (clicker, view) -> this.history.showOwn(clicker, 1)));
+                    clicker -> this.history.showOwn(clicker, 1)));
         }
-        ActionButton close =
-                this.dialogs.button(this.messages.text("menu.close"), Material.BARRIER, (clicker, view) -> {});
-        this.dialogs.show(
-                player, this.messages.text("bank.title"), body, List.of(amount), buttons, MenuDialogs.COLUMNS, close);
+        this.menus.show(player, menu.build());
     }
 
-    private ActionButton typed(String labelKey, Material icon, Move move) {
-        return this.dialogs.button(this.messages.text(labelKey), icon, (clicker, view) -> move(clicker, move, view));
+    private MenuEntry typed(String labelKey, Material icon, Move move) {
+        return MenuEntry.withAnswers(
+                this.messages.text(labelKey), icon, (clicker, answers) -> move(clicker, move, answers));
     }
 
-    private void move(Player player, Move move, DialogResponseView view) {
-        String typed = view.getText(AMOUNT);
-        String text = typed == null ? "" : typed.strip();
+    private void move(Player player, Move move, MenuAnswers answers) {
+        String text = answers.text(AMOUNT).orElse("").strip();
         OptionalLong amount = Amounts.parse(text, 1);
         if (amount.isEmpty()) open(player, this.messages.text("money.bad-amount", text));
         else answerInDialog(player, book(player, move, amount.getAsLong()));
     }
 
-    private ActionButton all(String labelKey, Material icon, Move move) {
-        return this.dialogs.button(
-                this.messages.text(labelKey), icon, (clicker, view) -> answerInDialog(clicker, bookAll(clicker, move)));
+    private MenuEntry all(String labelKey, Material icon, Move move) {
+        return MenuEntry.of(
+                this.messages.text(labelKey), icon, clicker -> answerInDialog(clicker, bookAll(clicker, move)));
     }
 
     private void answerInDialog(Player player, CompletableFuture<Component> answer) {

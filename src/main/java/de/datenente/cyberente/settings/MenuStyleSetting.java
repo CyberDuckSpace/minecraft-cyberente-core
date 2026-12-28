@@ -23,13 +23,11 @@
  */
 package de.datenente.cyberente.settings;
 
-import de.datenente.cyberente.menu.MenuDialogs;
+import de.datenente.cyberente.menu.Menu;
+import de.datenente.cyberente.menu.MenuEntry;
 import de.datenente.cyberente.menu.MenuStyle;
+import de.datenente.cyberente.menu.Menus;
 import de.datenente.cyberente.messages.Messages;
-import io.papermc.paper.registry.data.dialog.ActionButton;
-import io.papermc.paper.registry.data.dialog.body.DialogBody;
-import java.util.ArrayList;
-import java.util.List;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -40,11 +38,11 @@ final class MenuStyleSetting {
     /** Texts and item of a style. */
     private record Look(String nameKey, String savedKey, Material icon) {}
 
-    private final MenuDialogs dialogs;
+    private final Menus menus;
     private final Messages messages;
 
-    MenuStyleSetting(MenuDialogs dialogs, Messages messages) {
-        this.dialogs = dialogs;
+    MenuStyleSetting(Menus menus, Messages messages) {
+        this.menus = menus;
         this.messages = messages;
     }
 
@@ -68,21 +66,21 @@ final class MenuStyleSetting {
     /** @param back shows the settings, also after a choice */
     void choose(Player player, Runnable back) {
         MenuStyle current = MenuStyle.of(player);
-        List<ActionButton> buttons = new ArrayList<>();
+        Menu.Builder menu = Menu.list(this.messages.text("settings.menus.label"))
+                .text(this.messages.text("settings.menus.hint"))
+                .oneColumn()
+                .exit(this.menus.back(clicker -> back.run()));
         for (MenuStyle style : MenuStyle.values()) {
             if (!style.isPossible(player)) continue;
             Look look = look(style);
             Component name = this.messages.text(look.nameKey());
-            buttons.add(this.dialogs.button(
-                    style == current ? this.messages.text("settings.chosen", name) : name,
-                    look.icon(),
-                    (clicker, view) -> {
-                        save(clicker, style);
-                        back.run();
-                    }));
+            Component label = style == current ? this.messages.text("settings.chosen", name) : name;
+            menu.button(MenuEntry.of(label, look.icon(), clicker -> {
+                save(clicker, style);
+                back.run();
+            }));
         }
-        List<DialogBody> hint = List.of(DialogBody.plainMessage(this.messages.text("settings.menus.hint")));
-        this.dialogs.showSubmenu(player, "settings.menus.label", hint, List.of(), buttons, 1, clicker -> back.run());
+        this.menus.show(player, menu.build());
     }
 
     /** @return false if the player cannot use it; he was told so */

@@ -23,17 +23,16 @@
  */
 package de.datenente.cyberente.settings;
 
-import de.datenente.cyberente.menu.MenuDialogs;
+import de.datenente.cyberente.menu.Menu;
+import de.datenente.cyberente.menu.MenuEntry;
 import de.datenente.cyberente.menu.MenuStyle;
+import de.datenente.cyberente.menu.Menus;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.scheduler.TaskScheduler;
-import io.papermc.paper.registry.data.dialog.ActionButton;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 import net.kyori.adventure.text.Component;
-import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
 
@@ -59,16 +58,16 @@ public final class PlayerSettings {
     public static final String PERMISSION = "cyberente.settings";
 
     private final TaskScheduler scheduler;
-    private final MenuDialogs dialogs;
+    private final Menus menus;
     private final Messages messages;
     private final MenuStyleSetting menuStyle;
     private final List<PlayerSetting> settings = new CopyOnWriteArrayList<>();
 
-    public PlayerSettings(TaskScheduler scheduler, MenuDialogs dialogs, Messages messages) {
+    public PlayerSettings(TaskScheduler scheduler, Menus menus, Messages messages) {
         this.scheduler = scheduler;
-        this.dialogs = dialogs;
+        this.menus = menus;
         this.messages = messages;
-        this.menuStyle = new MenuStyleSetting(dialogs, messages);
+        this.menuStyle = new MenuStyleSetting(menus, messages);
         add(this.menuStyle.entry());
     }
 
@@ -88,21 +87,23 @@ public final class PlayerSettings {
      * @param back opens that menu; null for a button that only closes
      */
     public void open(Player player, @Nullable Consumer<Player> back) {
-        List<ActionButton> buttons = new ArrayList<>();
-        for (PlayerSetting setting : this.settings) {
-            if (setting.shown().test(player)) buttons.add(button(player, setting, back));
-        }
-        ActionButton exit = back == null
-                ? ActionButton.builder(this.messages.text("menu.close")).build()
-                : this.dialogs.button(
-                        this.messages.text("menu.back"), Material.ARROW, (clicker, view) -> back.accept(clicker));
-        this.dialogs.show(player, this.messages.text("settings.title"), List.of(), List.of(), buttons, 1, exit);
+        List<MenuEntry> buttons = this.settings.stream()
+                .filter(setting -> setting.shown().test(player))
+                .map(setting -> button(player, setting, back))
+                .toList();
+        this.menus.show(
+                player,
+                Menu.list(this.messages.text("settings.title"))
+                        .buttons(buttons)
+                        .oneColumn()
+                        .exit(back == null ? this.menus.close() : this.menus.back(back))
+                        .build());
     }
 
-    private ActionButton button(Player player, PlayerSetting setting, @Nullable Consumer<Player> back) {
+    private MenuEntry button(Player player, PlayerSetting setting, @Nullable Consumer<Player> back) {
         Component label = this.messages.text(
                 "settings.entry", setting.label(), setting.value().apply(player));
-        return this.dialogs.button(label, setting.icon(), (clicker, view) -> {
+        return MenuEntry.of(label, setting.icon(), clicker -> {
             // The menu may be older than his rights
             if (setting.shown().test(clicker)) setting.onClick().accept(clicker, reopen(clicker, back));
         });

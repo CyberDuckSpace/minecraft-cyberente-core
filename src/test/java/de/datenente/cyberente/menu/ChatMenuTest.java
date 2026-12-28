@@ -43,7 +43,7 @@ class ChatMenuTest {
             new ChatMenu(mock(TaskScheduler.class), Messages.bundled(Logger.getLogger(ChatMenuTest.class.getName())));
 
     private static MenuEntry entry(String label) {
-        return new MenuEntry(Component.text(label), MenuIcon.of(Material.PAPER), player -> {});
+        return MenuEntry.of(Component.text(label), Material.PAPER, player -> {});
     }
 
     private static long clickable(Component text) {

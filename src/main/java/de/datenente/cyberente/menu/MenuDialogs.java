@@ -40,22 +40,20 @@ import io.papermc.paper.registry.data.dialog.type.DialogType;
 import io.papermc.paper.registry.data.dialog.type.MultiActionType;
 import io.papermc.paper.registry.data.dialog.type.NoticeType;
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickCallback;
-import net.kyori.adventure.text.format.NamedTextColor;
-import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Listener;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * The one place that shows menus, for all plugins of CyberEnte. A menu is described once, the player decides in
+ * Menus made of the parts of a dialog. New menus use {@link Menus}, which needs none of them; this one stays for those
+ * that are not changed yet. A menu is described once, the player decides in
  * {@code /settings} how he sees it ({@link MenuStyle}): as dialog (on Bedrock a form), as chest or as list in the chat.
  *
  * <pre>{@code
@@ -88,15 +86,10 @@ public final class MenuDialogs {
     static final Duration CALLBACK_LIFETIME = Duration.ofMinutes(10);
 
     /** Columns of the main menu and of short lists. */
-    public static final int COLUMNS = 2;
+    public static final int COLUMNS = Menu.COLUMNS;
 
     /** Width of text inputs and sliders in pixels. */
-    public static final int INPUT_WIDTH = 300;
-
-    /** Width of a button in a list with one column; the game takes 150. */
-    private static final int WIDE_BUTTON = 240;
-
-    private static final int USUAL_BUTTON = 150;
+    public static final int INPUT_WIDTH = DialogMenu.WIDE;
 
     /** Symbol of a button without an own one, in a chest. */
     static final Material DEFAULT_ICON = Material.PAPER;
@@ -110,8 +103,7 @@ public final class MenuDialogs {
     final TaskScheduler scheduler;
     final Messages messages;
 
-    /** The look for players who have not chosen one. */
-    private final MenuStyle usual;
+    private final Menus menus;
 
     public MenuDialogs(TaskScheduler scheduler, Messages messages) {
         this(scheduler, messages, MenuStyle.DIALOG);
@@ -121,7 +113,12 @@ public final class MenuDialogs {
     public MenuDialogs(TaskScheduler scheduler, Messages messages, MenuStyle usual) {
         this.scheduler = scheduler;
         this.messages = messages;
-        this.usual = usual;
+        this.menus = new Menus(scheduler, messages, usual);
+    }
+
+    /** For menus that are described without dialogs. */
+    public Menus menus() {
+        return this.menus;
     }
 
     /** Handles the clicks in menus shown as chest; to be registered once, by Core. */
@@ -215,47 +212,35 @@ public final class MenuDialogs {
             List<DialogBody> body,
             List<ActionButton> buttons,
             @Nullable ActionButton exit) {
-        MenuStyle style = MenuStyle.of(player, this.usual);
-        if (style == MenuStyle.DIALOG) return false;
-        if (buttons.size() > (style == MenuStyle.CHEST ? ChestLayout.MAX_BUTTONS : ChatMenu.MAX_BUTTONS)) return false;
-        List<MenuEntry> entries = new ArrayList<>();
+        Menu.Builder menu = Menu.list(title);
         for (ActionButton button : buttons) {
-            MenuEntry entry = entry(button);
-            if (entry == null) return false;
-            entries.add(entry);
+            // The one of someone else
+            if (!this.clicks.containsKey(button)) return false;
+            menu.button(entry(button));
         }
-        List<Component> info = new ArrayList<>();
         for (DialogBody part : body) {
-            if (part instanceof PlainMessageDialogBody text) info.add(text.contents());
+            if (part instanceof PlainMessageDialogBody text) menu.text(text.contents());
         }
-        MenuEntry leave = exit == null ? null : entry(exit);
-        if (style == MenuStyle.CHAT) {
-            // A button that only closes has nothing to do here
-            player.sendMessage(
-                    new ChatMenu(this.scheduler, this.messages).text(title, info, entries, leave, Viewer.of(player)));
-            return true;
-        }
-        if (leave == null) {
-            Component label = exit == null ? this.messages.text("menu.close") : exit.label();
-            leave = new MenuEntry(label, MenuIcon.of(Material.BARRIER), closer -> {});
-        }
-        new ChestMenu(this.scheduler, title, info, entries, leave).open(player);
-        return true;
+        if (exit != null) menu.exit(entry(exit));
+        return this.menus.showSimple(player, menu.build());
     }
 
-    /** @return null for a button of someone else */
-    private @Nullable MenuEntry entry(ActionButton button) {
+    private MenuEntry entry(ActionButton button) {
         Click click = this.clicks.get(button);
-        if (click == null) return null;
+        if (click == null) return MenuEntry.closing(button.label());
+        // There is only a view in a dialog
         return new MenuEntry(
-                button.label(), click.icon(), player -> click.onClick().accept(player, null));
+                button.label(),
+                click.icon(),
+                button.tooltip(),
+                (player, answers) -> click.onClick().accept(player, null));
     }
 
     /** Always a dialog, whatever the player chose; for what the other styles cannot show. */
     public void showDialog(Player player, DialogBase base, DialogType type) {
         Viewer viewer = Viewer.of(player);
         DialogBase styled = DialogBase.create(
-                base.title().colorIfAbsent(NamedTextColor.GOLD).decorate(TextDecoration.BOLD),
+                DialogMenu.title(base.title()),
                 base.externalTitle(),
                 base.canCloseWithEscape(),
                 base.pause(),
@@ -291,10 +276,8 @@ public final class MenuDialogs {
         MenuIcon icon = click == null ? MenuIcon.of(DEFAULT_ICON) : click.icon();
         // Only closes the menu
         if (button.action() == null) icon = MenuIcon.of(Material.BARRIER);
-        int width = wide && button.width() == USUAL_BUTTON ? WIDE_BUTTON : button.width();
-        Component label = icon.type() == DEFAULT_ICON && icon.like() == null
-                ? button.label()
-                : MenuIcons.label(icon, button.label(), viewer);
+        int width = wide && button.width() == DialogMenu.USUAL_BUTTON ? DialogMenu.WIDE_BUTTON : button.width();
+        Component label = MenuIcons.drawn(icon, button.label(), viewer);
         return ActionButton.create(label, button.tooltip(), width, button.action());
     }
 }

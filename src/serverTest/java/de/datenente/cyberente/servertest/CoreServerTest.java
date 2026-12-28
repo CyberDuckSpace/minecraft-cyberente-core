@@ -95,6 +95,7 @@ public final class CoreServerTest extends ServerTestPlugin {
             check("our worlds have no patrols and traders", this::startsWorldsWithoutVisitors);
         }
         new SettingsChecks(this, core).run();
+        new MenuChecks(this, core).run();
         new NameChecks(this, core).run();
         new NpcChecks(this, core).run();
         if (!DATABASE) {
