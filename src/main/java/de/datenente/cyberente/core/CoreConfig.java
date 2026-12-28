@@ -84,7 +84,8 @@ public final class CoreConfig extends BoundedConfig<CoreObject> {
         if (config.getRestart() == null) config.setRestart(new CoreObject.Restart());
         if (config.getNetwork() == null) config.setNetwork(new CoreObject.Network());
         if (config.getMoney() == null) config.setMoney(new CoreObject.Money());
-        if (config.getNames() == null) config.setNames(new CoreObject.Names());
+        if (config.getNames() == null) config.setNames(new CoreObject.Switch());
+        if (config.getParty() == null) config.setParty(new CoreObject.Switch());
         this.save();
     }
 
@@ -119,9 +120,14 @@ public final class CoreConfig extends BoundedConfig<CoreObject> {
         return "server";
     }
 
-    /** Whether players choose how their name looks. */
-    public boolean isNamesEnabled() {
-        return this.getStorage().getNames().isEnabled();
+    public boolean isEnabled(CoreFeature feature) {
+        return feature.in(this.getStorage()).isEnabled();
+    }
+
+    /** Saved at once, but only the next start of the server looks at it. */
+    public synchronized void setEnabled(CoreFeature feature, boolean enabled) {
+        feature.in(this.getStorage()).setEnabled(enabled);
+        this.save();
     }
 
     public boolean isMoneyEnabled() {

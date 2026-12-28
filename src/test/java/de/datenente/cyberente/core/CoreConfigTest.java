@@ -47,7 +47,16 @@ class CoreConfigTest {
         CoreConfig config = new CoreConfig(LOGGER, folder, folder.resolveSibling("CyberEnte"));
         assertEquals(RestartMode.STOP, config.getRestartMode());
         assertEquals(30, config.getRestartCountdownSeconds());
-        assertTrue(config.isNamesEnabled());
+    }
+
+    @Test
+    void featuresAreOffUntilSwitchedOn(@TempDir Path folder) {
+        CoreConfig config = new CoreConfig(LOGGER, folder, folder.resolveSibling("CyberEnte"));
+        for (CoreFeature feature : CoreFeature.values()) assertFalse(config.isEnabled(feature), feature.id());
+        config.setEnabled(CoreFeature.PARTY, true);
+        CoreConfig again = new CoreConfig(LOGGER, folder, folder.resolveSibling("CyberEnte"));
+        assertTrue(again.isEnabled(CoreFeature.PARTY));
+        assertFalse(again.isEnabled(CoreFeature.NAMES));
     }
 
     @Test

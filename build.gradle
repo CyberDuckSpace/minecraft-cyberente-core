@@ -160,13 +160,15 @@ tasks.register("serverTest", xyz.jpenilla.runpaper.task.RunServer) {
         new File(folder, "server.properties").text = "server-port=0\naccepts-transfers=true\nonline-mode=false\nlevel-type=flat\n"
         new File(data, "config.json").text = '{"configVersion": 1, "installSpace": false}'
         new File(data, "updater.json").text = '{"enabled": false}'
+        // Off on a new server
+        def settings = [configVersion: 1, party: [enabled: true], names: [enabled: true]]
         if (database != null) {
             def (host, port) = database.split(":")
             new File(data, "mysql.json").text = groovy.json.JsonOutput.toJson(
                     [host: host, port: port as int, username: "root", password: "servertest", database: "cyberente"])
-            new File(data, "core.json").text = groovy.json.JsonOutput.toJson(
-                    [configVersion: 1, network: [enabled: true, database: "cyberente", server: "test", host: "127.0.0.1"]])
+            settings.network = [enabled: true, database: "cyberente", server: "test", host: "127.0.0.1"]
         }
+        new File(data, "core.json").text = groovy.json.JsonOutput.toJson(settings)
     }
     systemProperty("servertest.database", database != null)
     doLast {

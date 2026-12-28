@@ -57,7 +57,7 @@ final class PartyChecks {
 
     PartyChecks(CoreServerTest test, CyberEnteCore core) {
         this.test = test;
-        this.parties = core.getParties();
+        this.parties = core.getParties().orElseThrow();
         this.actions = this.parties.actions();
         this.database = core.getDatabases().openShared(core.getCoreConfig().getSharedDatabase(), test);
         this.parties.addListener(new PartyListener() {
@@ -79,7 +79,7 @@ final class PartyChecks {
     }
 
     static void failsWithoutDatabase(CyberEnteCore core) throws Exception {
-        Parties parties = core.getParties();
+        Parties parties = core.getParties().orElseThrow();
         CoreServerTest.isTrue(!parties.isReady(), "ready without a database");
         CoreServerTest.isTrue(parties.of(UUID.randomUUID()).isEmpty(), "a party out of nowhere");
         try {

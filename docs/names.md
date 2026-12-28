@@ -11,7 +11,8 @@ und Tod und in Listen wie `/party list`. Gespeichert wird beim Spieler auf diese
 - **Party:** Wer in einer Party ist, hat ein Zeichen neben dem Namen. Im Chat zeigt es beim Darüberfahren Leiter und Mitglieder,
   ein Klick öffnet die eigene Party. Jeder kann es bei sich abschalten.
 
-`"names": {"enabled": false}` in `plugins/CyberEnte-Core/config.json` schaltet alles ab, dann sind alle Namen schlicht.
+Anfangs aus, dann sind alle Namen schlicht. Einschalten mit `/cyberente enable names` (Permission `cyberente.features`) oder
+`"names": {"enabled": true}` in `plugins/CyberEnte-Core/config.json`, dann neu starten.
 
 ## Für andere Plugins
 

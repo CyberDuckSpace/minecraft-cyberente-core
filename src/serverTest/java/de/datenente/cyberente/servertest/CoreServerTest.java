@@ -23,6 +23,7 @@
  */
 package de.datenente.cyberente.servertest;
 
+import de.datenente.cyberente.core.CoreFeature;
 import de.datenente.cyberente.core.CyberEnteCore;
 import de.datenente.cyberente.utils.serialization.NbtInventory;
 import java.io.InputStream;
@@ -56,6 +57,7 @@ public final class CoreServerTest extends ServerTestPlugin {
                 List.of("cyberente", "cyberente update", "cyberente update help", "cyberente restart cancel")) {
             check("/" + line + " works without CyberEnte", () -> command(line));
         }
+        check("features are listed and switched", () -> switchesFeatures(core));
         check("the files are in the own folder", CoreServerTest::hasMoved);
         check("texts are there", () -> isTrue(core.getMessages() != null, "no texts"));
         check("items of the NBT API are read", CoreServerTest::readsOldItems);
@@ -94,6 +96,15 @@ public final class CoreServerTest extends ServerTestPlugin {
                 }));
         new NetworkChecks(this, core).run();
         new PartyChecks(this, core).run();
+    }
+
+    private void switchesFeatures(CyberEnteCore core) throws Exception {
+        command("cyberente enable");
+        command("cyberente disable names");
+        isTrue(!core.getCoreConfig().isEnabled(CoreFeature.NAMES), "still on");
+        isTrue(core.getCoreConfig().isEnabled(CoreFeature.PARTY), "switched the other one");
+        command("cyberente enable names");
+        isTrue(core.getCoreConfig().isEnabled(CoreFeature.NAMES), "still off");
     }
 
     /** The build writes them where they were up to 3.1.0. */

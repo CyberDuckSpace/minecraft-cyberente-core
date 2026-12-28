@@ -1,7 +1,7 @@
 # ❓ Hilfe für Spieler
 
 Dieselben Texte wie `/cyberente help <thema>` im Spiel (`src/main/resources/storage/help.json`). Themen und Zeilen fehlen
-dort, solange Geld, Bank oder Netzwerk aus sind.
+dort, solange Geld, Bank, Netzwerk, Party oder das Aussehen der Namen aus sind.
 
 ## ⚙️ Einstellungen – `/cyberente help settings` (oder `einstellungen`)
 
@@ -27,7 +27,7 @@ dort, solange Geld, Bank oder Netzwerk aus sind.
 - `/server tp <name>` wechselt direkt, `/server list` zeigt, wer wo spielt.
 - Der Chat kommt auf allen Servern an. Inventar, Homes und Welten hat jeder Server für sich.
 
-## 🎉 Party – `/cyberente help party` (oder `gruppe`)
+## 🎉 Party – `/cyberente help party`
 
 - `/party` (kurz `/p`) öffnet das Menü. `/party invite <spieler>` lädt jemanden ein, auch von einem anderen Server. Bis zu
   8 Spieler passen hinein.

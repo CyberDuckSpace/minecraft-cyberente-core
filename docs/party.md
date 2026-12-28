@@ -3,6 +3,9 @@
 Spieler tun sich zusammen, auch wenn sie auf verschiedenen Servern sind. Gespeichert wird in der gemeinsamen Datenbank
 (`network.database` in `config.json`, leer = die eigene). Ohne Verbindung zu anderen Servern geht alles auf dem einen Server.
 
+Anfangs aus. Einschalten mit `/cyberente enable party` (Permission `cyberente.features`) oder `"party": {"enabled": true}` in
+`config.json`, dann neu starten. Solange sie aus ist, gibt es keine Befehle und keine Tabellen.
+
 ## Befehle
 
 Permission für alles: `cyberente.party` (Standard: jeder).
@@ -44,7 +47,7 @@ Permission für alles: `cyberente.party` (Standard: jeder).
 
 ## Für andere Plugins
 
-`core.getParties()`, aus jedem Thread:
+`core.getParties()` ist leer, solange die Party aus ist. Aus jedem Thread:
 
 ```java
 Optional<Party> party = parties.of(player.getUniqueId()); // aus dem Speicher

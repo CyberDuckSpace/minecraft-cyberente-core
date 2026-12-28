@@ -55,10 +55,12 @@ public final class NameModule {
         this.settings = new NameSettings(names, this.display, dialogs, messages);
     }
 
-    public void start(Plugin plugin, PlayerSettings playerSettings) {
-        this.display.clearTeams();
+    /** @param parties whether there are parties a player can hide */
+    public void start(Plugin plugin, PlayerSettings playerSettings, boolean parties) {
+        // The core starts before the worlds, scoreboards are there with the first tick
+        this.scheduler.runGlobal(this.display::clearTeams);
         playerSettings.add(this.settings.style());
-        playerSettings.add(this.settings.party());
+        if (parties) playerSettings.add(this.settings.party());
         Bukkit.getPluginManager().registerEvents(this.listener, plugin);
         this.scheduler.runGlobalTimer(handle -> updateAll(), UPDATE_TICKS, UPDATE_TICKS);
     }

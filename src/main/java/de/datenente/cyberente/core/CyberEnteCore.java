@@ -49,6 +49,7 @@ import de.datenente.cyberente.platform.ServerPlatform;
 import de.datenente.cyberente.restart.CriticalWork;
 import de.datenente.cyberente.restart.ServerRestart;
 import de.datenente.cyberente.root.RootCommand;
+import de.datenente.cyberente.root.SwitchSubcommand;
 import de.datenente.cyberente.scheduler.PaperFoliaTaskScheduler;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import de.datenente.cyberente.settings.PlayerSettings;
@@ -113,8 +114,10 @@ public final class CyberEnteCore extends JavaPlugin {
     private ServerRestart serverRestart;
     private UpdaterModule updaterModule;
     private Network network;
-    /** Parties of players on all servers. */
-    private Parties parties;
+
+    @Getter(AccessLevel.NONE)
+    private @Nullable Parties parties;
+
     /** How the names of players look. */
     private PlayerNames playerNames;
 
@@ -184,13 +187,13 @@ public final class CyberEnteCore extends JavaPlugin {
                 this.extraItems,
                 this.taskScheduler,
                 this.messages);
+        this.rootCommand.add(new SwitchSubcommand(this.coreConfig, this.messages));
         getLifecycleManager()
                 .registerEventHandler(
                         LifecycleEvents.COMMANDS,
                         event -> BrigadierCommands.register(
                                 event.registrar(), List.of(this.rootCommand, this.settingsCommand)));
-        // The parties come last, nobody is asked for before
-        this.playerNames = new PlayerNames(this.messages, player -> this.parties.of(player));
+        this.playerNames = new PlayerNames(this.messages, player -> getParties().flatMap(found -> found.of(player)));
         if (this.coreConfig.isMoneyEnabled()) startMoney();
 
         this.network = new Network(
@@ -204,8 +207,8 @@ public final class CyberEnteCore extends JavaPlugin {
                 this.bedrockPlayers,
                 this.playerNames);
         this.network.start();
-        startParties();
-        if (this.coreConfig.isNamesEnabled()) startNames();
+        if (this.coreConfig.isEnabled(CoreFeature.PARTY)) startParties();
+        if (this.coreConfig.isEnabled(CoreFeature.NAMES)) startNames();
     }
 
     private void startMoney() {
@@ -240,7 +243,7 @@ public final class CyberEnteCore extends JavaPlugin {
     private void startNames() {
         this.nameModule =
                 new NameModule(this.playerNames, this.platform, this.taskScheduler, this.menuDialogs, this.messages);
-        this.nameModule.start(this, this.playerSettings);
+        this.nameModule.start(this, this.playerSettings, this.parties != null);
     }
 
     /** The commands the core has registered itself, for the help of CyberEnte. */
@@ -248,7 +251,7 @@ public final class CyberEnteCore extends JavaPlugin {
         List<Command> commands = new ArrayList<>();
         commands.add(this.settingsCommand);
         commands.addAll(this.network.getCommands());
-        commands.addAll(this.parties.getCommands());
+        if (this.parties != null) commands.addAll(this.parties.getCommands());
         if (this.moneyModule != null) commands.addAll(this.moneyModule.getCommands());
         return List.copyOf(commands);
     }
@@ -256,6 +259,11 @@ public final class CyberEnteCore extends JavaPlugin {
     /** The money of the players; empty if it is switched off in {@code config.json}. */
     public Optional<MoneyService> getMoney() {
         return Optional.ofNullable(this.moneyModule).map(MoneyModule::getService);
+    }
+
+    /** Parties of players on all servers; empty if they are switched off in {@code config.json}. */
+    public Optional<Parties> getParties() {
+        return Optional.ofNullable(this.parties);
     }
 
     /**
