@@ -93,6 +93,7 @@ public final class CoreServerTest extends ServerTestPlugin {
         if (!DATABASE) {
             check("money without a database", () -> MoneyChecks.failsWithoutDatabase(core));
             check("money as an item without a database", () -> CoinChecks.failsWithoutDatabase(this, core));
+            check("the history without a database", () -> HistoryChecks.failsWithoutDatabase(this, core));
             check("parties without a database", () -> PartyChecks.failsWithoutDatabase(core));
             check("friends without a database", () -> FriendChecks.failsWithoutDatabase(this, core));
             check("the network is off", () -> {
@@ -116,6 +117,7 @@ public final class CoreServerTest extends ServerTestPlugin {
         check("parallel moves to and from the bank keep the sum", money::theBankKeepsTheSum);
         check("with a bank every server pays itself", money::everyServerPaysWithABank);
         new CoinChecks(this, core, money).run();
+        new HistoryChecks(this, core, money).run();
         check("money commands of the console", () -> money.runsCommands(this::command));
         check(
                 "Vault books",

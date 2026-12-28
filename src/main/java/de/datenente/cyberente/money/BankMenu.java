@@ -52,6 +52,7 @@ final class BankMenu {
     private final MoneyService money;
     private final TaskScheduler scheduler;
     private final MenuDialogs dialogs;
+    private final HistoryCommand history;
     /** Null if money cannot become an item. */
     private final @Nullable CoinMenu coins;
 
@@ -100,11 +101,13 @@ final class BankMenu {
             MoneyService money,
             TaskScheduler scheduler,
             MenuDialogs dialogs,
+            HistoryCommand history,
             @Nullable CoinMenu coins,
             Messages messages) {
         this.money = money;
         this.scheduler = scheduler;
         this.dialogs = dialogs;
+        this.history = history;
         this.coins = coins;
         this.messages = messages;
     }
@@ -156,6 +159,12 @@ final class BankMenu {
                     this.messages.text("money.coin.title"),
                     Material.GOLD_NUGGET,
                     (clicker, view) -> this.coins.open(clicker)));
+        }
+        if (player.hasPermission(CoinsCommand.PERMISSION)) {
+            buttons.add(this.dialogs.button(
+                    this.messages.text("bank.history"),
+                    Material.WRITABLE_BOOK,
+                    (clicker, view) -> this.history.showOwn(clicker, 1)));
         }
         ActionButton close =
                 this.dialogs.button(this.messages.text("menu.close"), Material.BARRIER, (clicker, view) -> {});

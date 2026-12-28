@@ -52,8 +52,8 @@ public final class CoinItems {
     /** The most one item can hold, as much as the largest reward: a lost item should hurt, but not ruin anybody. */
     public static final int MAX_AMOUNT = 1_000_000;
 
-    private static final String REDEEM = "coin redeem";
-    private static final String RETURN = "coin return";
+    static final String REDEEM = "coin redeem";
+    static final String RETURN = "coin return";
 
     private final CoinDatabase database;
     private final MoneyService money;
