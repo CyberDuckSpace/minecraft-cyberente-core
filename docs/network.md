@@ -89,5 +89,7 @@ Spieler melden (`playerList`).
   älter als 60 Sekunden sind, zum Beispiel nach einem Ausfall der Datenbank, werden nicht mehr gezeigt.
 - **Bedrock:** Der Wechsel braucht Geyser als Plugin auf dem Server, den der Spieler verlässt. Mit Geyser an anderer
   Stelle geht er nicht.
+- **Bedrock-Fehler „Door“ beim Wechsel:** In Geysers `config.yml` des Zielservers steht unter `advertise-addresses` eine falsche Adresse. Dort muss
+  der eigene Bedrock-Port hin, danach `/geyser reload`.
 - **Java:** Der Client braucht Minecraft 1.20.5 oder neuer.
 - **Datenbank weg:** Die Server laufen einzeln weiter und verbinden sich von selbst wieder.
