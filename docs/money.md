@@ -51,6 +51,26 @@ einzahlen, auf dem anderen abheben.
 - `/money`, `/pay`, Belohnungen und Vault benutzen immer das Geld des Servers, auf dem man ist. `/money top` zählt alles
   zusammen.
 
+## Geld als Item
+
+Anfangs aus. Einschalten mit `/cyberente enable coins` (Permission `cyberente.features`) oder `"coins": {"enabled": true}` in
+`config.json`, gilt nach einem Neustart.
+
+- **Abheben:** `/money withdraw` öffnet eine Auswahl, `/money withdraw 250` geht direkt. Man bekommt ein Item über „250 Space
+  Coins“. Mit einer Bank kommt das Geld vom Server, auf dem man ist; der Knopf steht auch im Menü der Bank. `/bank withdraw` ist
+  etwas anderes: Es bringt Geld von der Bank auf den Server.
+- **Einzahlen:** Rechtsklick, in der Haupthand oder der Nebenhand. Auf einer Truhe öffnet sich die Truhe. Das darf jeder, der das
+  Item hat, auch auf einem anderen Server mit derselben Datenbank. Mit einer Bank zählt das Geld dann zu diesem Server.
+- **Betrag:** 1 bis 1.000.000 je Item, nur ganze Beträge.
+- **Kopien sind wertlos:** Jedes Item hat eine eigene Nummer in der Datenbank und zahlt genau einmal. Was auf dem Item steht,
+  zählt nicht. Deshalb lässt es sich nicht stapeln und im Amboss nicht umbenennen.
+- **Nichts geht verloren,** wenn das Inventar voll ist, der Spieler weg ist oder der Server dazwischen abstürzt: Das Geld ist dann
+  auf dem Konto, nach einem Absturz ab dem nächsten Beitritt auf diesem Server. Ohne Datenbank bleibt das Item beim Spieler.
+- Wer das Item verliert, verbrennt oder liegen lässt, bis es verschwindet, verliert das Geld. In `/money top` zählt es nicht mit.
+- **Keine Zutat:** nicht in der Werkbank, nicht im Crafter; Mobs heben es nicht auf.
+- **Ausschalten:** Es gibt keine neuen Items mehr. Vorhandene lassen sich weiter einzahlen, solange `money.enabled` an ist.
+- **Aussehen:** eine Münze mit dem Resource Pack, sonst ein Goldklumpen.
+
 ## Befehle
 
 | Befehl | Alias | Beschreibung | Permission | Standard |
@@ -58,6 +78,8 @@ einzahlen, auf dem anderen abheben.
 | `/money` | `/coins` | Dein Geld | `cyberente.money` | alle |
 | `/money <spieler>`, `/money top` | | Geld eines anderen, die zehn reichsten Spieler | `cyberente.money.others` | OP |
 | `/money give\|take\|set <spieler> <betrag>` | | Geld geben, abziehen, festlegen. Steht mit Namen des Admins im Protokoll | `cyberente.money.manage` | OP |
+| `/money withdraw [betrag]` | | Hebt Geld [als Item](#geld-als-item) ab (nur mit `coins`) | `cyberente.money.withdraw` | alle |
+| `/give <spieler> cyberente:space_coin <wert> [anzahl]`, `/item …` | | Gibt ein Item mit neuem Geld (nur mit `coins`). Steht mit Namen des Admins im Protokoll | `cyberente.give` | OP |
 | `/pay <spieler> <betrag>` | – | Gibt einem Spieler von deinem Geld, auch wenn er offline ist | `cyberente.pay` | alle |
 | `/bank` | | Öffnet die Bank (nur mit `bank`) | `cyberente.bank` | alle |
 | `/bank deposit\|withdraw <betrag\|all>` | | Zahlt ein oder hebt ab | `cyberente.bank` | alle |
@@ -79,12 +101,25 @@ installiert, benutzen auch andere Plugins (Shops, Jobs) dieses Geld. Auf Folia g
 ## Protokoll
 
 Tabelle `money_log` in der gemeinsamen Datenbank: `payer` zahlt, `receiver` bekommt, `reason` ist der Grund (`start`,
-`daily`, `playtime`, `pay`, `vault`, `give by …`, `bank deposit`, `bank withdraw`). Fehlt `payer`, ist das Geld neu; fehlt `receiver`, ist es weg.
+`daily`, `playtime`, `pay`, `vault`, `give by …`, `bank deposit`, `bank withdraw`, `coin withdraw`, `coin redeem`, `coin return`,
+`coin give by …`). Fehlt `payer`, ist das Geld neu oder kommt aus einem Item; fehlt `receiver`, ist es weg oder steckt in einem
+Item. Fehlen beide, hat der Server ein Item mit neuem Geld ausgegeben.
 Bei der Bank ist der Spieler beides, `server` sagt, um wessen Geld es geht. Tabellen: `money_wallets` (Geld je Server),
-`money_accounts` (Bank, ohne Bank das ganze Geld).
+`money_accounts` (Bank, ohne Bank das ganze Geld), `money_coins` (jedes Item mit Geld: Nummer, Betrag, Grund, für wen, wann und von
+wem eingezahlt).
 
 ## Für CyberEnte-Plugins
 
 `CyberEnteCore#getMoney()` gibt den `MoneyService`, leer wenn das Geld aus ist. Eine Buchung mit eigenem Schlüssel passiert
 nur einmal, auch wenn sie wiederholt wird. Wer AFK ist, sagt CyberEnte über `CyberEnteCore#getAfkState()`; ohne CyberEnte
 gilt ein Spieler nach fünf Minuten ohne Aktion als AFK.
+
+`CyberEnteCore#getCoins()` macht [Items mit Geld](#geld-als-item), die der Server bezahlt; leer, wenn sie oder das Geld aus sind.
+Jedes Item neu machen, nie kopieren.
+
+```java
+// Beute: das Item kommt im Thread der Datenbank an, in die Kiste gehört es im Thread der Kiste
+coins.issue(250, "loot moon_base").thenAccept(item -> scheduler.runAt(place, () -> chest.addItem(item)));
+// Belohnung, mit Schlüssel nur einmal: ins Inventar, ohne Platz aufs Konto (Outcome.ACCOUNT)
+coins.give(player, 100, "mission moon_crystal", "space:mission:moon_crystal:3:" + player.getUniqueId());
+```
