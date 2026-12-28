@@ -23,6 +23,7 @@
  */
 package de.datenente.cyberente.menu;
 
+import de.datenente.cyberente.messages.ChatList;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import java.util.List;
@@ -41,20 +42,24 @@ final class ChatMenu {
 
     private final TaskScheduler scheduler;
     private final Messages messages;
+    private final ChatList list;
 
     ChatMenu(TaskScheduler scheduler, Messages messages) {
         this.scheduler = scheduler;
         this.messages = messages;
+        this.list = new ChatList(messages);
     }
 
     /** One message, so nothing of others gets in between. */
     Component text(Component title, List<Component> info, List<MenuEntry> buttons, @Nullable MenuEntry exit) {
-        TextComponent.Builder text = Component.text().append(this.messages.text("menu.chat.title", title));
+        TextComponent.Builder text = Component.text().appendNewline().append(this.list.title(title));
         for (Component line : info) {
             text.appendNewline().append(this.messages.text("menu.chat.info", line));
         }
         List<Component> lines = buttons.stream()
-                .map(button -> clickable(this.messages.text("menu.chat.button", button.label()), button))
+                .map(button -> clickable(
+                        this.messages.text("menu.chat.button", MenuIcons.label(button.icon(), button.label(), false)),
+                        button))
                 .toList();
         text.appendNewline().append(Component.join(JoinConfiguration.newlines(), lines));
         if (exit != null) {
@@ -70,6 +75,9 @@ final class ChatMenu {
                     this.scheduler.runOn(player, () -> button.onClick().accept(player), null);
                 },
                 MenuDialogs.clickOptions());
-        return line.hoverEvent(this.messages.text("menu.chat.hover")).clickEvent(click);
+        return this.list
+                .row(line)
+                .hoverEvent(this.messages.text("menu.chat.hover"))
+                .clickEvent(click);
     }
 }

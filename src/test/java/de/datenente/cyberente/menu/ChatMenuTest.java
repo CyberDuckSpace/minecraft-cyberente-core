@@ -58,7 +58,7 @@ class ChatMenuTest {
                 List.of(entry("Kaufen"), entry("Verkaufen")),
                 entry("Zurück"));
         assertEquals(
-                "\nShop\nInfo\n \u00BB Kaufen\n \u00BB Verkaufen\n \u00AB Zurück",
+                "\n\u2500\u2500\u2500\u2500 Shop \u2500\u2500\u2500\u2500\nInfo\n\u203A [item/paper@items] Kaufen\n\u203A [item/paper@items] Verkaufen\n\u203A Zurück",
                 PlainTextComponentSerializer.plainText().serialize(text));
         assertEquals(3, clickable(text));
     }

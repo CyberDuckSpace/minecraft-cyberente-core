@@ -31,6 +31,7 @@ import io.papermc.paper.registry.data.dialog.type.DialogType;
 import java.util.List;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.JoinConfiguration;
+import org.bukkit.Material;
 import org.bukkit.entity.Player;
 
 /**
@@ -65,7 +66,9 @@ public class TextPage {
         }
         List<ActionButton> buttons = commands.stream()
                 .map(command -> this.dialogs.button(
-                        command.label(), (clicker, view) -> clicker.performCommand(command.command())))
+                        command.label(),
+                        Material.WRITABLE_BOOK,
+                        (clicker, view) -> clicker.performCommand(command.command())))
                 .toList();
         this.dialogs.show(player, title, body, List.of(), buttons, 1, close);
     }

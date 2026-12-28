@@ -36,6 +36,7 @@ import java.util.OptionalLong;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import net.kyori.adventure.text.Component;
+import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
 
@@ -137,17 +138,18 @@ final class BankMenu {
                 .maxLength(MAX_DIGITS)
                 .build();
         List<ActionButton> buttons = List.of(
-                typed("bank.deposit", Move.DEPOSIT),
-                typed("bank.withdraw", Move.WITHDRAW),
-                all("bank.all.deposit", Move.DEPOSIT),
-                all("bank.all.withdraw", Move.WITHDRAW));
-        ActionButton close = this.dialogs.button(this.messages.text("menu.close"), (clicker, view) -> {});
+                typed("bank.deposit", Material.GOLD_NUGGET, Move.DEPOSIT),
+                typed("bank.withdraw", Material.EMERALD, Move.WITHDRAW),
+                all("bank.all.deposit", Material.GOLD_BLOCK, Move.DEPOSIT),
+                all("bank.all.withdraw", Material.EMERALD_BLOCK, Move.WITHDRAW));
+        ActionButton close =
+                this.dialogs.button(this.messages.text("menu.close"), Material.BARRIER, (clicker, view) -> {});
         this.dialogs.show(
                 player, this.messages.text("bank.title"), body, List.of(amount), buttons, MenuDialogs.COLUMNS, close);
     }
 
-    private ActionButton typed(String labelKey, Move move) {
-        return this.dialogs.button(this.messages.text(labelKey), (clicker, view) -> move(clicker, move, view));
+    private ActionButton typed(String labelKey, Material icon, Move move) {
+        return this.dialogs.button(this.messages.text(labelKey), icon, (clicker, view) -> move(clicker, move, view));
     }
 
     private void move(Player player, Move move, DialogResponseView view) {
@@ -158,9 +160,9 @@ final class BankMenu {
         else answerInDialog(player, book(player, move, amount.getAsLong()));
     }
 
-    private ActionButton all(String labelKey, Move move) {
+    private ActionButton all(String labelKey, Material icon, Move move) {
         return this.dialogs.button(
-                this.messages.text(labelKey), (clicker, view) -> answerInDialog(clicker, bookAll(clicker, move)));
+                this.messages.text(labelKey), icon, (clicker, view) -> answerInDialog(clicker, bookAll(clicker, move)));
     }
 
     private void answerInDialog(Player player, CompletableFuture<Component> answer) {
