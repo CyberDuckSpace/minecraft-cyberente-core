@@ -74,11 +74,16 @@ final class CoinGift implements ExtraItems.HandOut {
                 this.messages.send(sender, "common.database-unavailable");
                 return;
             }
-            this.messages.send(sender, "give.given", amount, this.stack.name(worth), target.getName());
+            if (!target.equals(sender)) {
+                this.messages.send(sender, "give.given", amount, this.stack.name(worth), target.getName());
+            }
             long onAccount = worth
                     * all.stream()
                             .filter(item -> item.join() == CoinItems.Outcome.ACCOUNT)
                             .count();
+            if (onAccount < worth * (long) amount) {
+                this.messages.send(target, "give.received", amount, this.stack.name(worth));
+            }
             if (onAccount > 0) this.messages.send(target, "money.coin.returned", this.stack.name(onAccount));
         });
     }
