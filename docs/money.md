@@ -42,7 +42,7 @@ mehreren Servern (mit Bank: einmal je Server). Die gezählten Minuten bleiben be
 Mit `"bank": true` hat jeder Spieler auf jedem Server eigenes Geld. Die Bank ist für alle Server gemeinsam: auf dem einen
 einzahlen, auf dem anderen abheben.
 
-- **Zugang:** `/bank` oder ein Klick auf einen Bank-NPC öffnet das Menü. NPCs stellt man mit `/bank npc create` auf.
+- **Zugang:** `/bank` oder ein Klick auf einen Bank-NPC öffnet das Menü. Aufstellen: [`/npc create bank`](npc.md).
 - **Einschalten:** auf allen Servern zusammen, jeder mit eigenem Namen (`network.server`). Das bisherige Geld liegt danach
   auf der Bank, Startgeld und tägliche Belohnung zahlt jeder Server noch einmal selbst.
 - **Namen nicht ändern:** Das Geld eines Servers hängt an seinem Namen. Mit einem neuen Namen fängt jeder dort bei 0 an, mit
@@ -61,7 +61,6 @@ einzahlen, auf dem anderen abheben.
 | `/pay <spieler> <betrag>` | – | Gibt einem Spieler von deinem Geld, auch wenn er offline ist | `cyberente.pay` | alle |
 | `/bank` | | Öffnet die Bank (nur mit `bank`) | `cyberente.bank` | alle |
 | `/bank deposit\|withdraw <betrag\|all>` | | Zahlt ein oder hebt ab | `cyberente.bank` | alle |
-| `/bank npc create\|remove` | | Stellt an deinem Platz eine Bank auf, entfernt die nächste (bis 8 Blöcke) | `cyberente.bank.npc` | OP |
 
 Ohne Datenbank kommt nur ein Hinweis, gebucht wird nichts.
 

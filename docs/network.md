@@ -57,20 +57,15 @@ Beispiel mit zwei Servern, `survival` und `kreativ`, auf einer MariaDB.
 | `/server` | `cyberente.server` (OP) | Menü mit allen Servern |
 | `/server list` | `cyberente.server` | Server mit Status und Spielern, auch in der Konsole |
 | `/server tp <name>` | `cyberente.server` | zu diesem Server wechseln |
-| `/server npc create <name>` | `cyberente.server.npc` (OP) | stellt an deinem Platz einen NPC auf, ein Klick wechselt den Server. Klicken darf jeder |
-| `/server npc remove <name>` | `cyberente.server.npc` | entfernt den nächsten NPC dieses Servers (bis 8 Blöcke) |
 
 Vor dem Wechsel wirbeln knapp zwei Sekunden lang Funken um den Spieler. Das sehen auch die anderen, bei unsichtbaren
 Spielern nur sie selbst.
 
 Wechselt der Leiter einer [Party](party.md), kommen ihre Mitglieder mit, auch ohne `cyberente.server`.
 
-Der NPC trägt die Farbe seines Servers, über ihm stehen Name und Spielerzahl. Er sieht Spieler in der Nähe an und begrüßt
-sie, jeden höchstens alle fünf Minuten.
-
-NPCs bleiben nach einem Neustart stehen, sind unverwundbar und gehen an ihren Platz zurück, wenn ein Kolben sie schiebt.
-Ist der Wechsel aus oder gibt es den Server nicht mehr, sagen sie das beim Klick. Ist das Netzwerk aus, entfernt sie
-`/kill @e[type=mannequin,distance=..3]`.
+Auch ein [NPC](npc.md) kann zu einem Server führen: `/npc create server <name>`. Klicken darf ihn jeder. Er trägt die Farbe seines
+Servers, über ihm stehen Name und Spielerzahl, und er begrüßt Spieler in der Nähe, jeden höchstens alle fünf Minuten. Ist der Wechsel
+aus oder gibt es den Server nicht mehr, sagt er das beim Klick.
 
 ## Ankommen
 
