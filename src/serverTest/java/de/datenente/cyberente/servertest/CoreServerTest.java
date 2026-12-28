@@ -119,7 +119,9 @@ public final class CoreServerTest extends ServerTestPlugin {
     }
 
     private void extendsItem() throws Exception {
-        suggests("item ", "replace", "modify", "cyberente:test", "minecraft:diamond");
+        suggests("item ", "cyberente:test", "minecraft:diamond");
+        // Folia has no /item of its own
+        if (getServer().getCommandMap().getCommand("minecraft:item") != null) suggests("item ", "replace", "modify");
         command("item cyberente:test");
         command("item minecraft:diamond");
     }
