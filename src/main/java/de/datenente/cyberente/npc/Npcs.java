@@ -29,11 +29,14 @@ import de.datenente.cyberente.scheduler.TaskScheduler;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Predicate;
 import java.util.logging.Logger;
 import lombok.Getter;
 import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Mannequin;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 
@@ -99,6 +102,39 @@ public final class Npcs {
     public void register(NpcKind kind) {
         this.kinds.add(kind);
     }
+
+    // region NPCs a plugin has placed itself
+    /**
+     * Hands one over that is from before there was {@code /npc}: it stays where it is and comes into the list. Take the own
+     * mark off first. On its thread, also while it is being added to the world.
+     *
+     * @param kind one without a target
+     */
+    public void adopt(Mannequin npc, NpcKind kind) {
+        this.placed.adopt(npc, kind);
+    }
+
+    /** Whether an entity is one of these NPCs, whatever it does. */
+    public boolean isNpc(Entity entity) {
+        return this.placed.isNpc(entity);
+    }
+
+    /** How an NPC of this kind looks right now; empty for all other entities, also once it does something else. */
+    public Optional<NpcLook> lookOf(Entity npc, NpcKind kind) {
+        return this.file
+                .find(npc.getUniqueId().toString())
+                .filter(saved -> saved.kind().equals(kind.id()))
+                .map(this.role::look);
+    }
+
+    /**
+     * For another figure in the place of an NPC, for example with a skin only some players have: clicks and {@code /npc} mean
+     * the NPC. The plugin has to remove it itself. Before the figure is in the world.
+     */
+    public void standIn(Entity figure, Mannequin npc) {
+        PlacedNpcs.standIn(figure, npc);
+    }
+    // endregion
 
     /** In {@code onEnable}, before the first world is loaded. */
     public void start() {
