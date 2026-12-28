@@ -138,6 +138,6 @@ public final class SummonCommand extends Command implements TreeCommand {
     @Override
     public void arguments(LiteralArgumentBuilder<CommandSourceStack> root, Nodes nodes) {
         List<String> ids = this.things.ids().stream().map(id -> NAMESPACE + id).toList();
-        nodes.choices(root, ids, nodes.integer("anzahl", 1, MAX_AMOUNT));
+        nodes.acceptOwnIds(nodes.choices(root, ids, nodes.integer("anzahl", 1, MAX_AMOUNT)));
     }
 }

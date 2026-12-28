@@ -54,6 +54,9 @@ class MessagesTest {
     /** String literals that look like message keys. */
     static final Pattern KEY_LITERAL = Pattern.compile("\"([a-z][a-z0-9-]*(?:\\.[a-z0-9-]+)+)\"");
     /** Keys that are built in code ({@code "gamemode.name." + mode}). */
+    /** Look like keys but are something else: a setting of spigot.yml. */
+    static final Set<String> NO_KEYS = Set.of("commands.send-namespaced");
+
     static final List<String> DYNAMIC_PREFIXES = List.of();
     /** Only said by the plugins that build on the core. */
     static final Set<String> FOR_OTHERS = Set.of("common.no-permission", "common.on", "common.off");
@@ -94,7 +97,7 @@ class MessagesTest {
         Set<String> inCode = keysInCode();
         List<String> missing = new ArrayList<>();
         for (String key : inCode) {
-            if (!messages.keys().contains(key)) missing.add(key);
+            if (!messages.keys().contains(key) && !NO_KEYS.contains(key)) missing.add(key);
         }
         assertTrue(missing.isEmpty(), () -> "Fehlen in messages.json: " + missing);
         List<String> unused = new ArrayList<>();
