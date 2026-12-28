@@ -25,6 +25,8 @@ Die Konsole kann nur `list` und `remove <nummer>`.
 |---|---|
 | `server <name>` | wechselt zu diesem [Server](network.md) |
 | `bank` | öffnet die [Bank](money.md#bank) |
+| `warp <name>` | bringt zu diesem Warp, aus CyberEnte |
+| `shop` | öffnet den Shop, aus CyberEnte-Space |
 | `command <befehl>` | führt den Befehl mit den Rechten dessen aus, der klickt |
 | `command admin <befehl>` | die Konsole führt ihn aus |
 
@@ -71,3 +73,6 @@ core.getNpcs().register(new NpcKind() {
 
 Freiwillig sind `greeting` (Gruß an Spieler in der Nähe), `findTarget` (Ziele, die nicht in der Liste stehen) und `permission` (was man zum
 Aufstellen zusätzlich braucht). `click` läuft im Thread des Spielers, alles andere wird immer wieder aus beliebigen Threads gefragt.
+
+Hat ein Plugin schon NPCs aus der Zeit vor `/npc` aufgestellt, übergibt es sie mit `adopt`, dann stehen sie in der Liste. Zeigt es an ihrer Stelle
+manchen Spielern eine andere Figur, meldet es sie mit `standIn`: Klicks und `/npc` meinen dann den NPC. `lookOf` sagt, wie er gerade aussehen soll.

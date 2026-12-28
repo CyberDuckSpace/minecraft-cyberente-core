@@ -59,6 +59,9 @@ final class PlacedNpcs implements NpcGroup, Listener {
 
     private static final NamespacedKey OLD_BANK_MARK = new NamespacedKey("cyberente", "bank_npc");
 
+    /** On a figure that is seen in the place of an NPC: the UUID of that one. */
+    private static final NamespacedKey STAND_IN_MARK = new NamespacedKey("cyberente", "npc_stand_in");
+
     /** How far away an admin can look at an NPC. */
     private static final int LOOK_DISTANCE = 8;
 
@@ -96,6 +99,23 @@ final class PlacedNpcs implements NpcGroup, Listener {
         if (this.loaded.containsKey(id[0])) return this.file.find(id[0]);
         this.file.remove(id[0]);
         return Optional.empty();
+    }
+
+    /** From now on it is one of these, with a kind that needs no target. On its thread. */
+    void adopt(Mannequin npc, NpcKind kind) {
+        npc.getPersistentDataContainer().set(MARK, PersistentDataType.BOOLEAN, true);
+        String id = npc.getUniqueId().toString();
+        if (this.file.find(id).isEmpty()) {
+            Location home = NpcFigure.home(npc).orElseGet(npc::getLocation);
+            logAdded(this.file.add(id, kind.id(), "", NpcPlace.of(home)));
+        }
+        live(npc, id);
+    }
+
+    /** What is done to the figure is done to the NPC. */
+    static void standIn(Entity figure, Mannequin npc) {
+        figure.getPersistentDataContainer()
+                .set(STAND_IN_MARK, PersistentDataType.STRING, npc.getUniqueId().toString());
     }
 
     /** The NPC the player looks at. On the player's thread. */
@@ -136,18 +156,31 @@ final class PlacedNpcs implements NpcGroup, Listener {
     public @Nullable String jobOf(Entity entity) {
         if (!(entity instanceof Mannequin)) return null;
         PersistentDataContainer data = entity.getPersistentDataContainer();
+        String original = data.get(STAND_IN_MARK, PersistentDataType.STRING);
+        if (original != null) return original;
         boolean marked = data.has(MARK) || data.has(OLD_SERVER_MARK) || data.has(OLD_BANK_MARK);
         return marked ? entity.getUniqueId().toString() : null;
     }
 
+    /** Whether it is one of these, whatever it does. */
+    boolean isNpc(Entity entity) {
+        return jobOf(entity) != null && !isStandIn(entity);
+    }
+
+    private static boolean isStandIn(Entity entity) {
+        return entity.getPersistentDataContainer().has(STAND_IN_MARK);
+    }
+
     @Override
     public void live(Mannequin npc, String id) {
+        if (isStandIn(npc)) return;
         Location home = NpcFigure.home(npc).orElseGet(npc::getLocation);
         NpcPlace place = NpcPlace.of(home);
         if (this.file.find(id).isPresent()) this.file.change(id, saved -> saved.withPlace(place));
         else takeOver(npc, id, place);
-        this.loaded.put(id, npc);
         this.missing.remove(id);
+        // Handed over while it comes into the world
+        if (this.loaded.put(id, npc) == npc) return;
         this.scheduler.runOnTimer(npc, new NpcLife(npc, id, this.role, home), null, 1, NpcLife.PERIOD_TICKS);
     }
 
@@ -158,6 +191,10 @@ final class PlacedNpcs implements NpcGroup, Listener {
         SavedNpc added;
         if (server != null) added = this.file.add(id, Npcs.SERVER_KIND, server, place);
         else added = this.file.add(id, data.has(OLD_BANK_MARK) ? Npcs.BANK_KIND : "", "", place);
+        logAdded(added);
+    }
+
+    private void logAdded(SavedNpc added) {
         this.logger.info("Added NPC " + added.number() + " to " + NpcsFile.FILE_NAME + ": "
                 + (added.kind().isEmpty() ? "nobody knows what it did" : added.job()));
     }
@@ -173,7 +210,7 @@ final class PlacedNpcs implements NpcGroup, Listener {
     public void onRemove(EntityRemoveEvent event) {
         if (event.getCause() == EntityRemoveEvent.Cause.UNLOAD) return;
         String id = jobOf(event.getEntity());
-        if (id == null) return;
+        if (id == null || isStandIn(event.getEntity())) return;
         this.file.remove(id).ifPresent(npc -> this.logger.info("NPC " + npc.number() + " is gone (" + npc.job() + ")"));
     }
 

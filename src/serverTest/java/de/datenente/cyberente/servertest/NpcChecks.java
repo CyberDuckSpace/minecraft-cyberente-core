@@ -101,6 +101,7 @@ final class NpcChecks {
         this.test.check("NPCs of /server npc and /bank npc still work", this::takesOldOnes);
         this.test.check("a figure somebody has built has no command", this::ignoresForgedOnes);
         this.test.check("other plugins add kinds", this::takesOtherKinds);
+        this.test.check("an NPC a plugin has placed itself is handed over", this::takesOneOver);
         this.test.check("the list leads to an NPC", this::goesThere);
         this.test.check("/npc remove takes the next one that is clicked", this::removesByClick);
         this.test.check("a killed NPC leaves the list", this::forgetsKilledOnes);
@@ -345,6 +346,52 @@ final class NpcChecks {
         CoreServerTest.eventually(() -> nameOf(npc).equals("Zur Farm"), "no name");
         click(newPlayer(), npc);
         CoreServerTest.isTrue(this.clicks.equals(List.of("Farm")), "clicks " + this.clicks);
+        remove(npc);
+    }
+
+    /** With a second figure in its place, which must not change anything. */
+    private void takesOneOver() throws Exception {
+        NpcKind kind = new NpcKind() {
+            @Override
+            public String id() {
+                return "adopted";
+            }
+
+            @Override
+            public NpcLook look(String target) {
+                return new NpcLook(Component.text("Nova"), Component.empty(), null);
+            }
+
+            @Override
+            public void click(Player player, String target) {
+                NpcChecks.this.clicks.add(id());
+            }
+        };
+        this.clicks.clear();
+        this.core.getNpcs().register(kind);
+        Mannequin npc = spawnMarked("some_plugin", "nova");
+        Mannequin standIn = this.test.onRegion(this.place, () -> {
+            this.core.getNpcs().adopt(npc, kind);
+            return this.world.spawn(
+                    this.place, Mannequin.class, figure -> this.core.getNpcs().standIn(figure, npc));
+        });
+        CoreServerTest.isTrue(list().contains("Nova \u00b7 adopted \u00b7 world 40 100 40"), list());
+        CoreServerTest.isTrue(list().contains("NPCs (1)"), "twice in the list: " + list());
+        CoreServerTest.isTrue(this.core.getNpcs().lookOf(npc, kind).isPresent(), "has no look");
+        CoreServerTest.isTrue(this.core.getNpcs().isNpc(npc), "not an NPC");
+        CoreServerTest.isTrue(!this.core.getNpcs().isNpc(standIn), "the other figure is an NPC of its own");
+        click(newPlayer(), npc);
+        click(newPlayer(), standIn);
+        CoreServerTest.isTrue(this.clicks.equals(List.of("adopted", "adopted")), "clicks " + this.clicks);
+        this.lookedAt = standIn;
+        execute(this.admin, "set bank");
+        CoreServerTest.isTrue(this.core.getNpcs().lookOf(npc, kind).isEmpty(), "still the look of the kind");
+        this.test.onRegion(this.place, () -> {
+            standIn.remove();
+            return true;
+        });
+        CoreServerTest.isTrue(
+                list().contains("Bank \u00b7 bank \u00b7 world 40"), "gone with the other figure: " + list());
         remove(npc);
     }
 
