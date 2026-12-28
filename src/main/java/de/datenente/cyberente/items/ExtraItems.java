@@ -29,7 +29,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import org.bukkit.command.CommandSender;
@@ -109,6 +111,7 @@ public final class ExtraItems {
             @Nullable HandOut handOut) {}
 
     private final ExtraRegistry<Extra> items = new ExtraRegistry<>();
+    private final List<Consumer<ItemStack>> packLooks = new CopyOnWriteArrayList<>();
 
     /** An item with only one kind. See {@link ExtraRegistry#add}. */
     public void add(String id, BooleanSupplier enabled, Supplier<ItemStack> item) {
@@ -177,6 +180,22 @@ public final class ExtraItems {
             for (Map<String, String> words : combinations(choices(id)))
                 create(id, words).ifPresent(all::add);
         }
+        return all;
+    }
+
+    /**
+     * For items that get the look of the resource pack only with a player who has it, because the others would see nothing.
+     *
+     * @param look changes the item if it is one of them, and leaves all others alone
+     */
+    public void addPackLook(Consumer<ItemStack> look) {
+        this.packLooks.add(look);
+    }
+
+    /** {@link #all} as a player with the resource pack sees them. */
+    public List<ItemStack> allWithPack() {
+        List<ItemStack> all = all();
+        all.forEach(item -> this.packLooks.forEach(look -> look.accept(item)));
         return all;
     }
 

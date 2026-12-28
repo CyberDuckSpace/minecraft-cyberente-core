@@ -28,11 +28,14 @@ import java.io.DataOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.List;
+import java.util.function.Predicate;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerRegisterChannelEvent;
+import org.bukkit.event.player.PlayerResourcePackStatusEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
 
@@ -44,18 +47,35 @@ public final class ItemListSender implements Listener {
 
     private final Plugin plugin;
     private final ExtraItems items;
+    private final Predicate<Player> hasPack;
 
-    public ItemListSender(Plugin plugin, ExtraItems items) {
+    /** @param hasPack whether a player has the resource pack; knows it before this listener does */
+    public ItemListSender(Plugin plugin, ExtraItems items, Predicate<Player> hasPack) {
         this.plugin = plugin;
         this.items = items;
+        this.hasPack = hasPack;
         plugin.getServer().getMessenger().registerOutgoingPluginChannel(plugin, CHANNEL);
     }
 
     /** The mod registers its channels before the join or shortly after. */
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
-        Player player = event.getPlayer();
+        sendIfListening(event.getPlayer());
+    }
+
+    private void sendIfListening(Player player) {
         if (player.getListeningPluginChannels().contains(CHANNEL)) send(player);
+    }
+
+    /** The items look different now. */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onResourcePackStatus(PlayerResourcePackStatusEvent event) {
+        switch (event.getStatus()) {
+            case SUCCESSFULLY_LOADED, DISCARDED -> sendIfListening(event.getPlayer());
+            default -> {
+                // Still loading, or it stays without the pack
+            }
+        }
     }
 
     @EventHandler
@@ -65,8 +85,8 @@ public final class ItemListSender implements Listener {
 
     private void send(Player player) {
         if (!player.hasPermission(ExtraItems.PERMISSION)) return;
-        List<byte[]> list =
-                this.items.all().stream().map(ItemStack::serializeAsBytes).toList();
+        List<ItemStack> all = this.hasPack.test(player) ? this.items.allWithPack() : this.items.all();
+        List<byte[]> list = all.stream().map(ItemStack::serializeAsBytes).toList();
         player.sendPluginMessage(this.plugin, CHANNEL, message(list));
     }
 
