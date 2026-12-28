@@ -31,6 +31,7 @@ import java.util.function.Function;
 /** What is off until an admin switches it on, in {@code config.json} or with {@code /cyberente enable}. */
 public enum CoreFeature {
     PARTY("party", "core.feature.party", CoreObject::getParty),
+    FRIENDS("friends", "core.feature.friends", CoreObject::getFriends),
     NAMES("names", "core.feature.names", CoreObject::getNames),
     BLINDNESS("blindness", "core.feature.blindness", CoreObject::getBlindness),
     NPC("npc", "core.feature.npc", CoreObject::getNpc),

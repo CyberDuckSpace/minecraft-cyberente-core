@@ -23,6 +23,7 @@
  */
 package de.datenente.cyberente.party;
 
+import de.datenente.cyberente.hibernate.SharedColumns;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -36,13 +37,13 @@ import java.time.LocalDateTime;
 public class SQLPartyMember {
 
     @Id
-    @Column(columnDefinition = SQLParty.UUID_COLUMN)
+    @Column(columnDefinition = SharedColumns.UUID)
     String playerUuid;
 
-    @Column(nullable = false, columnDefinition = SQLParty.UUID_COLUMN)
+    @Column(nullable = false, columnDefinition = SharedColumns.UUID)
     String partyId;
 
-    @Column(nullable = false, length = SQLParty.NAME_LENGTH)
+    @Column(nullable = false, length = SharedColumns.NAME_LENGTH)
     String name;
 
     /** Name of a {@link PartyRole}. */
@@ -52,10 +53,10 @@ public class SQLPartyMember {
     @Column(nullable = false)
     boolean follows;
 
-    @Column(nullable = false, columnDefinition = SQLParty.TIME_COLUMN)
+    @Column(nullable = false, columnDefinition = SharedColumns.TIME)
     LocalDateTime joined;
 
     /** Last time the player was on any server. */
-    @Column(nullable = false, columnDefinition = SQLParty.TIME_COLUMN)
+    @Column(nullable = false, columnDefinition = SharedColumns.TIME)
     LocalDateTime lastSeen;
 }

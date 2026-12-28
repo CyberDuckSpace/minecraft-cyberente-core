@@ -62,6 +62,22 @@
       ]
     },
     {
+      "name": "friends",
+      "group": "network",
+      "commands": ["friend"],
+      "aliases": ["friend", "freunde"],
+      "permission": "cyberente.friends",
+      "title": "Freunde",
+      "lines": [
+        "<yellow>/friend</yellow> öffnet das Menü: wer online ist und auf welchem Server, Anfragen und neue Freunde.",
+        "<yellow>/friend add \\<spieler></yellow> schickt eine Anfrage, auch wenn der Spieler offline oder auf einem anderen Server ist. Mit <yellow>/friend cancel</yellow> ziehst du sie zurück.",
+        "Beantworten: anklicken oder <yellow>/friend accept</yellow> und <yellow>/friend deny</yellow>. Offene Anfragen zeigt <yellow>/friend requests</yellow>, deine Freunde <yellow>/friend list</yellow>.",
+        "<yellow>/friend jump \\<spieler></yellow> bringt dich auf den Server eines Freundes. Direkt zum Spieler geht es dann mit <yellow>/tpa</yellow>.",
+        "In <yellow>/settings</yellow> oder mit <yellow>/friend toggle</yellow> stellst du ein: Anfragen bekommen, nachspringen erlauben, Online-Status zeigen, Meldungen im Chat. Das gilt auf allen Servern.",
+        "<yellow>/friend remove \\<spieler></yellow> beendet eine Freundschaft."
+      ]
+    },
+    {
       "name": "npc",
       "group": "team",
       "commands": ["npc"],

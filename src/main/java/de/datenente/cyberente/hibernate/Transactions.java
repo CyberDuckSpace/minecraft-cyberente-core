@@ -21,7 +21,7 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
  * SOFTWARE.
  */
-package de.datenente.cyberente.party;
+package de.datenente.cyberente.hibernate;
 
 import de.datenente.cyberente.utils.hibernate.DatabaseUnavailableException;
 import de.datenente.cyberente.utils.hibernate.HibernateConnection;
@@ -32,24 +32,24 @@ import java.util.function.Function;
 import org.hibernate.Session;
 
 /** Runs a transaction on the current thread and starts it again when servers got in each other's way. */
-final class PartyTransactions {
+public final class Transactions {
 
     private static final int MAX_ATTEMPTS = 8;
     private static final int MAX_PAUSE_MILLIS = 40;
 
     /**
-     * Deadlock, lock wait timeout, row changed since it was read; and a key that is taken: the player got into a party at
+     * Deadlock, lock wait timeout, row changed since it was read; and a key that is taken: another server wrote the same at
      * the same moment, the next attempt sees that.
      */
     private static final Set<Integer> TRY_AGAIN = Set.of(1213, 1205, 1020, 1062);
 
     private final HibernateConnection connection;
 
-    PartyTransactions(HibernateConnection connection) {
+    public Transactions(HibernateConnection connection) {
         this.connection = connection;
     }
 
-    <T> T run(Function<Session, T> work) {
+    public <T> T run(Function<Session, T> work) {
         for (int attempt = 1; ; attempt++) {
             try {
                 return this.connection.fromTransaction(work);

@@ -26,6 +26,7 @@ package de.datenente.cyberente.party;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.names.PlayerNames;
 import de.datenente.cyberente.network.Network;
+import de.datenente.cyberente.network.Person;
 import de.datenente.cyberente.platform.BedrockPlayers;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import java.util.ArrayList;

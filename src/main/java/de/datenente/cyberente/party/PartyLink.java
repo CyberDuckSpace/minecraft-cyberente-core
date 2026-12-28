@@ -23,8 +23,9 @@
  */
 package de.datenente.cyberente.party;
 
+import de.datenente.cyberente.hibernate.SharedState;
+import de.datenente.cyberente.hibernate.Transactions;
 import de.datenente.cyberente.network.MessageCursor;
-import de.datenente.cyberente.utils.hibernate.DatabaseUnavailableException;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -34,17 +35,14 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Supplier;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
 /**
  * Keeps the {@link PartyBook} like the database: reads the events of all servers, this one included, and removes what is
- * too old. All work is done in {@link #run}, on a database thread: often by a timer and after every change made here. It
- * never throws.
+ * too old. Runs in a {@link SharedState}.
  */
-final class PartyLink {
+final class PartyLink implements SharedState.Reader {
 
     /** Receives what is new, in order. */
     @FunctionalInterface
@@ -55,9 +53,6 @@ final class PartyLink {
 
     private static final Duration TIDY_PERIOD = Duration.ofSeconds(5);
     private static final Duration SEEN_PERIOD = Duration.ofMinutes(1);
-
-    /** While the database is down. */
-    private static final Duration RETRY_PERIOD = Duration.ofSeconds(5);
 
     /**
      * After a start or without the database nobody could tell who is online: the other servers get this long to do it
@@ -70,36 +65,28 @@ final class PartyLink {
 
     private static final int BATCH = 100;
 
-    private final Logger logger;
-    private final PartyTransactions transactions;
+    private final Transactions transactions;
     private final PartyTables tables;
     private final PartyChanges changes;
     private final PartyBook book;
     private final Supplier<Collection<UUID>> online;
     private final News news;
 
-    private volatile boolean ready;
-
-    // Guarded by this
+    // One read at a time
     private @Nullable MessageCursor cursor;
     private boolean known;
     private long connectedAt;
     private long tidiedAt;
     private long seenAt;
-    private long failedAt;
-    private boolean failed;
-    private boolean stopped;
 
     /** @param online players on all servers, asked from a database thread */
     PartyLink(
-            Logger logger,
-            PartyTransactions transactions,
+            Transactions transactions,
             PartyTables tables,
             PartyChanges changes,
             PartyBook book,
             Supplier<Collection<UUID>> online,
             News news) {
-        this.logger = logger;
         this.transactions = transactions;
         this.tables = tables;
         this.changes = changes;
@@ -108,44 +95,12 @@ final class PartyLink {
         this.news = news;
     }
 
-    /** Whether the book is current. */
-    boolean isReady() {
-        return this.ready;
-    }
-
-    synchronized void run() {
-        if (this.stopped || (this.failed && !isOver(this.failedAt, RETRY_PERIOD))) return;
-        try {
-            if (this.cursor == null) readEverything();
-            else readEvents(this.cursor);
-            if (isOver(this.seenAt, SEEN_PERIOD)) tellWhoIsOnline();
-            if (isOver(this.tidiedAt, TIDY_PERIOD)) tidy();
-            if (this.failed) this.logger.info("The database of the parties is back.");
-            this.failed = false;
-            this.ready = true;
-        } catch (RuntimeException ex) {
-            fail(ex);
-        }
-    }
-
-    synchronized void stop() {
-        this.stopped = true;
-        this.ready = false;
-    }
-
-    private void fail(RuntimeException ex) {
-        this.failedAt = System.nanoTime();
-        this.ready = false;
-        // Something may have been missed: starts with everything again
-        this.cursor = null;
-        if (this.failed) return;
-        this.failed = true;
-        // The connection logs the rest itself
-        if (ex instanceof DatabaseUnavailableException) {
-            this.logger.warning("Parties do not work until the database is there: " + ex.getMessage());
-        } else {
-            this.logger.log(Level.WARNING, "Parties do not work, trying again: " + ex.getMessage(), ex);
-        }
+    @Override
+    public void read(boolean again) {
+        if (again || this.cursor == null) readEverything();
+        else readEvents(this.cursor);
+        if (isOver(this.seenAt, SEEN_PERIOD)) tellWhoIsOnline();
+        if (isOver(this.tidiedAt, TIDY_PERIOD)) tidy();
     }
 
     // region Read
