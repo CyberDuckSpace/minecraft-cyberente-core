@@ -64,8 +64,8 @@ public class CustomWorldCreator {
         return worldName != null && WORLD_NAME.matcher(worldName).matches();
     }
 
-    /** Creates or loads a world; without a generator with the vanilla terrain. */
-    public static World createWorld(
+    /** Creates or loads a world with our {@link StartRules}; without a generator with the vanilla terrain. */
+    public static @Nullable World createWorld(
             String worldName, World.Environment environment, @Nullable ChunkGenerator generator) {
         WorldCreator creator = new WorldCreator(worldName);
 
@@ -74,7 +74,10 @@ public class CustomWorldCreator {
             creator.generator(generator);
         }
 
-        return creator.createWorld();
+        World world = creator.createWorld();
+        // The main world of the server stays as it is
+        if (world != null && !isProtectedWorld(worldName)) StartRules.apply(world);
+        return world;
     }
 
     /**
