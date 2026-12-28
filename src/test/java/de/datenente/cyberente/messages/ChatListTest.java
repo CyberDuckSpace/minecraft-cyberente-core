@@ -52,6 +52,13 @@ class ChatListTest {
         assertEquals(List.of("/list 2"), commands(this.list.pages(3, 3, page -> "/list " + page)));
     }
 
+    @Test
+    void withoutClicksTheCommandsAreInTheText() {
+        Component line = this.list.typedPages(2, 3, page -> "/list " + page);
+        assertEquals("\u2500\u2500\u2500\u2500 /list 1 Seite 2/3 /list 3 \u2500\u2500\u2500\u2500", plain(line));
+        assertEquals(List.of(), commands(line));
+    }
+
     private static String plain(Component text) {
         return PlainTextComponentSerializer.plainText().serialize(text);
     }

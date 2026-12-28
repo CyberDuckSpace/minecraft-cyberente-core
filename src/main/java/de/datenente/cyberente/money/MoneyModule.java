@@ -76,6 +76,7 @@ public final class MoneyModule implements Listener {
     private final MenuDialogs dialogs;
     private final CoinStack coinStack;
     private final CoinItems coins;
+    private final MoneyHistory history;
     /** Whether new items with money are made; those that exist can always be paid in. */
     private final boolean makesCoins;
 
@@ -107,6 +108,7 @@ public final class MoneyModule implements Listener {
         MoneyDatabase database = new MoneyDatabase(shared, server, settings.bank());
         this.service = new MoneyService(database, settings);
         this.makesCoins = makesCoins;
+        this.history = new MoneyHistory(shared);
         this.coinStack = new CoinStack(settings, messages);
         CoinDatabase coinDatabase = new CoinDatabase(shared, server, settings.bank());
         this.coins = new CoinItems(coinDatabase, this.service, this.coinStack, scheduler);
@@ -126,13 +128,17 @@ public final class MoneyModule implements Listener {
         AccountLookup accounts = new AccountLookup(this.service, databases.getPlayerDatabase());
         AccountAnswers answers = new AccountAnswers(accounts, this.messages);
         PayCommand pay = new PayCommand(this.service, answers, this::tell, this.messages);
+        MoneySettings settings = this.service.getSettings();
+        HistoryView view = new HistoryView(settings, new BookingTexts(this.names, this.messages), this.messages);
+        HistoryCommand history = new HistoryCommand(this.history, settings, answers, this.names, view, this.messages);
         CoinAdmin admin = new CoinAdmin(plugin.getLogger(), this.service, answers, this.messages);
-        List<Command> all = new ArrayList<>(
-                List.of(new CoinsCommand(this.service, answers, this.names, pay, admin, coinMenu, this.messages), pay));
-        BankMenu bank = new BankMenu(this.service, this.scheduler, this.dialogs, coinMenu, this.messages);
+        List<Command> all = new ArrayList<>(List.of(
+                new CoinsCommand(this.service, answers, this.names, pay, history, admin, coinMenu, this.messages),
+                pay));
+        BankMenu bank = new BankMenu(this.service, this.scheduler, this.dialogs, history, coinMenu, this.messages);
         // Also without a bank: the NPCs then say so
         npcs.register(new BankNpc(bank, this.messages));
-        if (this.service.getSettings().bank()) all.add(new BankCommand(bank, this.messages));
+        if (settings.bank()) all.add(new BankCommand(bank, this.messages));
         this.commands = List.copyOf(all);
         plugin.getLifecycleManager()
                 .registerEventHandler(
