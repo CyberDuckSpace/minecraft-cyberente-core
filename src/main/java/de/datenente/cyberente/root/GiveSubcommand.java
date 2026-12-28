@@ -108,6 +108,7 @@ final class GiveSubcommand implements RootPart {
             return;
         }
         String amount = args.length == next + 2 ? args[next + 1] : "1";
+        if (handOut(sender, List.of(target), args[1], chosen, amount)) return;
         hand(sender, List.of(target), find(args[1], chosen), amount);
     }
 
@@ -131,7 +132,21 @@ final class GiveSubcommand implements RootPart {
             this.messages.send(sender, "give.usage", names(", "));
             return;
         }
-        hand(sender, targets, find(words.getFirst(), chosen), words.size() > next ? words.get(next) : "1");
+        String amount = words.size() > next ? words.get(next) : "1";
+        if (handOut(sender, targets, words.getFirst(), chosen, amount)) return;
+        hand(sender, targets, find(words.getFirst(), chosen), amount);
+    }
+
+    /** @return false if it is an item like any other */
+    private boolean handOut(
+            CommandSender sender, List<Player> targets, String word, Map<String, String> chosen, String amountWord) {
+        ExtraItems.HandOut handOut = this.items.handOut(id(word)).orElse(null);
+        if (handOut == null) return false;
+        amount(amountWord)
+                .ifPresentOrElse(
+                        amount -> targets.forEach(target -> handOut.give(sender, target, chosen, amount)),
+                        () -> this.messages.send(sender, "give.amount", MAX_AMOUNT));
+        return true;
     }
 
     /** Checks item and amount and tells the sender what came of it. */

@@ -45,6 +45,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -93,6 +94,27 @@ class GiveSubcommandTest {
         assertEquals(
                 Set.of("classic", "van", "red", "blue", "siren", "kmh", "player"),
                 this.car.getChildren().stream().map(CommandNode::getName).collect(Collectors.toSet()));
+    }
+
+    @Test
+    void itemsWithANumberAreHandedOutByTheirPlugin() {
+        Messages messages = mock();
+        List<String> given = new ArrayList<>();
+        ExtraItems items = new ExtraItems();
+        items.addHandOut(
+                "coin",
+                () -> true,
+                List.of(ExtraItems.Choice.number("wert", 1, 1000)),
+                (sender, target, words, amount) -> given.add(words + " " + amount));
+        CommandSender sender = mock();
+        GiveSubcommand give = new GiveSubcommand(items, mock(), messages);
+        List<Player> targets = List.of(mock(), mock());
+        give.give(sender, targets, List.of("cyberente:coin", "250", "2"));
+        assertEquals(List.of("{wert=250} 2", "{wert=250} 2"), given);
+        give.give(sender, targets, List.of("cyberente:coin", "250", "65"));
+        verify(messages).send(sender, "give.amount", GiveSubcommand.MAX_AMOUNT);
+        assertEquals(2, given.size());
+        assertTrue(items.all().isEmpty(), "a copy of it would be worth nothing");
     }
 
     @Test

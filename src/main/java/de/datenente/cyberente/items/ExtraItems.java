@@ -32,6 +32,8 @@ import java.util.Optional;
 import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
@@ -85,16 +87,32 @@ public final class ExtraItems {
         }
     }
 
+    /** Gives items out that cannot be copied, for example because each one has a number of its own. */
+    @FunctionalInterface
+    public interface HandOut {
+
+        /**
+         * Also tells the sender what came of it. The target may be on another region.
+         *
+         * @param words by the name of their choice
+         */
+        void give(CommandSender sender, Player target, Map<String, String> words, int amount);
+    }
+
     /**
      * @param item makes one of the chosen words, null if that kind is off
+     * @param handOut null if copies of the item are as good
      */
-    private record Extra(List<Choice> choices, Function<Map<String, String>, @Nullable ItemStack> item) {}
+    private record Extra(
+            List<Choice> choices,
+            Function<Map<String, String>, @Nullable ItemStack> item,
+            @Nullable HandOut handOut) {}
 
     private final ExtraRegistry<Extra> items = new ExtraRegistry<>();
 
     /** An item with only one kind. See {@link ExtraRegistry#add}. */
     public void add(String id, BooleanSupplier enabled, Supplier<ItemStack> item) {
-        this.items.add(id, enabled, new Extra(List.of(), words -> item.get()));
+        this.items.add(id, enabled, new Extra(List.of(), words -> item.get(), null));
     }
 
     /** The same, for the versions of the other plugins up to CyberEnte 3.11.5 and Space 0.2.9. */
@@ -114,7 +132,17 @@ public final class ExtraItems {
             BooleanSupplier enabled,
             List<Choice> choices,
             Function<Map<String, String>, @Nullable ItemStack> item) {
-        this.items.add(id, enabled, new Extra(List.copyOf(choices), item));
+        this.items.add(id, enabled, new Extra(List.copyOf(choices), item, null));
+    }
+
+    /** An item only {@link #handOut} gives: {@link #create} makes none, and it is in no list of all items. */
+    public void addHandOut(String id, BooleanSupplier enabled, List<Choice> choices, HandOut handOut) {
+        this.items.add(id, enabled, new Extra(List.copyOf(choices), words -> null, handOut));
+    }
+
+    /** How to give it out; empty if {@link #create} makes it, or if its feature is off. */
+    public Optional<HandOut> handOut(String id) {
+        return this.items.find(id).map(Extra::handOut);
     }
 
     /** All of them, also those whose feature is off. */
