@@ -125,10 +125,11 @@ final class PartyDisplay {
         }
         if (event.kind().forAll() == null) return;
         Component text = text(event.kind().forAll(), event);
-        if (event.kind() == PartyEventKind.SWITCH) text = text.append(comeAlong(event.text()));
         for (UUID reader : readers) {
             Player player = Bukkit.getPlayer(reader);
-            if (player != null) player.sendMessage(text);
+            if (player == null) continue;
+            boolean switched = event.kind() == PartyEventKind.SWITCH;
+            player.sendMessage(switched ? text.append(comeAlong(player, event.text())) : text);
         }
     }
 
@@ -152,7 +153,8 @@ final class PartyDisplay {
     }
 
     /** Also works without the permission for {@code /server}. */
-    private Component comeAlong(String server) {
+    private Component comeAlong(Player reader, String server) {
+        if (this.bedrockPlayers.isBedrock(reader)) return this.messages.text("party.event.switch-command");
         ClickEvent click = ClickEvent.callback(
                 audience -> {
                     if (!(audience instanceof Player player)) return;
