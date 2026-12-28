@@ -77,6 +77,8 @@ Anfangs aus. Einschalten mit `/cyberente enable coins` (Permission `cyberente.fe
 |---|---|---|---|---|
 | `/coins` | `/money` | Dein Geld | `cyberente.money` | alle |
 | `/coins <spieler>`, `/coins top` | | Geld eines anderen, die zehn reichsten Spieler | `cyberente.money.others` | OP |
+| `/coins history [seite]` | | Deine [Buchungen](#verlauf), die neuesten zuerst | `cyberente.money` | alle |
+| `/coins history <spieler> [seite]` | | Buchungen eines anderen | `cyberente.money.others` | OP |
 | `/coins admin add\|set\|remove <spieler> <betrag>` | | Geld geben, abziehen, festlegen. Steht mit Namen des Admins im Protokoll | `cyberente.money.manage` | OP |
 | `/coins withdraw [betrag]` | | Hebt Geld [als Item](#geld-als-item) ab (nur mit `coins`) | `cyberente.money.withdraw` | alle |
 | `/give <spieler> cyberente:space_coin <wert> [anzahl]`, `/item …` | | Gibt ein Item mit neuem Geld (nur mit `coins`). Steht mit Namen des Admins im Protokoll | `cyberente.give` | OP |
@@ -89,6 +91,18 @@ Ohne Datenbank kommt nur ein Hinweis, gebucht wird nichts.
 **Kurze Zahlen:** ab 1.000 mit `k`, `M` (Million), `B` (Milliarde), `T` (Billion), höchstens eine Nachkommastelle: 100.000 ist `100k`,
 1.500 ist `1,5k`. Preise und Buchungen stehen nur gekürzt da, wenn nichts wegfällt, sonst voll (`1.234`). Kontostände sind abgerundet
 (`1,2k`); wer danach fragt oder zu wenig hat, sieht dahinter den genauen Betrag: `1,2k Space Coins (1.234)`. In Befehlen gibt man ganze Zahlen ein.
+
+## Verlauf
+
+`/coins history` zeigt acht Buchungen je Seite: wie viel dazukam (grün) oder wegging (rot), wofür, mit wem, wie viel danach da war und
+wann. Auf Java stehen Uhrzeit, Server und genauer Kontostand im Hover, geblättert wird mit den Pfeilen; auf Bedrock steht alles in der
+Zeile, dazu der Befehl für die nächste Seite. Der Weg dorthin ist auch der Knopf unter `/coins` und im Menü der Bank.
+
+- **Seiten:** Was es nicht gibt, wird die nächstgelegene Seite. Eine Zahl allein ist immer eine Seite; heißt ein Spieler wie eine Zahl, die
+  Seite dazuschreiben: `/coins history 123 1`.
+- **Mit Bank** hat jeder Server eigenes Geld: Der Stand danach gilt für den Server, der dabeisteht. Gezeigt werden die Buchungen aller Server.
+- **Gründe** aus dem [Protokoll](#protokoll) stehen auf Deutsch da (`money.history.…` in `messages.json`), unbekannte wie gespeichert. Ein
+  Item mit neuem Geld erscheint erst, wenn es jemand einzahlt.
 
 ## Vault
 
@@ -108,7 +122,7 @@ Tabelle `money_log` in der gemeinsamen Datenbank: `payer` zahlt, `receiver` beko
 `daily`, `playtime`, `pay`, `vault`, `add by …`, `remove by …`, `set by …`, `bank deposit`, `bank withdraw`, `coin withdraw`, `coin redeem`, `coin return`,
 `coin give by …`). Fehlt `payer`, ist das Geld neu oder kommt aus einem Item; fehlt `receiver`, ist es weg oder steckt in einem
 Item. Fehlen beide, hat der Server ein Item mit neuem Geld ausgegeben.
-Bei der Bank ist der Spieler beides, `server` sagt, um wessen Geld es geht. Tabellen: `money_wallets` (Geld je Server),
+Rückbuchungen beginnen mit `undo:`. Bei der Bank ist der Spieler beides, `server` sagt, um wessen Geld es geht. Tabellen: `money_wallets` (Geld je Server),
 `money_accounts` (Bank, ohne Bank das ganze Geld), `money_coins` (jedes Item mit Geld: Nummer, Betrag, Grund, für wen, wann und von
 wem eingezahlt).
 
