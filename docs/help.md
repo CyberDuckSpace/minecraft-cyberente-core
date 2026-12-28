@@ -1,7 +1,7 @@
 # ❓ Hilfe für Spieler
 
 Dieselben Texte wie `/cyberente help <thema>` im Spiel (`src/main/resources/storage/help.json`). Themen und Zeilen fehlen
-dort, solange Geld, Bank, Geld als Item, Netzwerk, Party, das Aussehen der Namen oder die Blindheit beim Reisen aus sind.
+dort, solange Geld, Bank, Geld als Item, Netzwerk, Party, Freunde, das Aussehen der Namen oder die Blindheit beim Reisen aus sind.
 
 ## ⚙️ Einstellungen – `/cyberente help settings` (oder `einstellungen`)
 
@@ -41,6 +41,18 @@ dort, solange Geld, Bank, Geld als Item, Netzwerk, Party, das Aussehen der Namen
   mit `/party kick` hinaus und ändern `/party settings`.
 - Mitglieder können sich nicht verletzen, außer es ist eingeschaltet. Wer 30 Minuten offline ist, ist nicht mehr dabei.
   `/party leave` verlässt die Party.
+
+## 👋 Freunde – `/cyberente help friends` (oder `friend`, `freunde`)
+
+- `/friend` öffnet das Menü: wer online ist und auf welchem Server, Anfragen und neue Freunde.
+- `/friend add <spieler>` schickt eine Anfrage, auch wenn der Spieler offline oder auf einem anderen Server ist. Mit
+  `/friend cancel` ziehst du sie zurück.
+- Beantworten: anklicken oder `/friend accept` und `/friend deny`. Offene Anfragen zeigt `/friend requests`, deine Freunde
+  `/friend list`.
+- `/friend jump <spieler>` bringt dich auf den Server eines Freundes. Direkt zum Spieler geht es dann mit `/tpa`.
+- In `/settings` oder mit `/friend toggle` stellst du ein: Anfragen bekommen, nachspringen erlauben, Online-Status zeigen,
+  Meldungen im Chat. Das gilt auf allen Servern.
+- `/friend remove <spieler>` beendet eine Freundschaft.
 
 ## 🧍 NPCs (nur OPs) – `/cyberente help npc` (oder `npcs`)
 
