@@ -60,6 +60,20 @@ public record ChatList(Messages messages) {
                 page < pages ? turn("chat.next", page + 1, command) : this.messages.text("chat.last"));
     }
 
+    /** The same for chats without clicks, Bedrock and the console: the commands stand there to be typed. */
+    public Component typedPages(int page, int pages, IntFunction<String> command) {
+        return this.messages.text(
+                "chat.pages",
+                page > 1 ? typed(page - 1, command) : this.messages.text("chat.first"),
+                page,
+                pages,
+                page < pages ? typed(page + 1, command) : this.messages.text("chat.last"));
+    }
+
+    private Component typed(int page, IntFunction<String> command) {
+        return this.messages.text("chat.command", command.apply(page));
+    }
+
     private Component turn(String key, int page, IntFunction<String> command) {
         return this.messages
                 .text(key)

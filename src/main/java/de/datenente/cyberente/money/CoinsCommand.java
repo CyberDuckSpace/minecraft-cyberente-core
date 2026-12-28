@@ -29,6 +29,7 @@ import de.datenente.cyberente.commands.brigadier.TreeCommand;
 import de.datenente.cyberente.messages.ChatList;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.names.PlayerNames;
+import de.datenente.cyberente.platform.BedrockPlayers;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -42,7 +43,10 @@ import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 import org.jspecify.annotations.Nullable;
 
-/** {@code /coins [spieler|top]}, {@code /coins pay}, {@code /coins withdraw} and, for admins, {@code /coins admin}. */
+/**
+ * {@code /coins [spieler|top]}, {@code /coins history}, {@code /coins pay}, {@code /coins withdraw} and, for admins,
+ * {@code /coins admin}.
+ */
 final class CoinsCommand extends Command implements TreeCommand {
 
     static final String PERMISSION = "cyberente.money";
@@ -57,6 +61,7 @@ final class CoinsCommand extends Command implements TreeCommand {
     private final AccountAnswers answers;
     private final PlayerNames names;
     private final PayCommand pay;
+    private final HistoryCommand history;
     private final CoinAdmin admin;
     /** Null if money cannot become an item. */
     private final @Nullable CoinMenu coins;
@@ -68,6 +73,7 @@ final class CoinsCommand extends Command implements TreeCommand {
             AccountAnswers answers,
             PlayerNames names,
             PayCommand pay,
+            HistoryCommand history,
             CoinAdmin admin,
             @Nullable CoinMenu coins,
             Messages messages) {
@@ -81,6 +87,7 @@ final class CoinsCommand extends Command implements TreeCommand {
         this.answers = answers;
         this.names = names;
         this.pay = pay;
+        this.history = history;
         this.admin = admin;
         this.coins = coins;
         this.messages = messages;
@@ -95,6 +102,8 @@ final class CoinsCommand extends Command implements TreeCommand {
             this.pay.execute(sender, PAY, Arrays.copyOfRange(args, 1, args.length));
         } else if (word.equals(WITHDRAW) && this.canWithdraw(sender)) {
             this.withdraw(sender, args);
+        } else if (word.equals(HistoryCommand.WORD)) {
+            this.history.execute(sender, List.of(args).subList(1, args.length));
         } else if (word.equals(ADMIN) && sender.hasPermission(CoinAdmin.PERMISSION)) {
             this.admin.execute(sender, List.of(args).subList(1, args.length));
         } else {
@@ -110,6 +119,7 @@ final class CoinsCommand extends Command implements TreeCommand {
     /** Only what the sender may do. */
     private void usage(CommandSender sender) {
         StringBuilder usage = new StringBuilder(this.getUsage());
+        this.addUsage(usage, "command.coins.usage-history");
         if (sender.hasPermission(PayCommand.PERMISSION)) this.addUsage(usage, "command.coins.usage-pay");
         if (this.canWithdraw(sender)) this.addUsage(usage, "command.coins.usage-withdraw");
         if (sender.hasPermission(CoinAdmin.PERMISSION)) this.addUsage(usage, "command.coins.usage-admin");
@@ -145,22 +155,40 @@ final class CoinsCommand extends Command implements TreeCommand {
             return;
         }
         this.answers.answer(sender, this.money.balance(player.getUniqueId()), balance -> {
-            if (this.hasBank()) this.showWithBank(sender, "money.own.bank", player.getUniqueId(), balance);
-            else this.messages.send(sender, "money.own", this.money.formatBoth(balance));
-            if (this.canWithdraw(sender)) sender.sendMessage(this.coins.hint(player));
+            Runnable hints = () -> sender.sendMessage(this.hints(player));
+            if (this.hasBank()) {
+                this.showWithBank(sender, "money.own.bank", player.getUniqueId(), balance, hints);
+                return;
+            }
+            this.messages.send(sender, "money.own", this.money.formatBoth(balance));
+            hints.run();
         });
+    }
+
+    /** What else there is; Bedrock gets a line for each. */
+    private Component hints(Player player) {
+        Component history = this.history.hint(player);
+        if (!this.canWithdraw(player)) return history;
+        Component between = BedrockPlayers.hasBedrockClient(player) ? Component.newline() : Component.space();
+        return Component.textOfChildren(history, between, this.coins.hint(player));
     }
 
     private boolean hasBank() {
         return this.money.getSettings().bank();
     }
 
-    private void showWithBank(CommandSender sender, String messageKey, UUID player, long balance, Object... before) {
+    /**
+     * @param then after the answer
+     * @param before values of the text in front of the balances
+     */
+    private void showWithBank(
+            CommandSender sender, String messageKey, UUID player, long balance, Runnable then, Object... before) {
         this.answers.answer(sender, this.money.onBank(player), bank -> {
             List<Object> values = new ArrayList<>(List.of(before));
             values.add(this.money.formatBoth(balance));
             values.add(this.money.formatBoth(bank));
             this.messages.send(sender, messageKey, values.toArray());
+            then.run();
         });
     }
 
@@ -183,7 +211,8 @@ final class CoinsCommand extends Command implements TreeCommand {
         }
         this.answers.find(sender, name, account -> {
             if (this.hasBank()) {
-                this.showWithBank(sender, "money.other.bank", account.player(), account.balance(), name(account));
+                this.showWithBank(
+                        sender, "money.other.bank", account.player(), account.balance(), () -> {}, name(account));
             } else {
                 this.messages.send(sender, "money.other", name(account), this.money.formatBoth(account.balance()));
             }
@@ -213,6 +242,7 @@ final class CoinsCommand extends Command implements TreeCommand {
         LiteralArgumentBuilder<CommandSourceStack> payTo = nodes.literal(PAY, PayCommand.PERMISSION);
         this.pay.arguments(payTo, nodes);
         root.then(payTo);
+        this.history.arguments(root, nodes);
         LiteralArgumentBuilder<CommandSourceStack> manage = nodes.literal(ADMIN, CoinAdmin.PERMISSION);
         this.admin.arguments(manage, nodes);
         root.then(manage);

@@ -45,8 +45,8 @@ import org.jspecify.annotations.Nullable;
  */
 final class MoneyDatabase {
 
-    private static final String TO_BANK = "bank deposit";
-    private static final String FROM_BANK = "bank withdraw";
+    static final String TO_BANK = "bank deposit";
+    static final String FROM_BANK = "bank withdraw";
 
     private static final String UPDATE_ACCOUNT = "UPDATE money_accounts SET ";
     private static final String OF_PLAYER = " WHERE playerUuid = :player";

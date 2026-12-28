@@ -40,7 +40,7 @@ final class PayCommand extends Command implements TreeCommand {
 
     static final String PERMISSION = "cyberente.pay";
 
-    private static final String REASON = "pay";
+    static final String REASON = "pay";
 
     private final MoneyService money;
     private final AccountAnswers answers;

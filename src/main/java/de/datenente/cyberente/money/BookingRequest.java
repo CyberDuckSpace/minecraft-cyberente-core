@@ -42,7 +42,7 @@ record BookingRequest(@Nullable UUID payer, @Nullable UUID receiver, long amount
     static final int MAX_REASON = 100;
 
     private static final Pattern KEY = Pattern.compile("[\\x21-\\x7e]{1,150}");
-    private static final String UNDO = "undo:";
+    static final String UNDO = "undo:";
 
     BookingRequest {
         Amounts.checked(amount);

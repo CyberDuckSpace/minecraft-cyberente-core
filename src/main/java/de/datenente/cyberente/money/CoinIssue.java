@@ -43,7 +43,7 @@ record CoinIssue(
         @Nullable UUID payer,
         @Nullable UUID owner) {
 
-    private static final String WITHDRAW = "coin withdraw";
+    static final String WITHDRAW = "coin withdraw";
 
     CoinIssue {
         if (amount < 1 || amount > CoinItems.MAX_AMOUNT) {
