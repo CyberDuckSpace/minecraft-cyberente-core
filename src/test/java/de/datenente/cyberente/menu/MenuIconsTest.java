@@ -24,8 +24,11 @@
 package de.datenente.cyberente.menu;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import de.datenente.cyberente.menu.MenuIcons.Viewer;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
 import org.junit.jupiter.api.Test;
@@ -41,8 +44,16 @@ class MenuIconsTest {
 
     @Test
     void bedrockGetsASymbol() {
-        Component label = MenuIcons.label(Material.CLOCK, Component.text("AFK"), true);
+        Component label = MenuIcons.label(MenuIcon.of(Material.CLOCK), Component.text("AFK"), Viewer.BEDROCK);
         assertEquals(
                 Component.textOfChildren(Component.text("\u231A"), Component.space(), Component.text("AFK")), label);
+    }
+
+    @Test
+    void ourItemsHaveTheirOwnPictures() {
+        assertTrue(MenuIcons.hasOwn("suit_helmet"));
+        assertTrue(MenuIcons.hasOwn("ship_scout_blue"));
+        assertFalse(MenuIcons.hasOwn("from_a_newer_version"));
+        assertFalse(MenuIcons.hasOwn(null));
     }
 }

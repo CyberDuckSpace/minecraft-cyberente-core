@@ -23,22 +23,28 @@
  */
 package de.datenente.cyberente.menu;
 
+import de.datenente.cyberente.platform.BedrockPlayers;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.object.ObjectContents;
 import org.bukkit.Material;
+import org.bukkit.entity.Player;
+import org.bukkit.event.player.PlayerResourcePackStatusEvent.Status;
 import org.jetbrains.annotations.Nullable;
 
-/** The small pictures in front of the texts of buttons. They come from the game, no resource pack is needed. */
+/** The small pictures in front of the texts of buttons. Those of the game need no resource pack, those of
+ * our items do. */
 final class MenuIcons {
 
     /** Which sprite shows an item, made by {@code scripts/menu_icons.py}. */
@@ -46,6 +52,11 @@ final class MenuIcons {
 
     /** A name that a sprite outside of the atlases for items and blocks starts with. */
     private static final String GUI = "gui:";
+
+    /** Our items the resource pack has a flat picture of, made by its {@code scripts/generate_menu_pictures.py}. */
+    private static final String OWN_FILE = "/own-menu-icons.txt";
+
+    private static final String OWN_PICTURES = "item/menu/";
 
     /** Bedrock cannot show sprites in forms. */
     private static final Map<Material, String> SYMBOLS = Map.ofEntries(
@@ -72,12 +83,42 @@ final class MenuIcons {
 
     private static final Map<String, String> SPRITES = read();
 
+    private static final Set<String> OWN = Set.copyOf(lines(OWN_FILE));
+
     private MenuIcons() {}
 
+    /** Who sees the pictures. */
+    enum Viewer {
+        /** Without our resource pack: our items look like those of the game. */
+        JAVA,
+        JAVA_WITH_PACK,
+        BEDROCK;
+
+        static Viewer of(Player player) {
+            if (BedrockPlayers.hasBedrockClient(player)) return BEDROCK;
+            return player.getResourcePackStatus() == Status.SUCCESSFULLY_LOADED ? JAVA_WITH_PACK : JAVA;
+        }
+    }
+
     /** The text of a button with its picture in front. */
-    static Component label(Material icon, Component label, boolean bedrock) {
-        Component picture = bedrock ? Component.text(SYMBOLS.getOrDefault(icon, OTHER_SYMBOL)) : picture(icon);
+    static Component label(MenuIcon icon, Component label, Viewer viewer) {
+        Component picture = switch (viewer) {
+            case BEDROCK -> Component.text(SYMBOLS.getOrDefault(icon.type(), OTHER_SYMBOL));
+            case JAVA -> picture(icon.type());
+            case JAVA_WITH_PACK -> {
+                String look = icon.look();
+                yield hasOwn(look) ? own(look) : picture(icon.type());
+            }
+        };
         return picture == null ? label : Component.textOfChildren(picture, Component.space(), label);
+    }
+
+    static boolean hasOwn(@Nullable String look) {
+        return look != null && OWN.contains(look);
+    }
+
+    private static Component own(String look) {
+        return picture("items", Key.key("cyberente", OWN_PICTURES + look));
     }
 
     /** @return null for an item the list does not know, for example of a newer version */
@@ -91,9 +132,12 @@ final class MenuIcons {
         } else if (sprite.startsWith("block/")) {
             atlas = "blocks";
         }
+        return picture(atlas, Key.key(sprite));
+    }
+
+    private static Component picture(String atlas, Key sprite) {
         // Pictures take the colour of the text
-        return Component.object(ObjectContents.sprite(Key.key(atlas), Key.key(sprite)))
-                .color(NamedTextColor.WHITE);
+        return Component.object(ObjectContents.sprite(Key.key(atlas), sprite)).color(NamedTextColor.WHITE);
     }
 
     static @Nullable String sprite(Material icon) {
@@ -101,13 +145,17 @@ final class MenuIcons {
     }
 
     private static Map<String, String> read() {
-        InputStream file = MenuIcons.class.getResourceAsStream(FILE);
-        if (file == null) throw new IllegalStateException(FILE + " is missing in the jar");
+        return lines(FILE).stream()
+                .map(line -> line.split("=", 2))
+                .collect(Collectors.toMap(
+                        parts -> parts[0], parts -> parts.length == 1 ? "item/" + parts[0] : parts[1]));
+    }
+
+    private static List<String> lines(String name) {
+        InputStream file = MenuIcons.class.getResourceAsStream(name);
+        if (file == null) throw new IllegalStateException(name + " is missing in the jar");
         try (BufferedReader lines = new BufferedReader(new InputStreamReader(file, StandardCharsets.UTF_8))) {
-            return lines.lines()
-                    .map(line -> line.split("=", 2))
-                    .collect(Collectors.toMap(
-                            parts -> parts[0], parts -> parts.length == 1 ? "item/" + parts[0] : parts[1]));
+            return lines.lines().toList();
         } catch (IOException ex) {
             throw new UncheckedIOException(ex);
         }

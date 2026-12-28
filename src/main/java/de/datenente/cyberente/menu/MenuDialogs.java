@@ -24,8 +24,8 @@
 package de.datenente.cyberente.menu;
 
 import com.google.common.collect.MapMaker;
+import de.datenente.cyberente.menu.MenuIcons.Viewer;
 import de.datenente.cyberente.messages.Messages;
-import de.datenente.cyberente.platform.BedrockPlayers;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import io.papermc.paper.dialog.Dialog;
 import io.papermc.paper.dialog.DialogResponseView;
@@ -102,7 +102,7 @@ public final class MenuDialogs {
     static final Material DEFAULT_ICON = Material.PAPER;
 
     /** What a button does, for menus shown as chest or in the chat. */
-    private record Click(Material icon, BiConsumer<Player, DialogResponseView> onClick) {}
+    private record Click(MenuIcon icon, BiConsumer<Player, DialogResponseView> onClick) {}
 
     /** By identity, as long as the button exists. */
     private final Map<ActionButton, Click> clicks = new MapMaker().weakKeys().makeMap();
@@ -144,6 +144,11 @@ public final class MenuDialogs {
      * @param onClick there is only a view if the menu has inputs
      */
     public ActionButton button(Component label, Material icon, BiConsumer<Player, DialogResponseView> onClick) {
+        return button(label, MenuIcon.of(icon), onClick);
+    }
+
+    /** The same with one of our items, which has its own look: {@code MenuIcon.of(item)}. */
+    public ActionButton button(Component label, MenuIcon icon, BiConsumer<Player, DialogResponseView> onClick) {
         DialogAction action = DialogAction.customClick(
                 (view, audience) -> {
                     if (!(audience instanceof Player player)) return;
@@ -226,12 +231,13 @@ public final class MenuDialogs {
         MenuEntry leave = exit == null ? null : entry(exit);
         if (style == MenuStyle.CHAT) {
             // A button that only closes has nothing to do here
-            player.sendMessage(new ChatMenu(this.scheduler, this.messages).text(title, info, entries, leave));
+            player.sendMessage(
+                    new ChatMenu(this.scheduler, this.messages).text(title, info, entries, leave, Viewer.of(player)));
             return true;
         }
         if (leave == null) {
             Component label = exit == null ? this.messages.text("menu.close") : exit.label();
-            leave = new MenuEntry(label, Material.BARRIER, closer -> {});
+            leave = new MenuEntry(label, MenuIcon.of(Material.BARRIER), closer -> {});
         }
         new ChestMenu(this.scheduler, title, info, entries, leave).open(player);
         return true;
@@ -247,7 +253,7 @@ public final class MenuDialogs {
 
     /** Always a dialog, whatever the player chose; for what the other styles cannot show. */
     public void showDialog(Player player, DialogBase base, DialogType type) {
-        boolean bedrock = BedrockPlayers.hasBedrockClient(player);
+        Viewer viewer = Viewer.of(player);
         DialogBase styled = DialogBase.create(
                 base.title().colorIfAbsent(NamedTextColor.GOLD).decorate(TextDecoration.BOLD),
                 base.externalTitle(),
@@ -256,38 +262,39 @@ public final class MenuDialogs {
                 base.afterAction(),
                 base.body(),
                 base.inputs());
-        DialogType drawn = drawn(type, bedrock);
+        DialogType drawn = drawn(type, viewer);
         Dialog dialog = Dialog.create(builder -> builder.empty().base(styled).type(drawn));
         player.showDialog(dialog);
     }
 
     /** The same buttons with their pictures. */
-    private DialogType drawn(DialogType type, boolean bedrock) {
+    private DialogType drawn(DialogType type, Viewer viewer) {
         return switch (type) {
             case MultiActionType menu -> {
                 boolean list = menu.columns() == 1;
                 List<ActionButton> buttons = menu.actions().stream()
-                        .map(button -> drawn(button, bedrock, list))
+                        .map(button -> drawn(button, viewer, list))
                         .toList();
                 ActionButton exit = menu.exitAction();
-                yield DialogType.multiAction(
-                        buttons, exit == null ? null : drawn(exit, bedrock, false), menu.columns());
+                yield DialogType.multiAction(buttons, exit == null ? null : drawn(exit, viewer, false), menu.columns());
             }
             case ConfirmationType question ->
                 DialogType.confirmation(
-                        drawn(question.yesButton(), bedrock, false), drawn(question.noButton(), bedrock, false));
-            case NoticeType notice -> DialogType.notice(drawn(notice.action(), bedrock, false));
+                        drawn(question.yesButton(), viewer, false), drawn(question.noButton(), viewer, false));
+            case NoticeType notice -> DialogType.notice(drawn(notice.action(), viewer, false));
             default -> type;
         };
     }
 
-    private ActionButton drawn(ActionButton button, boolean bedrock, boolean wide) {
+    private ActionButton drawn(ActionButton button, Viewer viewer, boolean wide) {
         Click click = this.clicks.get(button);
-        Material icon = click == null ? DEFAULT_ICON : click.icon();
+        MenuIcon icon = click == null ? MenuIcon.of(DEFAULT_ICON) : click.icon();
         // Only closes the menu
-        if (button.action() == null) icon = Material.BARRIER;
+        if (button.action() == null) icon = MenuIcon.of(Material.BARRIER);
         int width = wide && button.width() == USUAL_BUTTON ? WIDE_BUTTON : button.width();
-        Component label = icon == DEFAULT_ICON ? button.label() : MenuIcons.label(icon, button.label(), bedrock);
+        Component label = icon.type() == DEFAULT_ICON && icon.like() == null
+                ? button.label()
+                : MenuIcons.label(icon, button.label(), viewer);
         return ActionButton.create(label, button.tooltip(), width, button.action());
     }
 }

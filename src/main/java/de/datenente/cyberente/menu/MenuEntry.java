@@ -25,7 +25,6 @@ package de.datenente.cyberente.menu;
 
 import java.util.function.Consumer;
 import net.kyori.adventure.text.Component;
-import org.bukkit.Material;
 import org.bukkit.entity.Player;
 
 /**
@@ -34,4 +33,4 @@ import org.bukkit.entity.Player;
  * @param icon its item in a chest
  * @param onClick runs on the player's thread
  */
-record MenuEntry(Component label, Material icon, Consumer<Player> onClick) {}
+record MenuEntry(Component label, MenuIcon icon, Consumer<Player> onClick) {}
