@@ -44,8 +44,9 @@ import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.Nullable;
 
-/** {@code /money [spieler|top]} and, for admins, {@code /money give|take|set <spieler> <betrag>}. */
+/** {@code /money [spieler|top]}, {@code /money withdraw [betrag]} and, for admins, {@code /money give|take|set <spieler> <betrag>}. */
 final class MoneyCommand extends Command implements TreeCommand {
 
     static final String PERMISSION = "cyberente.money";
@@ -53,11 +54,15 @@ final class MoneyCommand extends Command implements TreeCommand {
     static final String MANAGE_PERMISSION = "cyberente.money.manage";
 
     private static final String TOP = "top";
+    private static final String WITHDRAW = "withdraw";
 
     private final Logger logger;
     private final MoneyService money;
     private final AccountLookup accounts;
     private final PlayerNames names;
+    /** Null if money cannot become an item. */
+    private final @Nullable CoinMenu coins;
+
     private final Messages messages;
 
     /** What an admin can do with an account. */
@@ -103,7 +108,13 @@ final class MoneyCommand extends Command implements TreeCommand {
         }
     }
 
-    MoneyCommand(Logger logger, MoneyService money, AccountLookup accounts, PlayerNames names, Messages messages) {
+    MoneyCommand(
+            Logger logger,
+            MoneyService money,
+            AccountLookup accounts,
+            PlayerNames names,
+            @Nullable CoinMenu coins,
+            Messages messages) {
         super(
                 "money",
                 messages.raw("command.money.description"),
@@ -114,6 +125,7 @@ final class MoneyCommand extends Command implements TreeCommand {
         this.money = money;
         this.accounts = accounts;
         this.names = names;
+        this.coins = coins;
         this.messages = messages;
     }
 
@@ -121,6 +133,10 @@ final class MoneyCommand extends Command implements TreeCommand {
     public boolean execute(
             @NotNull CommandSender sender, @NotNull String commandLabel, @NotNull String @NotNull [] args) {
         if (!this.testPermission(sender)) return true;
+        if (args.length > 0 && args[0].equalsIgnoreCase(WITHDRAW) && this.canWithdraw(sender)) {
+            this.withdraw(sender, args);
+            return true;
+        }
         switch (args.length) {
             case 0 -> this.showOwn(sender);
             case 1 -> this.showOther(sender, args[0]);
@@ -133,8 +149,27 @@ final class MoneyCommand extends Command implements TreeCommand {
     private void usage(CommandSender sender) {
         boolean manages = sender.hasPermission(MANAGE_PERMISSION);
         String usage = manages ? this.messages.raw("command.money.usage-manage") : this.getUsage();
+        if (this.canWithdraw(sender)) usage += " " + this.messages.raw("command.money.usage-withdraw");
         this.messages.send(sender, "common.usage", usage);
     }
+
+    // region Money as an item
+    private boolean canWithdraw(CommandSender sender) {
+        return this.coins != null && sender.hasPermission(CoinDesk.PERMISSION);
+    }
+
+    private void withdraw(CommandSender sender, String[] args) {
+        if (!(sender instanceof Player player)) {
+            this.messages.send(sender, "common.player-only");
+            return;
+        }
+        switch (args.length) {
+            case 1 -> this.coins.open(player);
+            case 2 -> this.coins.withdraw(player, args[1]);
+            default -> this.usage(sender);
+        }
+    }
+    // endregion
 
     // region Balance and top list
     private void showOwn(CommandSender sender) {
@@ -145,6 +180,7 @@ final class MoneyCommand extends Command implements TreeCommand {
         answer(sender, this.money.balance(player.getUniqueId()), balance -> {
             if (this.hasBank()) this.showWithBank(sender, "money.own.bank", player.getUniqueId(), balance);
             else this.messages.send(sender, "money.own", this.money.format(balance));
+            if (this.canWithdraw(sender)) sender.sendMessage(this.coins.hint(player));
         });
     }
 
@@ -264,6 +300,10 @@ final class MoneyCommand extends Command implements TreeCommand {
                     .then(nodes.player("spieler").then(nodes.number("betrag", change.min, Amounts.MAX))));
         }
         root.then(nodes.literal(TOP, OTHERS_PERMISSION));
+        if (this.coins != null) {
+            root.then(
+                    nodes.literal(WITHDRAW, CoinDesk.PERMISSION).then(nodes.number("betrag", 1, CoinItems.MAX_AMOUNT)));
+        }
         root.then(nodes.player("spieler").requires(source -> source.getSender().hasPermission(OTHERS_PERMISSION)));
     }
 }

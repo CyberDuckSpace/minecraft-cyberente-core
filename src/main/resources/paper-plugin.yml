@@ -34,6 +34,9 @@ permissions:
   cyberente.money:
     description: Erlaubt /money (/coins) - eigenes Geld.
     default: true
+  cyberente.money.withdraw:
+    description: Erlaubt /money withdraw - eigenes Geld als Item abheben. Einzahlen darf jeder.
+    default: true
   cyberente.money.others:
     description: /money für andere Spieler und die Bestenliste (top).
     default: op

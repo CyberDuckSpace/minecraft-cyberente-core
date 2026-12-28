@@ -84,6 +84,11 @@ final class MoneyChecks {
         this.walletTwo = this.secondWithBank.getService();
     }
 
+    /** Without a bank, then with one; two servers each. */
+    List<MoneyModule> modules() {
+        return List.of(this.firstServer, this.secondServer, this.firstWithBank, this.secondWithBank);
+    }
+
     private static MoneyModule module(CyberEnteCore core, String server, boolean bank) {
         MoneySettings settings = core.getCoreConfig().getMoneySettings();
         return new MoneyModule(
@@ -99,6 +104,7 @@ final class MoneyChecks {
                         settings.playtimeMinutes(),
                         bank,
                         settings.topLimit()),
+                true,
                 core.getTaskScheduler(),
                 core.getMessages(),
                 core.getMenuDialogs(),
@@ -408,7 +414,7 @@ final class MoneyChecks {
         return number("SELECT COUNT(*) FROM money_log WHERE " + where);
     }
 
-    private long number(String sql) throws Exception {
+    long number(String sql) throws Exception {
         return await(this.core
                 .getDatabases()
                 .getPlayerDatabase()
@@ -417,11 +423,11 @@ final class MoneyChecks {
                         session -> session.createNativeQuery(sql, Long.class).getSingleResult()));
     }
 
-    private static void is(long expected, long actual) {
+    static void is(long expected, long actual) {
         isTrue(expected == actual, "expected " + expected + " but was " + actual);
     }
 
-    private static void same(Object expected, Object actual) {
+    static void same(Object expected, Object actual) {
         isTrue(expected.equals(actual), "expected " + expected + " but was " + actual);
     }
     // endregion

@@ -88,6 +88,7 @@ public final class CoreConfig extends BoundedConfig<CoreObject> {
         if (config.getParty() == null) config.setParty(new CoreObject.Switch());
         if (config.getBlindness() == null) config.setBlindness(new CoreObject.Switch());
         if (config.getNpc() == null) config.setNpc(new CoreObject.Switch());
+        if (config.getCoins() == null) config.setCoins(new CoreObject.Switch());
         this.save();
     }
 

@@ -48,10 +48,18 @@ record BookingRequest(@Nullable UUID payer, @Nullable UUID receiver, long amount
         Amounts.checked(amount);
         if (payer == null && receiver == null) throw new IllegalArgumentException("Nobody to book for");
         if (payer != null && payer.equals(receiver)) throw new IllegalArgumentException("Payer is also the receiver");
-        if (!KEY.matcher(key).matches()) {
-            throw new IllegalArgumentException("Booking key needs 1 to 150 ASCII characters without spaces: " + key);
-        }
-        if (reason.length() > MAX_REASON) reason = reason.substring(0, MAX_REASON);
+        checkKey(key);
+        reason = shortened(reason);
+    }
+
+    static void checkKey(String key) {
+        if (KEY.matcher(key).matches()) return;
+        throw new IllegalArgumentException("Booking key needs 1 to 150 ASCII characters without spaces: " + key);
+    }
+
+    /** As long as the log takes it. */
+    static String shortened(String reason) {
+        return reason.length() > MAX_REASON ? reason.substring(0, MAX_REASON) : reason;
     }
 
     static BookingRequest deposit(UUID player, long amount, String reason, String key) {

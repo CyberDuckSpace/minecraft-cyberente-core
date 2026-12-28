@@ -226,7 +226,7 @@ public final class MoneyService {
     }
 
     /** Only updates players who are here. */
-    private void remember(UUID player, @Nullable Balance balance) {
+    void remember(UUID player, @Nullable Balance balance) {
         if (balance != null) this.online.computeIfPresent(player, (key, old) -> Balance.newer(old, balance));
     }
     // endregion

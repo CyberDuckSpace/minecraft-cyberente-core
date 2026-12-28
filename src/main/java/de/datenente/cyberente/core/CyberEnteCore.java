@@ -38,6 +38,7 @@ import de.datenente.cyberente.items.ItemListSender;
 import de.datenente.cyberente.menu.MenuDialogs;
 import de.datenente.cyberente.menu.TextPage;
 import de.datenente.cyberente.messages.Messages;
+import de.datenente.cyberente.money.CoinItems;
 import de.datenente.cyberente.money.MoneyModule;
 import de.datenente.cyberente.money.MoneyService;
 import de.datenente.cyberente.names.NameModule;
@@ -243,12 +244,13 @@ public final class CyberEnteCore extends JavaPlugin {
                 this.coreConfig.getSharedDatabase(),
                 this.coreConfig.getServerName(),
                 this.coreConfig.getMoneySettings(),
+                this.coreConfig.isEnabled(CoreFeature.COINS),
                 this.taskScheduler,
                 this.messages,
                 this.menuDialogs,
                 this.afkState,
                 this.playerNames);
-        this.moneyModule.start(this, this.databases, this.npcs);
+        this.moneyModule.start(this, this.databases, this.npcs, this.extraItems);
     }
 
     private void startParties() {
@@ -299,6 +301,11 @@ public final class CyberEnteCore extends JavaPlugin {
     /** The money of the players; empty if it is switched off in {@code config.json}. */
     public Optional<MoneyService> getMoney() {
         return Optional.ofNullable(this.moneyModule).map(MoneyModule::getService);
+    }
+
+    /** Money as an item, for loot and rewards; empty if it or the money is switched off in {@code config.json}. */
+    public Optional<CoinItems> getCoins() {
+        return Optional.ofNullable(this.moneyModule).flatMap(MoneyModule::getCoins);
     }
 
     /** Parties of players on all servers; empty if they are switched off in {@code config.json}. */

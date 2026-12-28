@@ -33,7 +33,8 @@ public enum CoreFeature {
     PARTY("party", "core.feature.party", CoreObject::getParty),
     NAMES("names", "core.feature.names", CoreObject::getNames),
     BLINDNESS("blindness", "core.feature.blindness", CoreObject::getBlindness),
-    NPC("npc", "core.feature.npc", CoreObject::getNpc);
+    NPC("npc", "core.feature.npc", CoreObject::getNpc),
+    COINS("coins", "core.feature.coins", CoreObject::getCoins);
 
     private final String id;
     private final String messageKey;

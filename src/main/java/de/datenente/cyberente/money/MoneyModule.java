@@ -26,6 +26,7 @@ package de.datenente.cyberente.money;
 import de.datenente.cyberente.commands.brigadier.BrigadierCommands;
 import de.datenente.cyberente.hibernate.Databases;
 import de.datenente.cyberente.hibernate.PluginDatabase;
+import de.datenente.cyberente.items.ExtraItems;
 import de.datenente.cyberente.menu.MenuDialogs;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.names.PlayerNames;
@@ -39,6 +40,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import lombok.Getter;
 import org.bukkit.Bukkit;
@@ -49,6 +51,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.Plugin;
+import org.jspecify.annotations.Nullable;
 
 /** Puts the money together. Only created if it is switched on, so otherwise there are no tables and no commands. */
 public final class MoneyModule implements Listener {
@@ -71,12 +74,17 @@ public final class MoneyModule implements Listener {
     private final PlayerNames names;
     private final MoneyEarnings earnings;
     private final MenuDialogs dialogs;
+    private final CoinStack coinStack;
+    private final CoinItems coins;
+    /** Whether new items with money are made; those that exist can always be paid in. */
+    private final boolean makesCoins;
 
     /**
      * Opens the database, blocks until connected or failed.
      *
      * @param sharedDatabase see {@link Databases#openShared}
      * @param server name of this server, for the log and the wallets
+     * @param makesCoins whether money can become an item
      */
     public MoneyModule(
             Plugin plugin,
@@ -84,6 +92,7 @@ public final class MoneyModule implements Listener {
             String sharedDatabase,
             String server,
             MoneySettings settings,
+            boolean makesCoins,
             TaskScheduler scheduler,
             Messages messages,
             MenuDialogs dialogs,
@@ -97,6 +106,10 @@ public final class MoneyModule implements Listener {
         PluginDatabase shared = databases.openShared(sharedDatabase, plugin, MoneyDatabase.entities(settings.bank()));
         MoneyDatabase database = new MoneyDatabase(shared, server, settings.bank());
         this.service = new MoneyService(database, settings);
+        this.makesCoins = makesCoins;
+        this.coinStack = new CoinStack(settings, messages);
+        CoinDatabase coinDatabase = new CoinDatabase(shared, server, settings.bank());
+        this.coins = new CoinItems(coinDatabase, this.service, this.coinStack, scheduler);
         if (settings.bank() && server.equals(DEFAULT_SERVER)) {
             plugin.getLogger()
                     .warning("money.bank is on, but network.server in CyberEnte-Core/config.json is still \""
@@ -106,14 +119,15 @@ public final class MoneyModule implements Listener {
     }
 
     /** Only while {@code plugin} is being enabled: Paper does not take commands later. */
-    public void start(Plugin plugin, Databases databases, Npcs npcs) {
+    public void start(Plugin plugin, Databases databases, Npcs npcs, ExtraItems items) {
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
+        CoinMenu coinMenu = this.startCoins(plugin, items);
         this.scheduler.runGlobalTimer(task -> this.minute(), MINUTE_TICKS, MINUTE_TICKS);
         AccountLookup accounts = new AccountLookup(this.service, databases.getPlayerDatabase());
         List<Command> all = new ArrayList<>(List.of(
-                new MoneyCommand(plugin.getLogger(), this.service, accounts, this.names, this.messages),
+                new MoneyCommand(plugin.getLogger(), this.service, accounts, this.names, coinMenu, this.messages),
                 new PayCommand(this.service, accounts, this::tell, this.messages)));
-        BankMenu bank = new BankMenu(this.service, this.scheduler, this.dialogs, this.messages);
+        BankMenu bank = new BankMenu(this.service, this.scheduler, this.dialogs, coinMenu, this.messages);
         // Also without a bank: the NPCs then say so
         npcs.register(new BankNpc(bank, this.messages));
         if (this.service.getSettings().bank()) all.add(new BankCommand(bank, this.messages));
@@ -125,6 +139,21 @@ public final class MoneyModule implements Listener {
         if (plugin.getServer().getPluginManager().getPlugin(VaultLink.PLUGIN) != null) {
             VaultLink.register(plugin, this.service);
         }
+    }
+
+    /** @return null if no new items are made */
+    private @Nullable CoinMenu startCoins(Plugin plugin, ExtraItems items) {
+        CoinDesk desk = new CoinDesk(this.coins, this.service, this.scheduler, this.messages);
+        plugin.getServer().getPluginManager().registerEvents(new CoinListener(desk, this.messages), plugin);
+        if (!this.makesCoins) return null;
+        CoinGift gift = new CoinGift(this.coins, this.coinStack, plugin.getLogger(), this.messages);
+        items.addHandOut(CoinGift.ID, () -> true, CoinGift.choices(), gift);
+        return new CoinMenu(desk, this.service, this.scheduler, this.dialogs, this.messages);
+    }
+
+    /** Money as an item; empty if no new ones are made. */
+    public Optional<CoinItems> getCoins() {
+        return this.makesCoins ? Optional.of(this.coins) : Optional.empty();
     }
 
     @EventHandler

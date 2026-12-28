@@ -52,7 +52,7 @@ final class MoneyDatabase {
     private static final String OF_PLAYER = " WHERE playerUuid = :player";
 
     private final MoneyTransactions transactions;
-    private final String server;
+    private final MoneyLog log;
     /** Where the money of this server is: with a bank in a wallet, else directly in the account. */
     private final Purse purse;
 
@@ -64,15 +64,15 @@ final class MoneyDatabase {
      */
     MoneyDatabase(PluginDatabase database, String server, boolean bank) {
         this.transactions = new MoneyTransactions(database);
-        this.server = server;
+        this.log = new MoneyLog(server);
         this.bank = bank;
-        this.purse = bank ? Purse.wallet(server) : Purse.ACCOUNT;
+        this.purse = Purse.of(server, bank);
     }
 
     static Class<?>[] entities(boolean bank) {
         return bank
-                ? new Class<?>[] {SQLMoneyAccount.class, SQLMoneyBooking.class, SQLMoneyWallet.class}
-                : new Class<?>[] {SQLMoneyAccount.class, SQLMoneyBooking.class};
+                ? new Class<?>[] {SQLMoneyAccount.class, SQLMoneyBooking.class, SQLCoinItem.class, SQLMoneyWallet.class}
+                : new Class<?>[] {SQLMoneyAccount.class, SQLMoneyBooking.class, SQLCoinItem.class};
     }
 
     boolean isConnected() {
@@ -129,13 +129,13 @@ final class MoneyDatabase {
     CompletableFuture<Booking> moveToBank(UUID player, long amount, String key) {
         return booking("bring money to the bank for " + player, session -> {
             String name = player.toString();
-            if (!this.log(session, name, name, amount, TO_BANK, key)) {
+            if (!this.log.add(session, name, name, amount, TO_BANK, key)) {
                 return repeated(session, name, name, key, this.purse, Purse.ACCOUNT);
             }
             // The wallet always first: two moves against each other then do not block each other
             this.purse.move(session, player, -amount);
             Purse.ACCOUNT.move(session, player, amount);
-            return this.booked(session, key, this.purse.find(session, player), Purse.ACCOUNT.find(session, player));
+            return this.log.booked(session, key, this.purse.find(session, player), Purse.ACCOUNT.find(session, player));
         });
     }
 
@@ -143,60 +143,27 @@ final class MoneyDatabase {
     CompletableFuture<Booking> moveFromBank(UUID player, long amount, String key) {
         return booking("get money from the bank for " + player, session -> {
             String name = player.toString();
-            if (!this.log(session, name, name, amount, FROM_BANK, key)) {
+            if (!this.log.add(session, name, name, amount, FROM_BANK, key)) {
                 return repeated(session, name, name, key, Purse.ACCOUNT, this.purse);
             }
             this.purse.move(session, player, amount);
             Purse.ACCOUNT.move(session, player, -amount);
-            return this.booked(session, key, Purse.ACCOUNT.find(session, player), this.purse.find(session, player));
+            return this.log.booked(session, key, Purse.ACCOUNT.find(session, player), this.purse.find(session, player));
         });
     }
 
     private Booking apply(Session session, BookingRequest request) {
         String from = text(request.payer());
         String to = text(request.receiver());
-        if (!this.log(session, from, to, request.amount(), request.reason(), request.key())) {
+        if (!this.log.add(session, from, to, request.amount(), request.reason(), request.key())) {
             return repeated(session, from, to, request.key(), this.purse, this.purse);
         }
         request.changes().forEach((player, change) -> this.purse.move(session, player, change));
-        return this.booked(
+        return this.log.booked(
                 session,
                 request.key(),
                 request.payer() == null ? null : this.purse.find(session, request.payer()),
                 request.receiver() == null ? null : this.purse.find(session, request.receiver()));
-    }
-
-    /** Adds the new balances to the log. */
-    private Booking booked(Session session, String key, @Nullable Balance payer, @Nullable Balance receiver) {
-        session.createNativeMutationQuery(
-                        "UPDATE money_log SET payerBalance = :payer, receiverBalance = :receiver WHERE bookingKey = :key")
-                .setParameter("payer", payer == null ? null : payer.amount(), Long.class)
-                .setParameter("receiver", receiver == null ? null : receiver.amount(), Long.class)
-                .setParameter("key", key)
-                .executeUpdate();
-        return new Booking(Booking.Status.BOOKED, payer, receiver);
-    }
-
-    /** @return false if the key is used; waits for a transaction that is just using it */
-    private boolean log(
-            Session session,
-            @Nullable String payer,
-            @Nullable String receiver,
-            long amount,
-            String reason,
-            String key) {
-        return session.createNativeMutationQuery("INSERT IGNORE INTO money_log"
-                                + " (bookingKey, payer, receiver, amount, reason, server, created)"
-                                + " VALUES (:key, :payer, :receiver, :amount, :reason, :server, :created)")
-                        .setParameter("key", key)
-                        .setParameter("payer", payer, String.class)
-                        .setParameter("receiver", receiver, String.class)
-                        .setParameter("amount", amount)
-                        .setParameter("reason", reason)
-                        .setParameter("server", this.server)
-                        .setParameter("created", Instant.now())
-                        .executeUpdate()
-                > 0;
     }
 
     /** @param payerPurse where the money of the payer is, {@code receiverPurse} that of the receiver */

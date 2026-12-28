@@ -52,6 +52,9 @@ final class BankMenu {
     private final MoneyService money;
     private final TaskScheduler scheduler;
     private final MenuDialogs dialogs;
+    /** Null if money cannot become an item. */
+    private final @Nullable CoinMenu coins;
+
     private final Messages messages;
 
     /** Direction of a move. */
@@ -93,10 +96,16 @@ final class BankMenu {
         abstract CompletableFuture<Booking> book(MoneyService money, UUID player, long amount);
     }
 
-    BankMenu(MoneyService money, TaskScheduler scheduler, MenuDialogs dialogs, Messages messages) {
+    BankMenu(
+            MoneyService money,
+            TaskScheduler scheduler,
+            MenuDialogs dialogs,
+            @Nullable CoinMenu coins,
+            Messages messages) {
         this.money = money;
         this.scheduler = scheduler;
         this.dialogs = dialogs;
+        this.coins = coins;
         this.messages = messages;
     }
 
@@ -137,11 +146,17 @@ final class BankMenu {
                 .width(MenuDialogs.INPUT_WIDTH)
                 .maxLength(MAX_DIGITS)
                 .build();
-        List<ActionButton> buttons = List.of(
+        List<ActionButton> buttons = new ArrayList<>(List.of(
                 typed("bank.deposit", Material.GOLD_NUGGET, Move.DEPOSIT),
                 typed("bank.withdraw", Material.EMERALD, Move.WITHDRAW),
                 all("bank.all.deposit", Material.GOLD_BLOCK, Move.DEPOSIT),
-                all("bank.all.withdraw", Material.EMERALD_BLOCK, Move.WITHDRAW));
+                all("bank.all.withdraw", Material.EMERALD_BLOCK, Move.WITHDRAW)));
+        if (this.coins != null && player.hasPermission(CoinDesk.PERMISSION)) {
+            buttons.add(this.dialogs.button(
+                    this.messages.text("money.coin.title"),
+                    Material.GOLD_NUGGET,
+                    (clicker, view) -> this.coins.open(clicker)));
+        }
         ActionButton close =
                 this.dialogs.button(this.messages.text("menu.close"), Material.BARRIER, (clicker, view) -> {});
         this.dialogs.show(
