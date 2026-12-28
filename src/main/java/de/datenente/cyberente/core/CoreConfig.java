@@ -84,6 +84,7 @@ public final class CoreConfig extends BoundedConfig<CoreObject> {
         if (config.getRestart() == null) config.setRestart(new CoreObject.Restart());
         if (config.getNetwork() == null) config.setNetwork(new CoreObject.Network());
         if (config.getMoney() == null) config.setMoney(new CoreObject.Money());
+        if (config.getNames() == null) config.setNames(new CoreObject.Names());
         this.save();
     }
 
@@ -116,6 +117,11 @@ public final class CoreConfig extends BoundedConfig<CoreObject> {
         if (name != null && SERVER_NAME.matcher(name).matches()) return name;
         warnOnce(NETWORK + "server", String.valueOf(name), "is no name (a-z, 0-9, _ and -), using server");
         return "server";
+    }
+
+    /** Whether players choose how their name looks. */
+    public boolean isNamesEnabled() {
+        return this.getStorage().getNames().isEnabled();
     }
 
     public boolean isMoneyEnabled() {

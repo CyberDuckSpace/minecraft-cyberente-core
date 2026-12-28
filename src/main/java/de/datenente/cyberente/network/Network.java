@@ -31,6 +31,7 @@ import de.datenente.cyberente.hibernate.mappings.SQLNetworkServer;
 import de.datenente.cyberente.menu.MenuButton;
 import de.datenente.cyberente.menu.MenuDialogs;
 import de.datenente.cyberente.messages.Messages;
+import de.datenente.cyberente.names.PlayerNames;
 import de.datenente.cyberente.npc.ClickNpcListener;
 import de.datenente.cyberente.npc.ClickNpcs;
 import de.datenente.cyberente.platform.BedrockPlayers;
@@ -79,6 +80,7 @@ public final class Network {
     private final NetworkSettings settings;
     private final TaskScheduler scheduler;
     private final Messages messages;
+    private final PlayerNames names;
 
     private final @Nullable PluginDatabase database;
     private final @Nullable NetworkLink link;
@@ -109,12 +111,14 @@ public final class Network {
             TaskScheduler scheduler,
             Messages messages,
             MenuDialogs dialogs,
-            BedrockPlayers bedrockPlayers) {
+            BedrockPlayers bedrockPlayers,
+            PlayerNames names) {
         this.plugin = plugin;
         this.logger = plugin.getLogger();
         this.settings = settings;
         this.scheduler = scheduler;
         this.messages = messages;
+        this.names = names;
         if (settings.enabled()) {
             this.database =
                     databases.openShared(sharedDatabase, plugin, SQLNetworkServer.class, SQLNetworkMessage.class);
@@ -169,7 +173,8 @@ public final class Network {
                 .registerEvents(
                         new NetworkListener(this.logger, this.settings, this.link, this.outbox, this::joined),
                         this.plugin);
-        this.commands = List.of(new ServerCommand(this, npcs, new ServerList(this, this.messages), this.messages));
+        this.commands =
+                List.of(new ServerCommand(this, npcs, new ServerList(this, this.names, this.messages), this.messages));
         this.plugin
                 .getLifecycleManager()
                 .registerEventHandler(

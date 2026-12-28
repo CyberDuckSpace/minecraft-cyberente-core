@@ -47,6 +47,7 @@ class CoreConfigTest {
         CoreConfig config = new CoreConfig(LOGGER, folder, folder.resolveSibling("CyberEnte"));
         assertEquals(RestartMode.STOP, config.getRestartMode());
         assertEquals(30, config.getRestartCountdownSeconds());
+        assertTrue(config.isNamesEnabled());
     }
 
     @Test

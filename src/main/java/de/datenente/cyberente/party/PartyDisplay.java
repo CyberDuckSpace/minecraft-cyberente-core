@@ -24,6 +24,7 @@
 package de.datenente.cyberente.party;
 
 import de.datenente.cyberente.messages.Messages;
+import de.datenente.cyberente.names.PlayerNames;
 import de.datenente.cyberente.network.Network;
 import de.datenente.cyberente.platform.BedrockPlayers;
 import de.datenente.cyberente.scheduler.TaskScheduler;
@@ -54,6 +55,7 @@ final class PartyDisplay {
     private final BedrockPlayers bedrockPlayers;
     private final PartyMenu menu;
     private final TaskScheduler scheduler;
+    private final PlayerNames names;
     private final Messages messages;
 
     PartyDisplay(
@@ -62,12 +64,14 @@ final class PartyDisplay {
             BedrockPlayers bedrockPlayers,
             PartyMenu menu,
             TaskScheduler scheduler,
+            PlayerNames names,
             Messages messages) {
         this.book = book;
         this.network = network;
         this.bedrockPlayers = bedrockPlayers;
         this.menu = menu;
         this.scheduler = scheduler;
+        this.names = names;
         this.messages = messages;
     }
 
@@ -176,7 +180,7 @@ final class PartyDisplay {
                 .orElse(event.text());
     }
 
-    private static String name(@Nullable Person person) {
-        return person == null ? "?" : person.name();
+    private Component name(@Nullable Person person) {
+        return person == null ? Component.text("?") : this.names.of(person.id(), person.name());
     }
 }

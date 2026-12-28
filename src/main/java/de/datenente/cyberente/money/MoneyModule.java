@@ -28,6 +28,7 @@ import de.datenente.cyberente.hibernate.Databases;
 import de.datenente.cyberente.hibernate.PluginDatabase;
 import de.datenente.cyberente.menu.MenuDialogs;
 import de.datenente.cyberente.messages.Messages;
+import de.datenente.cyberente.names.PlayerNames;
 import de.datenente.cyberente.npc.ClickNpcListener;
 import de.datenente.cyberente.npc.ClickNpcs;
 import de.datenente.cyberente.npc.NpcLook;
@@ -71,6 +72,7 @@ public final class MoneyModule implements Listener {
     private final TaskScheduler scheduler;
     private final Messages messages;
     private final AfkState afkState;
+    private final PlayerNames names;
     private final MoneyEarnings earnings;
     private final MenuDialogs dialogs;
 
@@ -89,11 +91,13 @@ public final class MoneyModule implements Listener {
             TaskScheduler scheduler,
             Messages messages,
             MenuDialogs dialogs,
-            AfkState afkState) {
+            AfkState afkState,
+            PlayerNames names) {
         this.scheduler = scheduler;
         this.messages = messages;
         this.dialogs = dialogs;
         this.afkState = afkState;
+        this.names = names;
         PluginDatabase shared = databases.openShared(sharedDatabase, plugin, MoneyDatabase.entities(settings.bank()));
         MoneyDatabase database = new MoneyDatabase(shared, server, settings.bank());
         this.service = new MoneyService(database, settings);
@@ -111,7 +115,7 @@ public final class MoneyModule implements Listener {
         this.scheduler.runGlobalTimer(task -> this.minute(), MINUTE_TICKS, MINUTE_TICKS);
         AccountLookup accounts = new AccountLookup(this.service, databases.getPlayerDatabase());
         List<Command> all = new ArrayList<>(List.of(
-                new MoneyCommand(plugin.getLogger(), this.service, accounts, this.messages),
+                new MoneyCommand(plugin.getLogger(), this.service, accounts, this.names, this.messages),
                 new PayCommand(this.service, accounts, this::tell, this.messages)));
         NpcLook banker =
                 new NpcLook(this.messages.text("bank.npc.name"), this.messages.text("bank.npc.description"), null);

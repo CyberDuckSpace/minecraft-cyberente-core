@@ -29,6 +29,7 @@ import de.datenente.cyberente.hibernate.PluginDatabase;
 import de.datenente.cyberente.menu.MenuButton;
 import de.datenente.cyberente.menu.MenuDialogs;
 import de.datenente.cyberente.messages.Messages;
+import de.datenente.cyberente.names.PlayerNames;
 import de.datenente.cyberente.network.Network;
 import de.datenente.cyberente.platform.BedrockPlayers;
 import de.datenente.cyberente.scheduler.TaskScheduler;
@@ -101,7 +102,8 @@ public final class Parties {
             TaskScheduler scheduler,
             Messages messages,
             MenuDialogs dialogs,
-            BedrockPlayers bedrockPlayers) {
+            BedrockPlayers bedrockPlayers,
+            PlayerNames names) {
         this.plugin = plugin;
         this.logger = plugin.getLogger();
         this.network = network;
@@ -117,9 +119,9 @@ public final class Parties {
         this.actions =
                 new PartyActions(this.logger, transactions, this.database.getExecutor(), changes, this.link::run);
         PartyControl control = new PartyControl(
-                this, this.book, this.actions, whereabouts, this::warnings, bedrockPlayers, scheduler, messages);
-        this.menu = new PartyMenu(this.book, this.actions, control, whereabouts, network, dialogs, messages);
-        this.display = new PartyDisplay(this.book, network, bedrockPlayers, this.menu, scheduler, messages);
+                this, this.book, this.actions, whereabouts, this::warnings, bedrockPlayers, scheduler, names, messages);
+        this.menu = new PartyMenu(this.book, this.actions, control, whereabouts, network, dialogs, names, messages);
+        this.display = new PartyDisplay(this.book, network, bedrockPlayers, this.menu, scheduler, names, messages);
         this.commands = List.of(
                 new PartyCommand(this.book, this.actions, control, this.menu, whereabouts, messages),
                 new PartyChatCommand(control, messages));

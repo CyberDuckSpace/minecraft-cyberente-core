@@ -41,6 +41,17 @@ public class CoreObject {
     // One currency for all servers of the shared database; with the bank each server has its own money
     private Money money = new Money();
 
+    // Names of the players
+    private Names names = new Names();
+
+    /** {@code "names"}. */
+    @Getter
+    @Setter
+    public static class Names {
+        // Own style of the name and the mark for a party, both in /settings; false = all names are plain
+        private boolean enabled = true;
+    }
+
     /** {@code "money"}. An amount of 0 switches that way of earning off. */
     @Getter
     @Setter

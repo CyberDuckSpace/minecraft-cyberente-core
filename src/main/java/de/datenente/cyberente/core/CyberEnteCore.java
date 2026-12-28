@@ -38,6 +38,8 @@ import de.datenente.cyberente.menu.TextPage;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.money.MoneyModule;
 import de.datenente.cyberente.money.MoneyService;
+import de.datenente.cyberente.names.NameModule;
+import de.datenente.cyberente.names.PlayerNames;
 import de.datenente.cyberente.network.Network;
 import de.datenente.cyberente.party.Parties;
 import de.datenente.cyberente.platform.AfkState;
@@ -113,6 +115,11 @@ public final class CyberEnteCore extends JavaPlugin {
     private Network network;
     /** Parties of players on all servers. */
     private Parties parties;
+    /** How the names of players look. */
+    private PlayerNames playerNames;
+
+    @Getter(AccessLevel.NONE)
+    private @Nullable NameModule nameModule;
 
     private RootCommand rootCommand;
     private final ExtraItems extraItems = new ExtraItems();
@@ -182,6 +189,8 @@ public final class CyberEnteCore extends JavaPlugin {
                         LifecycleEvents.COMMANDS,
                         event -> BrigadierCommands.register(
                                 event.registrar(), List.of(this.rootCommand, this.settingsCommand)));
+        // The parties come last, nobody is asked for before
+        this.playerNames = new PlayerNames(this.messages, player -> this.parties.of(player));
         if (this.coreConfig.isMoneyEnabled()) startMoney();
 
         this.network = new Network(
@@ -192,9 +201,11 @@ public final class CyberEnteCore extends JavaPlugin {
                 this.taskScheduler,
                 this.messages,
                 this.menuDialogs,
-                this.bedrockPlayers);
+                this.bedrockPlayers,
+                this.playerNames);
         this.network.start();
         startParties();
+        if (this.coreConfig.isNamesEnabled()) startNames();
     }
 
     private void startMoney() {
@@ -207,7 +218,8 @@ public final class CyberEnteCore extends JavaPlugin {
                 this.taskScheduler,
                 this.messages,
                 this.menuDialogs,
-                this.afkState);
+                this.afkState,
+                this.playerNames);
         this.moneyModule.start(this, this.databases);
     }
 
@@ -220,8 +232,15 @@ public final class CyberEnteCore extends JavaPlugin {
                 this.taskScheduler,
                 this.messages,
                 this.menuDialogs,
-                this.bedrockPlayers);
+                this.bedrockPlayers,
+                this.playerNames);
         this.parties.start();
+    }
+
+    private void startNames() {
+        this.nameModule =
+                new NameModule(this.playerNames, this.platform, this.taskScheduler, this.menuDialogs, this.messages);
+        this.nameModule.start(this, this.playerSettings);
     }
 
     /** The commands the core has registered itself, for the help of CyberEnte. */
@@ -274,6 +293,7 @@ public final class CyberEnteCore extends JavaPlugin {
             safely("invsee stop", this.invseeListener::stop);
             safely("inventory copies", this.groupInventories::copyAll);
         }
+        if (this.nameModule != null) safely("names stop", this.nameModule::stop);
         if (this.parties != null) safely("parties stop", this.parties::stop);
         if (this.network != null) safely("network stop", this.network::stop);
         if (this.databases != null) safely("database close", this.databases::close);

@@ -24,6 +24,7 @@
 package de.datenente.cyberente.party;
 
 import de.datenente.cyberente.messages.Messages;
+import de.datenente.cyberente.names.PlayerNames;
 import de.datenente.cyberente.platform.BedrockPlayers;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import java.util.Comparator;
@@ -72,6 +73,7 @@ final class PartyControl {
     private final Warnings warnings;
     private final BedrockPlayers bedrockPlayers;
     private final TaskScheduler scheduler;
+    private final PlayerNames names;
     private final Messages messages;
 
     PartyControl(
@@ -82,6 +84,7 @@ final class PartyControl {
             Warnings warnings,
             BedrockPlayers bedrockPlayers,
             TaskScheduler scheduler,
+            PlayerNames names,
             Messages messages) {
         this.parties = parties;
         this.book = book;
@@ -90,6 +93,7 @@ final class PartyControl {
         this.warnings = warnings;
         this.bedrockPlayers = bedrockPlayers;
         this.scheduler = scheduler;
+        this.names = names;
         this.messages = messages;
     }
 
@@ -228,11 +232,12 @@ final class PartyControl {
     }
 
     private Component describe(PartyMember member) {
+        Component name = this.names.of(member.id(), member.name());
         Component role = this.messages.text(member.role().messageKey());
         return this.whereabouts
                 .serverOf(member.id())
-                .map(server -> this.messages.text("party.list.online", member.name(), role, server))
-                .orElseGet(() -> this.messages.text("party.list.offline", member.name(), role));
+                .map(server -> this.messages.text("party.list.online", name, role, server))
+                .orElseGet(() -> this.messages.text("party.list.offline", name, role));
     }
     // endregion
 

@@ -24,8 +24,11 @@
 package de.datenente.cyberente.network;
 
 import de.datenente.cyberente.messages.Messages;
+import de.datenente.cyberente.names.PlayerNames;
 import java.util.List;
+import java.util.Map;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.JoinConfiguration;
 import org.bukkit.command.CommandSender;
 
 /** {@code /server list}: all servers with status and players. */
@@ -35,10 +38,12 @@ final class ServerList {
     private static final int MAX_NAMES = 20;
 
     private final Network network;
+    private final PlayerNames names;
     private final Messages messages;
 
-    ServerList(Network network, Messages messages) {
+    ServerList(Network network, PlayerNames names, Messages messages) {
         this.network = network;
+        this.names = names;
         this.messages = messages;
     }
 
@@ -64,11 +69,13 @@ final class ServerList {
 
     private Component names(NetworkServer server) {
         if (server.players().isEmpty()) return Component.empty();
-        List<String> names = server.players().values().stream()
-                .sorted(String.CASE_INSENSITIVE_ORDER)
+        List<Component> names = server.players().entrySet().stream()
+                .sorted(Map.Entry.comparingByValue(String.CASE_INSENSITIVE_ORDER))
+                .limit(MAX_NAMES)
+                .map(player -> this.names.of(player.getKey(), player.getValue()))
                 .toList();
-        String shown = String.join(", ", names.subList(0, Math.min(names.size(), MAX_NAMES)));
-        int more = names.size() - MAX_NAMES;
+        Component shown = Component.join(JoinConfiguration.commas(true), names);
+        int more = server.players().size() - MAX_NAMES;
         if (more > 0) return this.messages.text("network.list.names-more", shown, more);
         return this.messages.text("network.list.names", shown);
     }

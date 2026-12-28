@@ -25,6 +25,7 @@ package de.datenente.cyberente.party;
 
 import de.datenente.cyberente.menu.MenuDialogs;
 import de.datenente.cyberente.messages.Messages;
+import de.datenente.cyberente.names.PlayerNames;
 import de.datenente.cyberente.network.Network;
 import io.papermc.paper.registry.data.dialog.ActionButton;
 import io.papermc.paper.registry.data.dialog.body.DialogBody;
@@ -49,6 +50,7 @@ final class PartyMenu {
     private final Whereabouts whereabouts;
     private final Network network;
     private final MenuDialogs dialogs;
+    private final PlayerNames names;
     private final Messages messages;
 
     PartyMenu(
@@ -58,6 +60,7 @@ final class PartyMenu {
             Whereabouts whereabouts,
             Network network,
             MenuDialogs dialogs,
+            PlayerNames names,
             Messages messages) {
         this.book = book;
         this.actions = actions;
@@ -65,6 +68,7 @@ final class PartyMenu {
         this.whereabouts = whereabouts;
         this.network = network;
         this.dialogs = dialogs;
+        this.names = names;
         this.messages = messages;
     }
 
@@ -77,10 +81,11 @@ final class PartyMenu {
         List<ActionButton> buttons = new ArrayList<>();
         for (PartyInvite invite : this.book.invitesFor(id)) {
             String inviter = invite.inviter().name();
-            buttons.add(button("party.menu.accept", Material.LIME_DYE, inviter, clicker -> {
+            Component shown = this.names.of(invite.inviter().id(), inviter);
+            buttons.add(button("party.menu.accept", Material.LIME_DYE, shown, clicker -> {
                 this.control.accept(clicker, inviter, false, this::confirmJoin);
             }));
-            buttons.add(button("party.menu.deny", Material.RED_DYE, inviter, clicker -> {
+            buttons.add(button("party.menu.deny", Material.RED_DYE, shown, clicker -> {
                 this.control.deny(clicker, inviter);
             }));
         }
@@ -147,7 +152,7 @@ final class PartyMenu {
         List<ActionButton> buttons = this.book.of(player.getUniqueId()).stream()
                 .flatMap(party -> party.members().stream())
                 .filter(member -> !member.id().equals(player.getUniqueId()))
-                .map(member -> button("party.menu.name", Material.PLAYER_HEAD, member.name(), clicker -> {
+                .map(member -> button("party.menu.name", Material.PLAYER_HEAD, name(member), clicker -> {
                     this.openMember(clicker, member.id());
                 }))
                 .toList();
@@ -183,7 +188,7 @@ final class PartyMenu {
             submenu(
                     player,
                     "party.menu.members",
-                    List.of(this.messages.text("party.menu.name", name)),
+                    List.of(this.messages.text("party.menu.name", name(member.get()))),
                     buttons,
                     this::openMembers);
     }
@@ -242,7 +247,11 @@ final class PartyMenu {
         this.dialogs.showSubmenu(player, titleKey, body(text), List.of(), buttons, MenuDialogs.COLUMNS, back);
     }
 
-    private ActionButton button(String key, Material icon, String value, Consumer<Player> onClick) {
+    private Component name(PartyMember member) {
+        return this.names.of(member.id(), member.name());
+    }
+
+    private ActionButton button(String key, Material icon, Object value, Consumer<Player> onClick) {
         return this.dialogs.button(this.messages.text(key, value), icon, (clicker, view) -> onClick.accept(clicker));
     }
 
