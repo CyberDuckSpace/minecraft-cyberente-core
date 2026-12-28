@@ -23,25 +23,33 @@
  */
 package de.datenente.cyberente.root;
 
+import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.builder.RequiredArgumentBuilder;
+import com.mojang.brigadier.tree.CommandNode;
 import de.datenente.cyberente.commands.brigadier.Nodes;
 import de.datenente.cyberente.items.ExtraItems;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
-/** {@code /cyberente give <item> [player] [amount]}: hands out {@link ExtraItems}. */
+/** {@code /cyberente give <item> [variant] [player] [amount]}: hands out {@link ExtraItems}. Also {@link ItemCommand}. */
 final class GiveSubcommand implements RootPart {
 
     static final String NAME = "give";
-    static final String PERMISSION = "cyberente.give";
+    static final String PERMISSION = ExtraItems.PERMISSION;
+    static final String NAMESPACE = "cyberente:";
 
     /** One stack of most items. */
     static final int MAX_AMOUNT = 64;
@@ -61,13 +69,10 @@ final class GiveSubcommand implements RootPart {
         return List.of(NAME);
     }
 
+    /** None: the list of commands has {@link GiveCommand} and {@link ItemCommand}. */
     @Override
     public List<Entry> entries() {
-        return List.of(new Entry(
-                "cyberente give",
-                PERMISSION,
-                this.messages.raw("command.cyberente.give.description"),
-                this.messages.raw("command.cyberente.give.usage")));
+        return List.of();
     }
 
     @Override
@@ -76,19 +81,16 @@ final class GiveSubcommand implements RootPart {
             this.messages.send(sender, "common.no-permission");
             return;
         }
-        Optional<Integer> amount = args.length == 4 ? amount(args[3]) : Optional.of(1);
-        if (args.length < 2 || args.length > 4 || amount.isEmpty()) {
-            this.messages.send(sender, "give.usage", String.join(", ", this.items.available()));
-            return;
-        }
-        Optional<ItemStack> item = this.items.create(args[1].toLowerCase(Locale.ROOT));
-        if (item.isEmpty()) {
-            this.messages.send(sender, "give.unknown", String.join(", ", this.items.available()));
+        Map<String, String> chosen = chosen(args);
+        // Where the player would be
+        int next = 2 + chosen.size();
+        if (args.length < 2 || args.length > next + 2) {
+            this.messages.send(sender, "item.usage", names(", "));
             return;
         }
         Player target;
-        if (args.length > 2) {
-            String name = args[2];
+        if (args.length > next) {
+            String name = args[next];
             target = Bukkit.getPlayerExact(name);
             if (target == null) {
                 this.messages.send(sender, "common.player-offline", name);
@@ -97,13 +99,53 @@ final class GiveSubcommand implements RootPart {
         } else if (sender instanceof Player player) {
             target = player;
         } else {
-            this.messages.send(sender, "give.usage", String.join(", ", this.items.available()));
+            this.messages.send(sender, "item.usage", names(", "));
             return;
         }
-        List<ItemStack> stacks = ExtraItems.stacks(item.get(), amount.get());
-        // Folia: the target may be on another region. What does not fit is dropped
-        this.scheduler.runOn(target, () -> target.give(stacks), null);
-        this.messages.send(sender, "give.given", amount.get(), item.get().effectiveName(), target.getName());
+        String amount = args.length == next + 2 ? args[next + 1] : "1";
+        hand(sender, List.of(target), find(args[1], chosen), amount);
+    }
+
+    /** The words behind one of our items that choose its variant, by the name of the choice. */
+    private Map<String, String> chosen(String[] args) {
+        Map<String, String> chosen = new HashMap<>();
+        if (args.length < 2) return chosen;
+        for (ExtraItems.Choice choice : this.items.choices(id(args[1]))) {
+            int next = 2 + chosen.size();
+            if (next >= args.length) break;
+            String word = args[next].toLowerCase(Locale.ROOT);
+            if (choice.accepts(word)) chosen.put(choice.name(), word);
+        }
+        return chosen;
+    }
+
+    /** For {@code /give}: only what is like an item of Minecraft. */
+    void givePlain(CommandSender sender, List<Player> targets, String itemWord, String amountWord) {
+        String id = id(itemWord);
+        if (!this.items.isPlain(id) && this.items.create(id).isPresent()) {
+            this.messages.send(sender, "give.special", NAMESPACE + id);
+            return;
+        }
+        hand(sender, targets, find(itemWord, Map.of()), amountWord);
+    }
+
+    /** Checks item and amount and tells the sender what came of it. */
+    private void hand(CommandSender sender, List<Player> targets, Optional<ItemStack> item, String amountWord) {
+        Optional<Integer> amount = amount(amountWord);
+        if (amount.isEmpty()) {
+            this.messages.send(sender, "give.amount", MAX_AMOUNT);
+            return;
+        }
+        if (item.isEmpty()) {
+            this.messages.send(sender, "give.unknown", names(", "));
+            return;
+        }
+        for (Player target : targets) {
+            List<ItemStack> stacks = ExtraItems.stacks(item.get(), amount.get());
+            // Folia: the target may be on another region. What does not fit is dropped
+            this.scheduler.runOn(target, () -> target.give(stacks), null);
+            this.messages.send(sender, "give.given", amount.get(), item.get().effectiveName(), target.getName());
+        }
     }
 
     static Optional<Integer> amount(String word) {
@@ -117,9 +159,88 @@ final class GiveSubcommand implements RootPart {
 
     @Override
     public List<LiteralArgumentBuilder<CommandSourceStack>> nodes(Nodes nodes) {
-        return List.of(nodes.choices(
-                nodes.literal(NAME, PERMISSION),
-                this.items.ids(),
-                nodes.player("spieler").then(nodes.integer("anzahl", 1, MAX_AMOUNT))));
+        return List.of(addItems(nodes.literal(NAME, PERMISSION), nodes, ""));
+    }
+
+    /** All of our items with their variants below {@code parent}. */
+    <T extends ArgumentBuilder<CommandSourceStack, T>> T addItems(T parent, Nodes nodes, String namespace) {
+        for (String id : this.items.ids()) {
+            parent.then(addChoices(
+                    nodes.literal(namespace + id),
+                    nodes,
+                    this.items.choices(id),
+                    receiver(nodes).build()));
+        }
+        return parent;
+    }
+
+    /** The next thing to choose, one after that, or the receiver. */
+    static LiteralArgumentBuilder<CommandSourceStack> addChoices(
+            LiteralArgumentBuilder<CommandSourceStack> parent,
+            Nodes nodes,
+            List<ExtraItems.Choice> choices,
+            CommandNode<CommandSourceStack> receiver) {
+        // From the last choice to the first; the nodes are shared, or their number would multiply. By name, because
+        // Brigadier merges nodes of the same name, and shared ones would become their own children
+        Map<String, CommandNode<CommandSourceStack>> next = new LinkedHashMap<>(Map.of(receiver.getName(), receiver));
+        for (ExtraItems.Choice choice : choices.reversed()) {
+            Map<String, CommandNode<CommandSourceStack>> longer = new LinkedHashMap<>(next);
+            if (choice.isNumber()) {
+                longer.put(choice.name(), with(nodes.integer(choice.name(), choice.min(), choice.max()), next));
+            }
+            // A word of two choices belongs to the first one, as in chosen()
+            for (String word : choice.words()) longer.put(word, with(nodes.literal(word), next));
+            next = longer;
+        }
+        next.values().forEach(parent::then);
+        return parent;
+    }
+
+    private static CommandNode<CommandSourceStack> with(
+            ArgumentBuilder<CommandSourceStack, ?> word, Map<String, CommandNode<CommandSourceStack>> next) {
+        next.values().forEach(word::then);
+        return word.build();
+    }
+
+    /** Who gets how many. */
+    static RequiredArgumentBuilder<CommandSourceStack, ?> receiver(Nodes nodes) {
+        return nodes.player("spieler").then(nodes.integer("anzahl", 1, MAX_AMOUNT));
+    }
+
+    /** Those that can be given now. */
+    String names(String separator) {
+        return this.items.available().stream().map(id -> NAMESPACE + id).collect(Collectors.joining(separator));
+    }
+
+    /** All plain ones, also those whose feature is off: the command tree is built only once. */
+    List<String> plainIds() {
+        return this.items.plainIds().stream().map(id -> NAMESPACE + id).toList();
+    }
+
+    /** The plain ones that can be given now, like those of Minecraft: {@code cyberente:moon_crystal}. */
+    List<String> plainNames() {
+        return this.items.available().stream()
+                .filter(this.items::isPlain)
+                .map(id -> NAMESPACE + id)
+                .toList();
+    }
+
+    /** One of ours or an item of Minecraft, both like in {@code /give}. */
+    private Optional<ItemStack> find(String word, Map<String, String> chosen) {
+        Optional<ItemStack> ours = this.items.create(id(word), chosen);
+        return ours.isPresent() ? ours : ofMinecraft(word);
+    }
+
+    private static Optional<ItemStack> ofMinecraft(String word) {
+        try {
+            return Optional.of(Bukkit.getItemFactory().createItemStack(word)).filter(item -> !item.isEmpty());
+        } catch (IllegalArgumentException unknown) {
+            return Optional.empty();
+        }
+    }
+
+    private static String id(String word) {
+        String id = word.toLowerCase(Locale.ROOT);
+        return id.startsWith(NAMESPACE) ? id.substring(NAMESPACE.length()) : id;
     }
 }

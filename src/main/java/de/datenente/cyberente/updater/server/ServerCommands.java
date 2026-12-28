@@ -39,14 +39,14 @@ import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The commands of the server software update (ADR-034): {@code /cyberente update server [check]},
- * {@code /cyberente update server install [<version> [confirm]]} and {@code /cyberente update info server}. HTTP and
+ * The commands of the server software update (ADR-034): {@code /update server [check]},
+ * {@code /update server install [<version> [confirm]]} and {@code /update info server}. HTTP and
  * file I/O run on the async scheduler ({@link ServerUpdates}), the answer on the sender's thread
  * ({@link UpdateOutput}). Nothing runs on its own: no check on start, no timer, no automatic restart.
  */
 public final class ServerCommands {
 
-    /** Permission for {@code /cyberente update server} and {@code info server}. */
+    /** Permission for {@code /update server} and {@code info server}. */
     public static final String PERMISSION = "cyberente.update.server";
 
     /** The word after the version that confirms another Minecraft version. */
@@ -98,7 +98,7 @@ public final class ServerCommands {
     /** False (with an answer) if the updater is off or the server is not Paper or Folia. Sender's thread. */
     boolean ready(CommandSender sender) {
         if (!this.enabled.getAsBoolean()) {
-            this.output.now(sender, "updater.off");
+            this.output.now(sender, "updater.is-off");
             return false;
         }
         if (this.updates.platform().isEmpty()) {
@@ -108,7 +108,7 @@ public final class ServerCommands {
         return true;
     }
 
-    /** {@code /cyberente update server [check]}: newest build of the running version and newer versions. */
+    /** {@code /update server [check]}: newest build of the running version and newer versions. */
     public void check(CommandSender sender) {
         if (!ready(sender)) return;
         this.output.now(sender, "updater.server.checking");
@@ -124,7 +124,7 @@ public final class ServerCommands {
     }
 
     /**
-     * {@code /cyberente update server install [<version> [confirm]]}: the newest build of the running version or,
+     * {@code /update server install [<version> [confirm]]}: the newest build of the running version or,
      * after the warning and {@code confirm}, of a newer version.
      */
     public void install(CommandSender sender, @Nullable String version, boolean confirmed) {
@@ -145,7 +145,7 @@ public final class ServerCommands {
         });
     }
 
-    /** {@code /cyberente update info server}: state, channel, last check (no request), pending, backups. Async. */
+    /** {@code /update info server}: state, channel, last check (no request), pending, backups. Async. */
     public void info(CommandSender sender, boolean manage) {
         Optional<ServerPlatform> platform = this.updates.platform();
         if (platform.isEmpty()) {

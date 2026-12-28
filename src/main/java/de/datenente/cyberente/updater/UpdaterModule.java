@@ -57,7 +57,7 @@ import org.jspecify.annotations.Nullable;
  * off (default) there are no targets and no resource pack.
  *
  * <p>Listeners and commands talk to this module, not to the {@link Updater}: a change by command
- * ({@code /cyberente update enable|disable|notify|autoupdate|installmissing|prereleases|majorupdates|autorestart},
+ * ({@code /update enable|disable|notify|autoupdate|installmissing|prereleases|majorupdates|autorestart},
  * {@link #change}) is saved to
  * {@code updater.json} and applied at once by building a new {@link Updater} and {@link ResourcePackSender}
  * (async; the old updater finishes its run first). What waits for a restart ({@link PendingRestart}) is kept.
@@ -85,7 +85,7 @@ public final class UpdaterModule {
     final UpdaterFactory factory;
     final EntryInfoReader entryInfos;
 
-    /** {@code /cyberente update server} (ADR-034); not rebuilt by changes, it reads the file at every run. */
+    /** {@code /update server} (ADR-034); not rebuilt by changes, it reads the file at every run. */
     final ServerCommands server;
 
     /** Changes by command run one at a time. */
@@ -191,7 +191,7 @@ public final class UpdaterModule {
         this.server.notifyJoin(player);
     }
 
-    /** {@code /cyberente update server …} and {@code info server}. */
+    /** {@code /update server …} and {@code info server}. */
     public ServerCommands server() {
         return this.server;
     }
@@ -209,7 +209,7 @@ public final class UpdaterModule {
 
     // region Entry info
     /**
-     * {@code /cyberente update info <entry>}: switches, source, versions of the last check (no new request) and
+     * {@code /update info <entry>}: switches, source, versions of the last check (no new request) and
      * backups of one entry. Async; {@code show} runs on the sender's thread, with nothing for an unknown entry.
      */
     public void info(CommandSender sender, String key, Consumer<Optional<EntryInfo>> show) {
@@ -226,7 +226,7 @@ public final class UpdaterModule {
     // endregion
 
     // region Changes by command
-    /** {@code /cyberente update enable|disable}: the whole updater. */
+    /** {@code /update enable|disable}: the whole updater. */
     public void setEnabled(CommandSender sender, boolean on) {
         change(
                 sender,
@@ -235,7 +235,7 @@ public final class UpdaterModule {
                 MessageLine.of(on ? "updater.manage.enabled" : "updater.manage.disabled"));
     }
 
-    /** {@code /cyberente update autorestart empty|countdown on|off}. */
+    /** {@code /update autorestart empty|countdown on|off}. */
     public void setAutoRestart(CommandSender sender, UpdaterConfig.RestartSwitch which, boolean on) {
         String done = switch (which) {
             case EMPTY_SERVER -> on ? "updater.manage.auto-restart-empty-on" : "updater.manage.auto-restart-empty-off";
@@ -281,7 +281,7 @@ public final class UpdaterModule {
      */
     public void setInstallMissing(CommandSender sender, String key, boolean on) {
         MessageLine done =
-                MessageLine.of(on ? "updater.manage.install-missing-on" : "updater.manage.install-missing-off", key);
+                MessageLine.of(on ? "updater.manage.installs-missing" : "updater.manage.install-missing-off", key);
         change(
                 sender,
                 key,

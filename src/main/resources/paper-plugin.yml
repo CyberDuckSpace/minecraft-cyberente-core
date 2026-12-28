@@ -35,7 +35,7 @@ permissions:
     description: Erlaubt /bank npc - NPCs für die Bank aufstellen und entfernen.
     default: op
   cyberente.money:
-    description: Erlaubt /money (/geld, /coins) - eigenes Geld.
+    description: Erlaubt /money (/coins) - eigenes Geld.
     default: true
   cyberente.money.others:
     description: /money für andere Spieler und die Bestenliste (top).
@@ -44,7 +44,7 @@ permissions:
     description: /money give, take und set.
     default: op
   cyberente.pay:
-    description: Erlaubt /pay (/bezahlen, /zahlen) - anderen Spielern Geld geben.
+    description: Erlaubt /pay - anderen Spielern Geld geben.
     default: true
   cyberente.server:
     description: Erlaubt /server und das Menü dazu - Server im Netzwerk ansehen und wechseln. NPCs darf jeder anklicken.
@@ -53,23 +53,26 @@ permissions:
     description: Erlaubt /server npc - NPCs für den Serverwechsel aufstellen und entfernen.
     default: op
   cyberente.settings:
-    description: Erlaubt /settings (/einstellungen) - eigene Einstellungen, zum Beispiel die Art der Menüs.
+    description: Erlaubt /settings - eigene Einstellungen, zum Beispiel die Art der Menüs.
     default: true
   cyberente.help:
     description: Erlaubt /cyberente help (/ce) - Befehle und Anleitungen zu den Funktionen anzeigen.
     default: true
   cyberente.update:
-    description: Erlaubt /cyberente update - Updates für die CyberEnte-Plugins, weitere Plugins aus updater.json und das Resource Pack prüfen und installieren; Update- und Neustart-Hinweise beim Join.
+    description: Erlaubt /update - Updates für die CyberEnte-Plugins, weitere Plugins aus updater.json und das Resource Pack prüfen und installieren; Update- und Neustart-Hinweise beim Join.
     default: op
   cyberente.update.manage:
-    description: Erlaubt /cyberente update enable|disable|notify|autoupdate|installmissing|prereleases|majorupdates|autorestart - Updater und die Schalter seiner Einträge ändern (wird in updater.json gespeichert).
+    description: Erlaubt /update enable|disable|notify|autoupdate|installmissing|prereleases|majorupdates|autorestart - Updater und die Schalter seiner Einträge ändern (wird in updater.json gespeichert).
     default: op
   cyberente.update.server:
-    description: Erlaubt /cyberente update server - Server-Software (Paper/Folia) prüfen und per Befehl auf einen neuen Build oder eine neue Minecraft-Version aktualisieren (aktiv nach dem Neustart); /cyberente update info server. Braucht auch cyberente.update.
+    description: Erlaubt /update server - Server-Software (Paper/Folia) prüfen und per Befehl auf einen neuen Build oder eine neue Minecraft-Version aktualisieren (aktiv nach dem Neustart); /update info server. Braucht auch cyberente.update.
     default: op
   cyberente.restart:
     description: Erlaubt /cyberente restart - Server-Neustart mit Countdown starten oder abbrechen.
     default: op
+  cyberente.summon:
+    description: Erlaubt /summon cyberente:<was> - besondere Mobs und Meteoroiden der CyberEnte-Plugins.
+    default: op
   cyberente.give:
-    description: Erlaubt /cyberente give - Items der CyberEnte-Plugins an sich oder andere geben.
+    description: Erlaubt /give und /item mit Items der CyberEnte-Plugins und von Minecraft an sich oder andere geben.
     default: op

@@ -49,7 +49,7 @@ public final class SettingsCommand extends Command implements TreeCommand {
                 "settings",
                 messages.raw("command.settings.description"),
                 messages.raw("command.settings.usage"),
-                List.of("einstellungen"));
+                List.of());
         this.setPermission(PlayerSettings.PERMISSION);
         this.settings = settings;
         this.messages = messages;

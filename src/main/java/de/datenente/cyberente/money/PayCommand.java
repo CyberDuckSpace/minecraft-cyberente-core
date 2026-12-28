@@ -48,11 +48,7 @@ final class PayCommand extends Command implements TreeCommand {
     private final Messages messages;
 
     PayCommand(MoneyService money, AccountLookup accounts, MoneyEarnings.Notice notice, Messages messages) {
-        super(
-                "pay",
-                messages.raw("command.pay.description"),
-                messages.raw("command.pay.usage"),
-                List.of("bezahlen", "zahlen"));
+        super("pay", messages.raw("command.pay.description"), messages.raw("command.pay.usage"), List.of());
         this.setPermission(PERMISSION);
         this.money = money;
         this.accounts = accounts;

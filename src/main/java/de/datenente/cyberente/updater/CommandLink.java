@@ -27,30 +27,30 @@ package de.datenente.cyberente.updater;
  * A command as a value of a {@link MessageLine}: Java players get the label, which runs the command on click (hover:
  * the command); Bedrock players have no clicks in the chat and get the command as text ({@link UpdateOutput}).
  *
- * @param command the command with the slash, e.g. {@code /cyberente update install geyser}
+ * @param command the command with the slash, e.g. {@code /update install geyser}
  * @param labelKey the message key of the clickable label, e.g. {@code updater.link.install}
  */
 public record CommandLink(String command, String labelKey) {
 
-    /** {@code /cyberente update}; the subcommands follow after a space. */
-    public static final String UPDATE = "/cyberente update";
+    /** {@code /update}; the subcommands follow after a space. */
+    public static final String UPDATE = "/update";
 
-    /** {@code /cyberente update install <key>}. */
+    /** {@code /update install <key>}. */
     static CommandLink install(String key) {
         return new CommandLink(UPDATE + " install " + key, "updater.link.install");
     }
 
-    /** {@code /cyberente update install all}. */
+    /** {@code /update install all}. */
     static CommandLink installAll() {
         return new CommandLink(UPDATE + " install " + Updater.ALL, "updater.link.install-all");
     }
 
-    /** {@code /cyberente update list [page]}. */
+    /** {@code /update list [page]}. */
     static CommandLink list(int page, String labelKey) {
         return new CommandLink(UPDATE + " list " + page, labelKey);
     }
 
-    /** {@code /cyberente update check}. */
+    /** {@code /update check}. */
     static CommandLink check() {
         return new CommandLink(UPDATE + " check", "updater.link.check");
     }

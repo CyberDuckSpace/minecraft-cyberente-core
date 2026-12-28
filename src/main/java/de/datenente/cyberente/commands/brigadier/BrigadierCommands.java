@@ -24,6 +24,7 @@
 package de.datenente.cyberente.commands.brigadier;
 
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.tree.LiteralCommandNode;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import java.util.List;
@@ -42,14 +43,24 @@ public final class BrigadierCommands {
 
     public static void register(Commands registrar, List<Command> commands) {
         for (Command command : commands) {
-            Nodes nodes = new Nodes(command);
-            LiteralArgumentBuilder<CommandSourceStack> root = nodes.root();
-            if (command instanceof TreeCommand tree) {
-                tree.arguments(root, nodes);
-            } else {
-                root.then(nodes.rest(FREE_TEXT));
-            }
-            registrar.register(root.build(), command.getDescription(), command.getAliases());
+            registrar.register(tree(command), command.getDescription(), command.getAliases());
         }
+    }
+
+    /** Adds the arguments to a command of Minecraft with the same name; its own ones stay. */
+    public static void extend(Commands registrar, Command command) {
+        // Brigadier merges nodes of the same name, only the registrar replaces them
+        registrar.getDispatcher().getRoot().addChild(tree(command));
+    }
+
+    private static LiteralCommandNode<CommandSourceStack> tree(Command command) {
+        Nodes nodes = new Nodes(command);
+        LiteralArgumentBuilder<CommandSourceStack> root = nodes.root();
+        if (command instanceof TreeCommand tree) {
+            tree.arguments(root, nodes);
+        } else {
+            root.then(nodes.rest(FREE_TEXT));
+        }
+        return root.build();
     }
 }

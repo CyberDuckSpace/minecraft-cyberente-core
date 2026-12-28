@@ -136,10 +136,10 @@ class UpdateStatusTest {
         assertEquals("updater.status.row", installable.key());
         assertEquals(List.of("Test", "3.1.0", "3.2.0"), installable.values().subList(0, 3));
         assertEquals(
-                new CommandLink("/cyberente update install test", "updater.link.install"),
+                new CommandLink("/update install test", "updater.link.install"),
                 installable.values().get(3));
         MessageLine hover = (MessageLine) installable.values().get(4);
-        assertEquals("updater.status.row-hover", hover.key());
+        assertEquals("updater.status.row-details", hover.key());
         assertEquals(MessageLine.of("updater.state.installable"), hover.values().get(1));
         assertEquals("test", hover.values().get(2));
         // a new major version only: by hand, the reason in the hover

@@ -31,7 +31,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
-/** Turns an entry of {@code updater.json} into {@link EntrySettings} for {@code /cyberente update info}. */
+/** Turns an entry of {@code updater.json} into {@link EntrySettings} for {@code /update info}. */
 final class EntrySettingsReader {
 
     /** Prefixes of the switches of the Java and the Bedrock pack, e.g. {@code java.autoUpdate}. */

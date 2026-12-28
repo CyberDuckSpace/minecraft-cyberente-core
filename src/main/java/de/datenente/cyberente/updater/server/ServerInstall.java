@@ -26,7 +26,7 @@ package de.datenente.cyberente.updater.server;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The outcome of {@code /cyberente update server install [<version> [confirm]]}.
+ * The outcome of {@code /update server install [<version> [confirm]]}.
  *
  * @param build the build it is about, if one was found
  * @param versions the known versions, for {@link Kind#UNKNOWN_VERSION}

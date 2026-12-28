@@ -33,6 +33,8 @@ import de.datenente.cyberente.inventories.LockedItemsListener;
 import de.datenente.cyberente.invsee.InvseeCommand;
 import de.datenente.cyberente.invsee.InvseeListener;
 import de.datenente.cyberente.items.ExtraItems;
+import de.datenente.cyberente.items.ExtraRegistry;
+import de.datenente.cyberente.items.ItemListSender;
 import de.datenente.cyberente.menu.MenuDialogs;
 import de.datenente.cyberente.menu.TextPage;
 import de.datenente.cyberente.messages.Messages;
@@ -50,6 +52,7 @@ import de.datenente.cyberente.scheduler.PaperFoliaTaskScheduler;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import de.datenente.cyberente.settings.PlayerSettings;
 import de.datenente.cyberente.settings.SettingsCommand;
+import de.datenente.cyberente.summon.SummonCommand;
 import de.datenente.cyberente.updater.UpdateNotifyListener;
 import de.datenente.cyberente.updater.UpdaterModule;
 import de.datenente.cyberente.updater.pack.ResourcePackListener;
@@ -59,10 +62,12 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Consumer;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import lombok.AccessLevel;
 import lombok.Getter;
+import org.bukkit.Location;
 import org.bukkit.command.Command;
 import org.bukkit.event.Listener;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -105,6 +110,9 @@ public final class CyberEnteCore extends JavaPlugin {
     @Getter(AccessLevel.NONE)
     private Command settingsCommand;
 
+    @Getter(AccessLevel.NONE)
+    private Command summonCommand;
+
     private GroupInventories groupInventories;
     private InvseeCommand invseeCommand;
     private ServerRestart serverRestart;
@@ -112,6 +120,9 @@ public final class CyberEnteCore extends JavaPlugin {
     private Network network;
     private RootCommand rootCommand;
     private final ExtraItems extraItems = new ExtraItems();
+
+    /** What {@code /summon} makes appear; each gets the place and is called on its region. */
+    private final ExtraRegistry<Consumer<Location>> summonables = new ExtraRegistry<>();
 
     @Getter(AccessLevel.NONE)
     private @Nullable MoneyModule moneyModule;
@@ -165,6 +176,8 @@ public final class CyberEnteCore extends JavaPlugin {
         this.updaterModule.start();
         listen(new UpdateNotifyListener(this.updaterModule));
         listen(new ResourcePackListener(this.updaterModule));
+        listen(new ItemListSender(this, this.extraItems));
+        this.summonCommand = new SummonCommand(this.summonables, this.taskScheduler, this.messages);
         this.rootCommand = new RootCommand(
                 this.updaterModule,
                 this.serverRestart,
@@ -173,11 +186,12 @@ public final class CyberEnteCore extends JavaPlugin {
                 this.extraItems,
                 this.taskScheduler,
                 this.messages);
-        getLifecycleManager()
-                .registerEventHandler(
-                        LifecycleEvents.COMMANDS,
-                        event -> BrigadierCommands.register(
-                                event.registrar(), List.of(this.rootCommand, this.settingsCommand)));
+        getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> {
+            BrigadierCommands.register(
+                    event.registrar(),
+                    List.of(this.rootCommand, this.rootCommand.getUpdateCommand(), this.settingsCommand));
+            for (Command command : extendedCommands()) BrigadierCommands.extend(event.registrar(), command);
+        });
         if (this.coreConfig.isMoneyEnabled()) startMoney();
 
         this.network = new Network(
@@ -206,10 +220,18 @@ public final class CyberEnteCore extends JavaPlugin {
         this.moneyModule.start(this, this.databases);
     }
 
-    /** The commands the core has registered itself, for the help of CyberEnte. */
+    /** Commands of Minecraft the core adds something to. */
+    private List<Command> extendedCommands() {
+        List<Command> commands = new ArrayList<>(this.rootCommand.getItemCommands());
+        commands.add(this.summonCommand);
+        return commands;
+    }
+
+    /** The commands the core has registered itself, for the help of CyberEnte; it has those of the root command already. */
     public List<Command> getCommands() {
         List<Command> commands = new ArrayList<>();
         commands.add(this.settingsCommand);
+        commands.addAll(extendedCommands());
         commands.addAll(this.network.getCommands());
         if (this.moneyModule != null) commands.addAll(this.moneyModule.getCommands());
         return List.copyOf(commands);

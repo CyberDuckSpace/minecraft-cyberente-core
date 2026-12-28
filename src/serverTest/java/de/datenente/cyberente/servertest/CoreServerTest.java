@@ -42,6 +42,13 @@ import org.bukkit.inventory.meta.BlockStateMeta;
 public final class CoreServerTest extends ServerTestPlugin {
 
     @Override
+    public void onEnable() {
+        getPlugin(CyberEnteCore.class).getExtraItems().addPlain("test", () -> true, () -> ItemStack.of(Material.STONE));
+        getPlugin(CyberEnteCore.class).getSummonables().add("test", () -> true, place -> {});
+        super.onEnable();
+    }
+
+    @Override
     protected void checks() {
         CyberEnteCore core = getPlugin(CyberEnteCore.class);
         check("the core runs", () -> isEnabled("CyberEnte-Core"));
@@ -52,10 +59,28 @@ public final class CoreServerTest extends ServerTestPlugin {
                     return true;
                 }));
         check("the updater is there", () -> isTrue(core.getUpdaterModule() != null, "no updater"));
-        for (String line :
-                List.of("cyberente", "cyberente update", "cyberente update help", "cyberente restart cancel")) {
+        for (String line : List.of(
+                "cyberente",
+                "cyberente update",
+                "cyberente update help",
+                "update",
+                "update help",
+                "update list 1",
+                "item",
+                "cyberente restart cancel")) {
             check("/" + line + " works without CyberEnte", () -> command(line));
         }
+        check("/item has our items and those of Minecraft", this::extendsItem);
+        check(
+                "/give has our items and those of Minecraft",
+                () -> suggests("give @a ", "cyberente:test", "minecraft:diamond"));
+        check(
+                "/summon has our things and those of Minecraft",
+                () -> suggests("summon ", "cyberente:test", "minecraft:cow"));
+        check("/summon and /give of Minecraft work", () -> {
+            isTrue(command("summon minecraft:cow 0 100 0"), "no cow");
+            isTrue(command("give @a cyberente:test 2"), "/give does not know our item");
+        });
         check("the files are in the own folder", CoreServerTest::hasMoved);
         check("texts are there", () -> isTrue(core.getMessages() != null, "no texts"));
         check("items of the NBT API are read", CoreServerTest::readsOldItems);
@@ -93,6 +118,18 @@ public final class CoreServerTest extends ServerTestPlugin {
         new NetworkChecks(this, core).run();
     }
 
+    private void extendsItem() throws Exception {
+        suggests("item ", "replace", "modify", "cyberente:test", "minecraft:diamond");
+        command("item cyberente:test");
+        command("item minecraft:diamond");
+    }
+
+    private void suggests(String line, String... expected) throws Exception {
+        List<String> words = onServer(
+                () -> getServer().getCommandMap().tabComplete(getServer().getConsoleSender(), line));
+        isTrue(words != null && words.containsAll(List.of(expected)), "only " + words);
+    }
+
     /** The build writes them where they were up to 3.1.0. */
     private static void hasMoved() {
         Path own = getPlugin(CyberEnteCore.class).getDataFolder().toPath();
@@ -100,8 +137,8 @@ public final class CoreServerTest extends ServerTestPlugin {
         isTrue(Files.notExists(own.resolveSibling("CyberEnte/updater.json")), "updater.json is still there");
     }
 
-    private void command(String line) throws Exception {
-        onServer(() -> getServer().dispatchCommand(getServer().getConsoleSender(), line));
+    private boolean command(String line) throws Exception {
+        return onServer(() -> getServer().dispatchCommand(getServer().getConsoleSender(), line));
     }
 
     /** {@code old-items.txt} was written by the Item-NBT-API 2.16.1: 41 slots with items of many kinds. */

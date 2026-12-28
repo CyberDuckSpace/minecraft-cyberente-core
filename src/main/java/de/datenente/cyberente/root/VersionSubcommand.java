@@ -25,6 +25,7 @@ package de.datenente.cyberente.root;
 
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import de.datenente.cyberente.commands.brigadier.Nodes;
+import de.datenente.cyberente.messages.ChatList;
 import de.datenente.cyberente.messages.Messages;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import java.util.List;
@@ -78,7 +79,7 @@ final class VersionSubcommand implements RootPart {
 
     @Override
     public void execute(CommandSender sender, String[] args) {
-        this.messages.send(sender, "version.header");
+        sender.sendMessage(new ChatList(this.messages).title(this.messages.text("version.header")));
         for (String plugin : PLUGINS) {
             this.versions
                     .apply(plugin)

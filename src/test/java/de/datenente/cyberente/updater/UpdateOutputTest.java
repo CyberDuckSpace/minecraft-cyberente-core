@@ -53,7 +53,7 @@ class UpdateOutputTest {
             "2.4.2",
             CommandLink.install("geyser"),
             MessageLine.of(
-                    "updater.status.row-hover",
+                    "updater.status.row-details",
                     "modrinth geyser",
                     MessageLine.of("updater.state.installable"),
                     "geyser"));
@@ -89,7 +89,7 @@ class UpdateOutputTest {
         assertEquals("\u2022 Geyser 2.4.1 \u2192 2.4.2 [installieren]", plain(line));
         ClickEvent click = click(line);
         assertEquals(ClickEvent.Action.RUN_COMMAND, click.action());
-        assertEquals("/cyberente update install geyser", ((ClickEvent.Payload.Text) click.payload()).value());
+        assertEquals("/update install geyser", ((ClickEvent.Payload.Text) click.payload()).value());
         HoverEvent<?> hover = line.children().stream()
                 .map(Component::hoverEvent)
                 .filter(event -> event != null)
@@ -102,7 +102,7 @@ class UpdateOutputTest {
     @Test
     void bedrockGetsTheCommandAsText() {
         Component line = sent(mock(Player.class), output(true), ROW);
-        assertEquals("\u2022 Geyser 2.4.1 \u2192 2.4.2 /cyberente update install geyser", plain(line));
+        assertEquals("\u2022 Geyser 2.4.1 \u2192 2.4.2 /update install geyser", plain(line));
         assertNull(click(line));
     }
 

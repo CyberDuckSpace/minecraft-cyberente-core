@@ -71,11 +71,9 @@ class EntryInfoViewTest {
     @Test
     void toggleCommandsFlipOnOffSwitches() {
         List<EntrySettings.Switch> switches = PLUGIN.switches();
+        assertEquals(Optional.of("update notify viaversion off"), EntryInfoView.toggleCommand(PLUGIN, switches.get(0)));
         assertEquals(
-                Optional.of("cyberente update notify viaversion off"),
-                EntryInfoView.toggleCommand(PLUGIN, switches.get(0)));
-        assertEquals(
-                Optional.of("cyberente update installmissing viaversion on"),
+                Optional.of("update installmissing viaversion on"),
                 EntryInfoView.toggleCommand(PLUGIN, switches.get(1)));
         // lists and switches only in the file have no toggle
         assertEquals(Optional.empty(), EntryInfoView.toggleCommand(PLUGIN, switches.get(2)));
@@ -110,7 +108,7 @@ class EntryInfoViewTest {
         assertNull(view.lines(info(), EntryInfoView.Style.FORM).get(5).clickEvent());
         // Bedrock buttons: one per on/off switch with a command
         assertEquals(
-                List.of("cyberente update notify viaversion off", "cyberente update installmissing viaversion on"),
+                List.of("update notify viaversion off", "update installmissing viaversion on"),
                 view.actions(info()).stream().map(EntryInfoView.Action::command).toList());
     }
 

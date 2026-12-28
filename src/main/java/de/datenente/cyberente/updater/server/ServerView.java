@@ -23,6 +23,7 @@
  */
 package de.datenente.cyberente.updater.server;
 
+import de.datenente.cyberente.messages.ChatList;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.updater.Backups;
 import java.nio.file.Path;
@@ -41,17 +42,17 @@ import net.kyori.adventure.text.event.HoverEvent;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The texts of {@code /cyberente update server} and {@code /cyberente update info server} (ADR-034). Versions come
+ * The texts of {@code /update server} and {@code /update info server} (ADR-034). Versions come
  * from the download API, so click commands are built here (placeholders do not work in click arguments) and only
  * with versions that match {@link FillApi#VERSION}.
  */
 public final class ServerView {
 
-    /** {@code /cyberente update server}. */
-    public static final String COMMAND = "/cyberente update server";
+    /** {@code /update server}. */
+    public static final String COMMAND = "/update server";
 
     static final String INSTALL = COMMAND + " install";
-    static final String PRE_RELEASES = "/cyberente update prereleases server ";
+    static final String PRE_RELEASES = "/update prereleases server ";
     static final String SEPARATOR = ", ";
 
     static final DateTimeFormatter TIME =
@@ -65,14 +66,14 @@ public final class ServerView {
 
     // region Check
     /**
-     * The answer to {@code /cyberente update server [check]}: what runs and what is on offer; jar and channel are in
+     * The answer to {@code /update server [check]}: what runs and what is on offer; jar and channel are in
      * the hover of the running line, the note "only by command" in the hover of the header (a missing jar stays a
      * line of its own).
      */
     public List<Component> check(ServerCheck check) {
         List<Component> lines = new ArrayList<>();
-        lines.add(this.messages
-                .text("updater.server.header")
+        lines.add(new ChatList(this.messages)
+                .title(this.messages.text("updater.server.header"))
                 .hoverEvent(HoverEvent.showText(this.messages.text("updater.server.footer"))));
         ServerPlatform platform = check.platform();
         Path jar = check.jar();
@@ -229,12 +230,12 @@ public final class ServerView {
 
     // region Info
     /**
-     * {@code /cyberente update info server}: state, channel (clickable with the manage permission), the last check
+     * {@code /update info server}: state, channel (clickable with the manage permission), the last check
      * (no new request), a pending installation and the backups.
      */
     public List<Component> info(ServerInfo info, boolean manage) {
         List<Component> lines = new ArrayList<>();
-        lines.add(this.messages.text("updater.server.info-header"));
+        lines.add(new ChatList(this.messages).title(this.messages.text("updater.server.info-header")));
         Optional<ServerCheck> last = info.lastCheck();
         lines.addAll(state(
                 info.platform(),
@@ -244,10 +245,10 @@ public final class ServerView {
                 manage));
         if (last.isPresent()) {
             lines.add(this.messages.text(
-                    "updater.server.info-last", TIME.format(last.get().time())));
+                    "updater.server.checked-at", TIME.format(last.get().time())));
             lines.addAll(offers(last.get()));
         } else {
-            lines.add(this.messages.text("updater.server.info-never"));
+            lines.add(this.messages.text("updater.server.never-checked"));
         }
         info.pending().ifPresent(pending -> lines.add(this.messages.text("updater.server.restart-pending", pending)));
         lines.add(backups(info.backups(), info.retention()));

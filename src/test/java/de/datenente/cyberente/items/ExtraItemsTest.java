@@ -24,6 +24,7 @@
 package de.datenente.cyberente.items;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -32,6 +33,7 @@ import static org.mockito.Mockito.when;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import org.bukkit.inventory.ItemStack;
 import org.junit.jupiter.api.Test;
 
@@ -48,6 +50,57 @@ class ExtraItemsTest {
         assertSame(ufo, items.create("ufo").orElseThrow());
         assertTrue(items.create("laser").isEmpty());
         assertTrue(items.create("nothing").isEmpty());
+    }
+
+    @Test
+    void onlyPlainItemsAreInGive() {
+        ExtraItems items = new ExtraItems();
+        items.addPlain("ore", () -> true, () -> mock());
+        items.addPlain("off", () -> false, () -> mock());
+        items.add("ufo", () -> true, () -> mock());
+        assertEquals(List.of("off", "ore"), items.plainIds());
+        assertTrue(items.isPlain("ore"));
+        assertFalse(items.isPlain("off"));
+        assertFalse(items.isPlain("ufo"));
+    }
+
+    @Test
+    void variantsAreMadeByTheirWords() {
+        List<Map<String, String>> made = new ArrayList<>();
+        ExtraItems items = new ExtraItems();
+        items.addVariants(
+                "car",
+                () -> true,
+                List.of(
+                        ExtraItems.Choice.listed("model", List.of("van", "bus")),
+                        ExtraItems.Choice.listed("color", List.of("red", "blue")),
+                        ExtraItems.Choice.number("kmh", 5, 100)),
+                words -> {
+                    made.add(words);
+                    return "bus".equals(words.get("model")) ? null : mock();
+                });
+        assertTrue(items.choices("nothing").isEmpty());
+        assertTrue(items.create("car").isPresent());
+        assertTrue(items.create("car", Map.of("model", "bus")).isEmpty(), "that kind is off");
+        made.clear();
+        assertEquals(2, items.all().size());
+        assertEquals(
+                List.of(
+                        Map.of("model", "van", "color", "red"),
+                        Map.of("model", "van", "color", "blue"),
+                        Map.of("model", "bus", "color", "red"),
+                        Map.of("model", "bus", "color", "blue")),
+                made);
+    }
+
+    @Test
+    void numbersHaveARange() {
+        ExtraItems.Choice speed = ExtraItems.Choice.number("kmh", 5, 100);
+        assertTrue(speed.accepts("5"));
+        assertFalse(speed.accepts("4"));
+        assertFalse(speed.accepts("101"));
+        assertFalse(speed.accepts("red"));
+        assertFalse(ExtraItems.Choice.of("size", List.of("big")).accepts("5"));
     }
 
     @Test

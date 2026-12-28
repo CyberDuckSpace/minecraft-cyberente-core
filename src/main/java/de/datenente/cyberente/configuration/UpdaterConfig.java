@@ -44,7 +44,7 @@ import java.util.logging.Logger;
 /**
  * {@code plugins/CyberEnte-Core/updater.json}: other plugins and the resource pack for the updater (ADR-026). Read on
  * start; broken entries are logged and skipped. Older layouts are migrated ({@link #migrate}); the switches can be
- * changed with {@code /cyberente update ...} ({@link #change}).
+ * changed with {@code /update ...} ({@link #change}).
  */
 public class UpdaterConfig extends JsonDocument<UpdaterObject> {
 
@@ -313,7 +313,7 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
     // region Entry info
     /**
      * One entry as it is in the file ({@code plugin} name in any case or {@link #RESOURCE_PACK_KEY}), for
-     * {@code /cyberente update info}; also entries with {@code notify: false}. Empty for an unknown key.
+     * {@code /update info}; also entries with {@code notify: false}. Empty for an unknown key.
      */
     public Optional<EntrySettings> entrySettings(String key) {
         String wanted = key.toLowerCase(Locale.ROOT);
