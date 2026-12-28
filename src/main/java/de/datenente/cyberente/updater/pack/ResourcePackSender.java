@@ -23,6 +23,7 @@
  */
 package de.datenente.cyberente.updater.pack;
 
+import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.platform.BedrockPlayers;
 import de.datenente.cyberente.utils.Message;
 import java.util.Optional;
@@ -31,6 +32,8 @@ import java.util.logging.Logger;
 import net.kyori.adventure.resource.ResourcePackInfo;
 import net.kyori.adventure.resource.ResourcePackRequest;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.event.HoverEvent;
 import org.bukkit.entity.Player;
 
 /**
@@ -46,13 +49,16 @@ public final class ResourcePackSender {
     final ResourcePackSettings settings;
     final ActivePackStore store;
     final BedrockPlayers bedrockPlayers;
+    private final Messages messages;
     /** {@code resourcePack.java.prompt} from {@code updater.json}, parsed once. */
     final Component prompt;
 
-    public ResourcePackSender(ResourcePackSettings settings, ActivePackStore store, BedrockPlayers bedrockPlayers) {
+    public ResourcePackSender(
+            ResourcePackSettings settings, ActivePackStore store, BedrockPlayers bedrockPlayers, Messages messages) {
         this.settings = settings;
         this.store = store;
         this.bedrockPlayers = bedrockPlayers;
+        this.messages = messages;
         this.prompt = Message.text(String.join("\n", settings.java().prompt()));
     }
 
@@ -77,5 +83,17 @@ public final class ResourcePackSender {
                 .prompt(this.prompt)
                 .replace(false)
                 .build());
+    }
+
+    /** Tells a player without the pack what is missing, with a link to it. */
+    public void offer(Player player) {
+        if (!this.settings.sendsJava()) return;
+        this.store.activePack().ifPresent(pack -> {
+            Component link = this.messages
+                    .text("updater.pack.download")
+                    .clickEvent(ClickEvent.openUrl(pack.url().toString()))
+                    .hoverEvent(HoverEvent.showText(this.messages.text("updater.pack.download-hover")));
+            this.messages.send(player, "updater.pack.missing", link);
+        });
     }
 }
