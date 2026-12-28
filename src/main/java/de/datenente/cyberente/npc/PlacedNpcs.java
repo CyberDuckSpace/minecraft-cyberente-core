@@ -32,6 +32,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Logger;
 import java.util.stream.Collectors;
 import org.bukkit.Chunk;
+import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Entity;
@@ -44,6 +45,7 @@ import org.bukkit.event.entity.EntityRemoveEvent;
 import org.bukkit.event.world.EntitiesLoadEvent;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.util.RayTraceResult;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -118,9 +120,22 @@ final class PlacedNpcs implements NpcGroup, Listener {
                 .set(STAND_IN_MARK, PersistentDataType.STRING, npc.getUniqueId().toString());
     }
 
-    /** The NPC the player looks at. On the player's thread. */
+    /**
+     * The NPC the player looks at. On the player's thread. {@link Player#getTargetEntity} does not find them, because
+     * nobody bumps into them.
+     */
     Optional<String> lookedAt(Player player) {
-        return Optional.ofNullable(player.getTargetEntity(LOOK_DISTANCE)).map(this::jobOf);
+        Location eyes = player.getEyeLocation();
+        RayTraceResult hit = eyes.getWorld()
+                .rayTrace(
+                        eyes,
+                        eyes.getDirection(),
+                        LOOK_DISTANCE,
+                        FluidCollisionMode.NEVER,
+                        true,
+                        0,
+                        entity -> jobOf(entity) != null);
+        return Optional.ofNullable(hit).map(RayTraceResult::getHitEntity).map(this::jobOf);
     }
 
     /**
