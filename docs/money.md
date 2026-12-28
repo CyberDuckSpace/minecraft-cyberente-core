@@ -55,10 +55,10 @@ einzahlen, auf dem anderen abheben.
 
 | Befehl | Alias | Beschreibung | Permission | Standard |
 |---|---|---|---|---|
-| `/money` | `/geld`, `/coins` | Dein Geld | `cyberente.money` | alle |
+| `/money` | `/coins` | Dein Geld | `cyberente.money` | alle |
 | `/money <spieler>`, `/money top` | | Geld eines anderen, die zehn reichsten Spieler | `cyberente.money.others` | OP |
 | `/money give\|take\|set <spieler> <betrag>` | | Geld geben, abziehen, festlegen. Steht mit Namen des Admins im Protokoll | `cyberente.money.manage` | OP |
-| `/pay <spieler> <betrag>` | `/bezahlen`, `/zahlen` | Gibt einem Spieler von deinem Geld, auch wenn er offline ist | `cyberente.pay` | alle |
+| `/pay <spieler> <betrag>` | – | Gibt einem Spieler von deinem Geld, auch wenn er offline ist | `cyberente.pay` | alle |
 | `/bank` | | Öffnet die Bank (nur mit `bank`) | `cyberente.bank` | alle |
 | `/bank deposit\|withdraw <betrag\|all>` | | Zahlt ein oder hebt ab | `cyberente.bank` | alle |
 | `/bank npc create\|remove` | | Stellt an deinem Platz eine Bank auf, entfernt die nächste (bis 8 Blöcke) | `cyberente.bank.npc` | OP |

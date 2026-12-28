@@ -150,7 +150,7 @@ public record UpdateStatus(
     }
 
     /**
-     * One row of {@code /cyberente update check}: target, installed version, the version on offer (only if there
+     * One row of {@code /update check}: target, installed version, the version on offer (only if there
      * is a newer one), state and source.
      */
     public MessageLine row() {
@@ -177,7 +177,7 @@ public record UpdateStatus(
     MessageLine suggestion() {
         String key = this.target.key();
         MessageLine details = MessageLine.of(
-                "updater.status.row-hover", this.target.source().describe(), MessageLine.of(stateKey()), key);
+                "updater.status.row-details", this.target.source().describe(), MessageLine.of(stateKey()), key);
         Object action =
                 state() == State.INSTALLABLE ? CommandLink.install(key) : MessageLine.of("updater.status.by-hand");
         return MessageLine.of(

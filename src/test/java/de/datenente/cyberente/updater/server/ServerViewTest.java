@@ -86,12 +86,12 @@ class ServerViewTest {
                 .filter(line -> plain(line).contains("Build 277"))
                 .findFirst()
                 .orElseThrow();
-        assertEquals("/cyberente update server install", click(patch));
+        assertEquals("/update server install", click(patch));
         Component newer = lines.stream()
                 .filter(line -> plain(line).contains("26.4"))
                 .findFirst()
                 .orElseThrow();
-        assertEquals("/cyberente update server install 26.4", click(newer));
+        assertEquals("/update server install 26.4", click(newer));
         Component experimental = lines.stream()
                 .filter(line -> plain(line).contains("26.5"))
                 .findFirst()
@@ -106,7 +106,7 @@ class ServerViewTest {
         List<Component> lines = new ServerView(MESSAGES).install(confirm, PAPER, Path.of("server.jar"));
         assertTrue(plain(lines.getFirst()).contains("26.3"), plain(lines.getFirst()));
         assertTrue(lines.size() > 3);
-        assertEquals("/cyberente update server install 26.4 confirm", click(lines.getLast()));
+        assertEquals("/update server install 26.4 confirm", click(lines.getLast()));
 
         ServerInstall locked =
                 ServerInstall.of(ServerInstall.Kind.LOCKED, "26.3", build("26.3", 277, ServerChannel.STABLE));

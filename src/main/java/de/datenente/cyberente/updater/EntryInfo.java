@@ -28,7 +28,7 @@ import java.time.Instant;
 import org.jspecify.annotations.Nullable;
 
 /**
- * What {@code /cyberente update info <entry>} shows: the entry as in the file, what the last check found (no new
+ * What {@code /update info <entry>} shows: the entry as in the file, what the last check found (no new
  * request) and the copies in the backup folder.
  *
  * @param settings switches and source from {@code updater.json}

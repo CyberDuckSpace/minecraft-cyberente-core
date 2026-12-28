@@ -36,7 +36,7 @@ import lombok.Setter;
 /**
  * {@code plugins/CyberEnte-Core/updater.json}. Gson keeps the defaults below for keys missing in the file; the file is
  * saved once on start, so new keys show up. Changes need a restart, except those made with
- * {@code /cyberente update enable|disable|notify|autoupdate|installmissing|prereleases|majorupdates|autorestart}.
+ * {@code /update enable|disable|notify|autoupdate|installmissing|prereleases|majorupdates|autorestart}.
  */
 @Getter
 @Setter
@@ -61,11 +61,11 @@ public class UpdaterObject {
     // ones with installMissing are installed if they are not there
     List<PluginOptions> cyberente = PluginOptions.own();
     // Other plugins: checked on start and every checkIntervalMinutes, installed automatically (autoUpdate, default
-    // true) or on /cyberente update install. Not installed ones are skipped, unless installMissing is true.
+    // true) or on /update install. Not installed ones are skipped, unless installMissing is true.
     List<PluginOptions> plugins = PluginOptions.defaults();
     // The CyberEnte resource pack (Java: sent on join, Bedrock: files for Geyser)
     ResourcePackOptions resourcePack = new ResourcePackOptions();
-    // The server software (Paper or Folia): only updated by command (/cyberente update server), never on its own
+    // The server software (Paper or Folia): only updated by command (/update server), never on its own
     ServerOptions server = new ServerOptions();
     // Restart the server on its own after automatic installations (off by default)
     AutoRestartOptions autoRestart = new AutoRestartOptions();
@@ -96,10 +96,10 @@ public class UpdaterObject {
         Boolean enabled;
         // Check and report this entry; false = ignored: not checked, not reported, not installed (default true)
         Boolean notify;
-        // true = installed after a check without a command; false = only with /cyberente update install (default true)
+        // true = installed after a check without a command; false = only with /update install (default true)
         Boolean autoUpdate;
         // true = installed from its source when it is not on the server, like an update (autoUpdate
-        // or /cyberente update install); false = not installed ones are skipped (default false; true at CyberEnte,
+        // or /update install); false = not installed ones are skipped (default false; true at CyberEnte,
         // Space, Geyser, Floodgate, ViaVersion and ViaBackwards)
         Boolean installMissing;
         // Kinds of pre-releases offered besides stable releases: alpha, beta, rc, snapshot, any (default [] = only

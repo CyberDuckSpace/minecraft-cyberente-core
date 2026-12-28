@@ -47,7 +47,7 @@ public interface RootPart {
     /**
      * A line in the list of commands.
      *
-     * @param name the words after the slash, e.g. {@code cyberente update}
+     * @param name the words after the slash, e.g. {@code update}
      */
     record Entry(String name, String permission, String description, String usage) {}
 }

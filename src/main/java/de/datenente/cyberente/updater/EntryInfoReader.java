@@ -32,7 +32,7 @@ import java.util.List;
 import java.util.Optional;
 import org.bukkit.plugin.Plugin;
 
-/** Collects what {@code /cyberente update info} shows about one entry. Async only (reads the backup folder). */
+/** Collects what {@code /update info} shows about one entry. Async only (reads the backup folder). */
 final class EntryInfoReader {
 
     final Plugin plugin;

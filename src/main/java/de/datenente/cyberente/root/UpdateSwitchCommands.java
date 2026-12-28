@@ -47,7 +47,7 @@ import java.util.Optional;
 import java.util.function.Consumer;
 import org.bukkit.command.CommandSender;
 
-/** The switches of {@code /cyberente update}: changes in {@code updater.json}, see {@link UpdateSubcommand}. */
+/** The switches of {@code /update}: changes in {@code updater.json}, see {@link UpdateSubcommand}. */
 final class UpdateSwitchCommands {
 
     final UpdaterModule updater;

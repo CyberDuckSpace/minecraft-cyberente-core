@@ -26,6 +26,7 @@ package de.datenente.cyberente.root;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import de.datenente.cyberente.commands.brigadier.Nodes;
 import de.datenente.cyberente.menu.TextPage;
+import de.datenente.cyberente.messages.ChatList;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.platform.BedrockPlayers;
 import de.datenente.cyberente.restart.ServerRestart;
@@ -43,7 +44,7 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
 /**
- * {@code /cyberente update} (permission {@code cyberente.update}). The words after {@code update}:
+ * {@code /update} (permission {@code cyberente.update}). The words after {@code update}:
  *
  * <ul>
  *   <li>none: the entries with something to do from the last check, else one line ({@link Updater#status})
@@ -132,15 +133,15 @@ final class UpdateSubcommand implements RootPart {
     public List<Entry> entries() {
         return List.of(
                 new Entry(
-                        "cyberente update",
+                        "update",
                         Updater.PERMISSION,
                         this.messages.raw("command.cyberente.update.summary"),
-                        this.messages.raw("command.cyberente.update.syntax")),
+                        this.messages.raw("command.update.syntax")),
                 new Entry(
-                        "cyberente update server",
+                        "update server",
                         ServerCommands.PERMISSION,
                         this.messages.raw("command.cyberente.update-server.summary"),
-                        this.messages.raw("command.cyberente.update-server.syntax")));
+                        this.messages.raw("command.update-server.syntax")));
     }
 
     @Override
@@ -283,22 +284,23 @@ final class UpdateSubcommand implements RootPart {
      * @param wrong true after a wrong or incomplete subcommand
      */
     void showHelp(CommandSender sender, boolean wrong) {
-        this.messages.send(sender, wrong ? "updater.help.wrong" : "updater.help.header");
-        this.messages.send(sender, "updater.help.commands");
+        if (wrong) this.messages.send(sender, "updater.help.wrong");
+        else sender.sendMessage(new ChatList(this.messages).title(this.messages.text("updater.help.header")));
+        this.messages.send(sender, "updater.help.all");
         List<String> targets = this.updater.updater().targetKeys();
         if (targets.isEmpty()) {
-            this.messages.send(sender, "updater.help.no-targets");
+            this.messages.send(sender, "updater.help.without-targets");
         } else {
             this.messages.send(sender, "updater.help.targets", String.join(", ", targets));
         }
         if (sender.hasPermission(UpdaterModule.MANAGE_PERMISSION)) {
             this.messages.send(
                     sender,
-                    "updater.help.manage",
+                    "updater.help.switches",
                     String.join(", ", this.updater.entryKeys()),
                     String.join(", ", this.updater.installMissingKeys()));
         }
-        if (sender.hasPermission(ServerCommands.PERMISSION)) this.messages.send(sender, "updater.help.server");
+        if (sender.hasPermission(ServerCommands.PERMISSION)) this.messages.send(sender, "updater.help.server-software");
         if (sender.hasPermission(ServerRestart.PERMISSION)) this.messages.send(sender, "updater.help.restart");
     }
 

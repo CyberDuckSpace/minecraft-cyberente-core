@@ -141,6 +141,21 @@ class MessagesTest {
         assertTrue(!written.contains("gibt.es.nicht"));
     }
 
+    /** The file of a server has all texts, also those nobody changed. */
+    @Test
+    void oldDefaultsWithTheirTopicBecomeTheNewOnes(@TempDir Path folder) throws IOException {
+        Path file = folder.resolve("messages.json");
+        String topic = "<gradient:#ffb300:#ffe57f><bold>Bank</bold></gradient> <dark_gray>\u00BB</dark_gray> ";
+        String now = Messages.bundled(LOGGER).raw("bank.off");
+        String json = "{\"bank.off\": \"" + topic + now + "\", \"bank.full\": \"" + topic + "Eigener Text\"}";
+        Files.writeString(file, json, StandardCharsets.UTF_8);
+        Messages messages = new Messages(LOGGER, folder);
+        messages.load();
+        assertEquals(now, messages.raw("bank.off"));
+        assertEquals(topic + "Eigener Text", messages.raw("bank.full"), "somebody wrote this");
+        assertTrue(!Files.readString(file, StandardCharsets.UTF_8).contains(topic + now), "the file is up to date");
+    }
+
     /** Another plugin has its own class loader, like on the server. */
     @Test
     void readsTheTextsOfAnotherPlugin(@TempDir Path jar, @TempDir Path folder) throws Exception {

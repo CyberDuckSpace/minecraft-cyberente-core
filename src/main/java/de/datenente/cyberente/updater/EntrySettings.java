@@ -27,7 +27,7 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 /**
- * One entry of {@code updater.json} as it is in the file, for {@code /cyberente update info <entry>}: its switches
+ * One entry of {@code updater.json} as it is in the file, for {@code /update info <entry>}: its switches
  * and its source. Read from the file, so it is there even when the updater is off or the entry is ignored.
  *
  * @param name the plugin name ({@code ResourcePack} for the resource pack)
@@ -75,7 +75,7 @@ public record EntrySettings(String name, String key, Group group, String source,
             this.word = word;
         }
 
-        /** The word after {@code /cyberente update}, e.g. {@code autoupdate}. */
+        /** The word after {@code /update}, e.g. {@code autoupdate}. */
         public String word() {
             return this.word;
         }

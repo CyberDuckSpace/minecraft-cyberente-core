@@ -23,6 +23,7 @@
  */
 package de.datenente.cyberente.updater;
 
+import de.datenente.cyberente.messages.ChatList;
 import de.datenente.cyberente.messages.Messages;
 import java.time.Duration;
 import java.time.Instant;
@@ -36,7 +37,7 @@ import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
 
 /**
- * The text of {@code /cyberente update info <entry>} ({@link EntryInfo}). In the chat the switches are clickable for
+ * The text of {@code /update info <entry>} ({@link EntryInfo}). In the chat the switches are clickable for
  * senders with {@link UpdaterModule#MANAGE_PERMISSION}: a click runs the existing switch command (on/off) or suggests
  * it ({@code preReleases}). Bedrock players get the same lines in a dialog and one button per on/off switch
  * ({@link #actions}).
@@ -44,7 +45,7 @@ import net.kyori.adventure.text.event.HoverEvent;
 public final class EntryInfoView {
 
     /** The switch commands start with this (without the slash). */
-    static final String COMMAND_PREFIX = "cyberente update ";
+    static final String COMMAND_PREFIX = "update ";
 
     static final String SLASH = "/";
     static final String ON = "on";
@@ -57,7 +58,7 @@ public final class EntryInfoView {
     /**
      * A button for Bedrock: flips one switch with its command.
      *
-     * @param command the command without the slash, e.g. {@code cyberente update notify viaversion off}
+     * @param command the command without the slash, e.g. {@code update notify viaversion off}
      */
     public record Action(Component label, String command) {}
 
@@ -89,7 +90,7 @@ public final class EntryInfoView {
     public List<Component> lines(EntryInfo info, Style style) {
         EntrySettings settings = info.settings();
         List<Component> lines = new ArrayList<>();
-        lines.add(this.messages.text("updater.info.header", settings.name()));
+        lines.add(new ChatList(this.messages).title(this.messages.text("updater.info.header", settings.name())));
         lines.add(this.messages.text(
                 "updater.info.source", settings.source(), settings.group().section()));
         Component versions = this.messages.text(
@@ -100,7 +101,7 @@ public final class EntryInfoView {
         Instant lastCheck = info.lastCheck();
         Component checked = lastCheck == null
                 ? this.messages.text("updater.info.never-checked")
-                : this.messages.text("updater.info.last-check", TIME.format(lastCheck));
+                : this.messages.text("updater.info.checked-at", TIME.format(lastCheck));
         if (style.hover) {
             lines.add(versions.hoverEvent(HoverEvent.showText(checked)));
         } else {
@@ -167,7 +168,7 @@ public final class EntryInfoView {
     }
 
     /**
-     * The command that flips an on/off switch, e.g. {@code cyberente update notify viaversion off}; empty for lists
+     * The command that flips an on/off switch, e.g. {@code update notify viaversion off}; empty for lists
      * and switches only in the file. For the resource pack {@code autoupdate} sets Java and Bedrock together.
      */
     static Optional<String> toggleCommand(EntrySettings settings, EntrySettings.Switch entry) {

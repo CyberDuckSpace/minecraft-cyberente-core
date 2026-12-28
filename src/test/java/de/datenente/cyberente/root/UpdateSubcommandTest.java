@@ -83,14 +83,14 @@ class UpdateSubcommandTest {
 
         command.execute(admin, new String[] {"update"});
         verify(module.updater()).status(admin);
-        verify(messages, never()).send(admin, "updater.help.header");
+        verify(messages, never()).text("updater.help.header");
         command.execute(admin, new String[] {"update", "Help"});
         verify(module.updater(), never()).check(any());
-        verify(messages).send(admin, "updater.help.header");
-        verify(messages).send(admin, "updater.help.commands");
+        verify(messages).text("updater.help.header");
+        verify(messages).send(admin, "updater.help.all");
         // the updater is off (no targets): says so instead of an empty list
-        verify(messages).send(admin, "updater.help.no-targets");
-        verify(messages).send(admin, "updater.help.manage", "viaversion, resourcepack", "viaversion");
+        verify(messages).send(admin, "updater.help.without-targets");
+        verify(messages).send(admin, "updater.help.switches", "viaversion, resourcepack", "viaversion");
         verify(messages).send(admin, "updater.help.restart");
 
         command.execute(admin, new String[] {"update", "check"});
@@ -99,6 +99,22 @@ class UpdateSubcommandTest {
         command.execute(admin, new String[] {"update", "check", "now"});
         verify(messages, times(2)).send(admin, "updater.help.wrong");
         verify(module.updater()).check(admin);
+    }
+
+    @Test
+    void theShortCommandDoesTheSame() {
+        UpdaterModule module = module();
+        Messages messages = mock(Messages.class);
+        when(messages.raw(any())).thenReturn("");
+        UpdateSubcommand update = command(module, messages);
+        ShortCommand command = new ShortCommand(update, update.entries().getFirst());
+        assertEquals("update", command.getName());
+        CommandSender op = sender(false);
+
+        command.execute(op, "update", new String[0]);
+        verify(module.updater()).status(op);
+        command.execute(op, "update", new String[] {"install", "viaversion"});
+        verify(module.updater()).install(op, "viaversion");
     }
 
     @Test
@@ -130,7 +146,7 @@ class UpdateSubcommandTest {
 
         command.execute(op, new String[] {"update", "help"});
         verify(messages).send(op, "updater.help.targets", "viaversion, resourcepack");
-        verify(messages, never()).send(op, "updater.help.manage", "viaversion, resourcepack", "viaversion");
+        verify(messages, never()).send(op, "updater.help.switches", "viaversion, resourcepack", "viaversion");
         verify(messages, never()).send(op, "updater.help.restart");
     }
 
@@ -226,7 +242,7 @@ class UpdateSubcommandTest {
         command.execute(admin, new String[] {"update", "server", "upgrade"});
         verify(server, times(3)).install(any(), any(), anyBoolean());
         verify(messages, times(2)).send(admin, "updater.help.wrong");
-        verify(messages, times(2)).send(admin, "updater.help.server");
+        verify(messages, times(2)).send(admin, "updater.help.server-software");
 
         command.execute(admin, new String[] {"update", "info", "server"});
         verify(server).info(admin, true);

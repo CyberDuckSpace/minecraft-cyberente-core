@@ -92,15 +92,16 @@ class UpdateReportTest {
     void statusWithUpdatesNamesOnlyThem() {
         List<MessageLine> lines =
                 UpdateReport.status(List.of(status(UpdateCandidates.NONE), installable(), installable()), PLAN);
-        assertEquals(List.of("updater.status.header", "updater.status.row", "updater.status.row"), keys(lines));
-        MessageLine header = lines.getFirst();
+        assertEquals(List.of("chat.title", "updater.status.row", "updater.status.row"), keys(lines));
+        MessageLine header = (MessageLine) lines.getFirst().values().getFirst();
+        assertEquals("updater.status.header", header.key());
         assertEquals(2, header.values().get(0));
         assertEquals(PLAN, header.values().get(1));
         assertEquals(
-                new CommandLink("/cyberente update install all", "updater.link.install-all"),
+                new CommandLink("/update install all", "updater.link.install-all"),
                 header.values().get(2));
         assertEquals(
-                new CommandLink("/cyberente update list 1", "updater.link.list"),
+                new CommandLink("/update list 1", "updater.link.list"),
                 header.values().get(3));
     }
 
@@ -108,7 +109,7 @@ class UpdateReportTest {
     void statusWithOnlyManualUpdatesOffersNoInstallAll() {
         UpdateStatus major = status(new UpdateCandidates(null, strict("4.0.0"), strict("4.0.0")));
         List<MessageLine> lines = UpdateReport.status(List.of(major), PLAN);
-        assertEquals(List.of("updater.status.header-by-hand", "updater.status.row"), keys(lines));
+        assertEquals(List.of("chat.title", "updater.status.row"), keys(lines));
     }
 
     @Test
@@ -128,24 +129,23 @@ class UpdateReportTest {
         assertEquals(2, UpdateReport.pages(9));
 
         List<MessageLine> first = UpdateReport.page(statuses, 1, PLAN);
-        assertEquals(MessageLine.of("updater.list.header", 1, 2, PLAN), first.getFirst());
+        assertEquals(title(MessageLine.of("updater.list.title", PLAN)), first.getFirst());
         assertEquals(1 + UpdateReport.PAGE_SIZE + 1, first.size());
         assertEquals(
-                MessageLine.of("updater.list.nav", "", 1, 2, CommandLink.list(2, "updater.link.next")),
+                MessageLine.of("chat.pages", MessageLine.of("chat.first"), 1, 2, CommandLink.list(2, "chat.next")),
                 first.getLast());
 
         // beyond the last page: the last one
         List<MessageLine> last = UpdateReport.page(statuses, 7, PLAN);
-        assertEquals(MessageLine.of("updater.list.header", 2, 2, PLAN), last.getFirst());
+        assertEquals(title(MessageLine.of("updater.list.title", PLAN)), last.getFirst());
         assertEquals(1 + 2 + 1, last.size());
         assertEquals(
-                MessageLine.of("updater.list.nav", CommandLink.list(1, "updater.link.previous"), 2, 2, ""),
+                MessageLine.of("chat.pages", CommandLink.list(1, "chat.previous"), 2, 2, MessageLine.of("chat.last")),
                 last.getLast());
 
         // one page: no line to turn; nothing checked yet: a click on check
         assertEquals(
-                List.of("updater.list.header", "updater.row.current"),
-                keys(UpdateReport.page(statuses.subList(0, 1), 1, PLAN)));
+                List.of("chat.title", "updater.row.current"), keys(UpdateReport.page(statuses.subList(0, 1), 1, PLAN)));
         assertEquals(List.of(UpdateReport.notChecked()), UpdateReport.page(List.of(), 1, PLAN));
     }
 
@@ -210,7 +210,7 @@ class UpdateReportTest {
                 List.of(MessageLine.of("updater.install.up-to-date", "Test", "3.1.0")),
                 UpdateReport.notInstalled(current, false));
         assertEquals(
-                List.of("updater.install.header", "updater.install.nothing-all"),
+                List.of("chat.title", "updater.install.nothing-all"),
                 keys(UpdateReport.installResult(List.of(), List.of())));
         assertEquals(
                 "updater.restart-pending",
@@ -222,7 +222,7 @@ class UpdateReportTest {
         assertTrue(UpdateReport.onJoin(List.of(status(UpdateCandidates.NONE)), List.of(), PLAN)
                 .isEmpty());
         List<MessageLine> join = UpdateReport.onJoin(List.of(installable()), List.of("Test"), PLAN);
-        assertEquals(List.of("updater.status.header", "updater.status.row", "updater.restart-pending"), keys(join));
+        assertEquals(List.of("chat.title", "updater.status.row", "updater.restart-pending"), keys(join));
         // after an automatic run: the restart notice only together with an installation
         assertTrue(
                 UpdateReport.afterAutomaticRun(List.of(status(UpdateCandidates.NONE)), List.of(), List.of("Test"), PLAN)
@@ -248,5 +248,9 @@ class UpdateReportTest {
         assertEquals(
                 MessageLine.of("updater.auto-restart.both", 30, 120),
                 UpdateReport.autoRestart(new AutoRestartSettings(true, true, 120, 30)));
+    }
+
+    private static MessageLine title(MessageLine title) {
+        return MessageLine.of("chat.title", title);
     }
 }

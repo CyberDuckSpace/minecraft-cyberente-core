@@ -287,12 +287,7 @@ class UpdaterTest {
         // compact: the manual one as a suggestion, the automatic one in one line, then the restart notice
         List<String> keys = lines.stream().map(MessageLine::key).toList();
         assertEquals(
-                List.of(
-                        "updater.status.header",
-                        "updater.status.row",
-                        "updater.auto.summary",
-                        "updater.restart-pending"),
-                keys);
+                List.of("chat.title", "updater.status.row", "updater.auto.summary", "updater.restart-pending"), keys);
         assertEquals("Manual", lines.get(1).values().getFirst());
         assertEquals("Auto 3.2.0", lines.get(2).values().getFirst());
         // the overview shows the installed target as ready
@@ -310,7 +305,7 @@ class UpdaterTest {
         assertEquals(List.of(UpdateReport.notChecked()), updater.statusLines());
         updater.runs.checkAll();
         assertEquals(
-                List.of("updater.status.header", "updater.status.row"),
+                List.of("chat.title", "updater.status.row"),
                 updater.statusLines().stream().map(MessageLine::key).toList());
         // nothing to check at all
         Updater empty = updater(folder, mock(TaskScheduler.class), AutoRestartSettings.OFF, critical);

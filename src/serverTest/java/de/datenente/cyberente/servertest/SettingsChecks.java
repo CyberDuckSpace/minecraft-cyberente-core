@@ -56,8 +56,8 @@ final class SettingsChecks {
     }
 
     void run() {
-        this.test.check("/settings and /einstellungen are there", () -> {
-            for (String name : List.of("settings", "einstellungen")) {
+        this.test.check("/settings is there", () -> {
+            for (String name : List.of("settings")) {
                 CoreServerTest.isTrue(this.test.getServer().getCommandMap().getCommand(name) != null, "no /" + name);
             }
         });

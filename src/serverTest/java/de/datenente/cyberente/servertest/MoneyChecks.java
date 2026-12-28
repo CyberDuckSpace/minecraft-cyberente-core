@@ -264,7 +264,7 @@ final class MoneyChecks {
         await(this.core.getDatabases().getPlayerDatabase().createOrUpdate(ben, name));
         console.run("money give " + name + " 40");
         eventually(() -> await(this.one.balance(ben)) == 40, "give");
-        console.run("geld take " + name + " 15");
+        console.run("coins take " + name + " 15");
         eventually(() -> await(this.one.balance(ben)) == 25, "take");
         console.run("money set " + name + " 3");
         eventually(() -> await(this.one.balance(ben)) == 3, "set");

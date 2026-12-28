@@ -48,7 +48,7 @@ class VersionSubcommandTest {
         command.execute(sender, new String[] {"version"});
 
         InOrder order = inOrder(messages);
-        order.verify(messages).send(sender, "version.header");
+        order.verify(messages).text("version.header");
         order.verify(messages).send(sender, "version.line", "CyberEnte-Core", "3.1.1");
         order.verify(messages).send(sender, "version.line", "CyberEnte-Space", "0.2.3");
         order.verify(messages).send(sender, "version.server", "Paper 26.3");

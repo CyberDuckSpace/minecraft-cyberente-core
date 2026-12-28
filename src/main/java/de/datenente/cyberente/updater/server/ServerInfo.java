@@ -31,7 +31,7 @@ import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
 /**
- * What {@code /cyberente update info server} shows (ADR-034): the running platform, its jar, the offered channels,
+ * What {@code /update info server} shows (ADR-034): the running platform, its jar, the offered channels,
  * the last check (no new request), an installation waiting for the restart and the backups of the server jar.
  */
 public record ServerInfo(
