@@ -23,6 +23,7 @@
  */
 package de.datenente.cyberente.whitelist;
 
+import de.datenente.cyberente.hibernate.SharedColumns;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -52,6 +53,6 @@ public class SQLWhitelistImport {
     @Column(nullable = false, length = SQLWhitelist.LIST_LENGTH)
     String server;
 
-    @Column(nullable = false, columnDefinition = SQLWhitelist.TIME_COLUMN)
+    @Column(nullable = false, columnDefinition = SharedColumns.TIME)
     LocalDateTime imported;
 }

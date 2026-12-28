@@ -24,83 +24,26 @@
 package de.datenente.cyberente.whitelist;
 
 import de.datenente.cyberente.messages.Messages;
-import de.datenente.cyberente.network.Person;
 import de.datenente.cyberente.scheduler.TaskScheduler;
-import java.time.Duration;
-import java.util.List;
-import java.util.concurrent.Executor;
-import java.util.concurrent.RejectedExecutionException;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.logging.Level;
-import java.util.logging.Logger;
+import java.util.function.Consumer;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerKickEvent;
 
-/**
- * Reads the list often, so that what another server or a website changes also arrives here: whoever was taken off it has to
- * leave. Without an answer of the database everybody who is here may stay.
- */
-final class WhitelistWatch {
+/** Whoever is taken off the list while he plays has to leave, OPs do not. */
+final class WhitelistWatch implements Consumer<Snapshot> {
 
-    static final Duration PERIOD = Duration.ofSeconds(5);
-
-    private final Logger logger;
-    private final Whitelist whitelist;
-    private final Executor executor;
     private final TaskScheduler scheduler;
     private final Messages messages;
-    private final AtomicBoolean waiting = new AtomicBoolean();
-    private volatile Snapshot last = Snapshot.EMPTY;
-    private volatile boolean failed;
 
-    /** @param executor database threads */
-    WhitelistWatch(Logger logger, Whitelist whitelist, Executor executor, TaskScheduler scheduler, Messages messages) {
-        this.logger = logger;
-        this.whitelist = whitelist;
-        this.executor = executor;
+    WhitelistWatch(TaskScheduler scheduler, Messages messages) {
         this.scheduler = scheduler;
         this.messages = messages;
     }
 
-    /** Not before the first tick: only then the server surely has the whitelist of Minecraft, which is taken only once. */
-    void start() {
-        this.scheduler.runGlobalLater(() -> this.scheduler.runAsyncTimer(handle -> check(), Duration.ZERO, PERIOD), 1);
-    }
-
-    /** Names on the list, from memory. */
-    List<String> names() {
-        return this.last.players().stream().map(Person::name).toList();
-    }
-
-    /** Reads the list now. Never more than one waits: a slow database must not pile them up. */
-    void check() {
-        if (!this.waiting.compareAndSet(false, true)) return;
-        try {
-            this.executor.execute(() -> {
-                this.waiting.set(false);
-                read();
-            });
-        } catch (RejectedExecutionException ex) {
-            this.waiting.set(false);
-            this.logger.fine("The database is closed already.");
-        }
-    }
-
-    private void read() {
-        Snapshot now;
-        try {
-            now = this.whitelist.read();
-        } catch (RuntimeException ex) {
-            if (!this.failed) {
-                this.logger.log(Level.WARNING, "No whitelist, only OPs can join until it is back: " + ex.getMessage());
-            }
-            this.failed = true;
-            return;
-        }
-        if (this.failed) this.logger.info("The whitelist is back.");
-        this.failed = false;
-        this.last = now;
+    /** From any thread. */
+    @Override
+    public void accept(Snapshot now) {
         for (Player player : Bukkit.getOnlinePlayers()) {
             if (now.mustLeave(player.getUniqueId())) this.scheduler.runOn(player, () -> sendAway(player), null);
         }

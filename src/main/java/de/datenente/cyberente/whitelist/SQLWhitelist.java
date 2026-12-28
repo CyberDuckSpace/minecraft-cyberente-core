@@ -23,6 +23,7 @@
  */
 package de.datenente.cyberente.whitelist;
 
+import de.datenente.cyberente.hibernate.SharedColumns;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -37,12 +38,6 @@ import java.time.LocalDateTime;
 @Table(name = "whitelist_lists")
 public class SQLWhitelist {
 
-    /** Binary: compared exactly, not like text. */
-    static final String UUID_COLUMN = "varchar(36) character set ascii collate ascii_bin";
-
-    /** UTC, from the clock of the database. */
-    static final String TIME_COLUMN = "datetime(3)";
-
     /** Case does not matter when a player is looked for by name. */
     static final String NAME_COLUMN = "varchar(64) character set utf8mb4 collate utf8mb4_general_ci";
 
@@ -56,11 +51,11 @@ public class SQLWhitelist {
     @Column(nullable = false)
     boolean enabled;
 
-    @Column(nullable = false, columnDefinition = TIME_COLUMN)
+    @Column(nullable = false, columnDefinition = SharedColumns.TIME)
     LocalDateTime changed;
 
     /** Null for the console. */
-    @Column(columnDefinition = UUID_COLUMN)
+    @Column(columnDefinition = SharedColumns.UUID)
     String changedByUuid;
 
     @Column(nullable = false, columnDefinition = NAME_COLUMN)

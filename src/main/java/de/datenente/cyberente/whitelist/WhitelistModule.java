@@ -47,9 +47,9 @@ public final class WhitelistModule {
     /** What a server is called until the admin names it. */
     private static final String NO_NAME = "server";
 
-    private final PluginDatabase database;
+    private final TaskScheduler scheduler;
+    private final Whitelist whitelist;
     private final WhitelistGate gate;
-    private final WhitelistWatch watch;
     private final WhitelistCommand command;
 
     /**
@@ -71,15 +71,19 @@ public final class WhitelistModule {
             logger.warning("Give each server its own network.server in CyberEnte-Core/config.json: by that name the"
                     + " whitelist knows whose list of Minecraft it already has.");
         }
-        this.database = databases.openShared(
+        this.scheduler = scheduler;
+        PluginDatabase database = databases.openShared(
                 sharedDatabase, plugin, SQLWhitelist.class, SQLWhitelistEntry.class, SQLWhitelistImport.class);
-        Whitelist whitelist = new Whitelist(
-                logger, this.database, new WhitelistTables(shared, server), WhitelistModule::minecraftPlayers);
-        this.gate = new WhitelistGate(logger, whitelist, WhitelistModule::isOperator, messages, WhitelistGate.MAX_WAIT);
-        this.watch = new WhitelistWatch(logger, whitelist, this.database.getExecutor(), scheduler, messages);
+        this.whitelist = new Whitelist(
+                logger,
+                database,
+                new WhitelistTables(shared, server),
+                WhitelistModule::minecraftPlayers,
+                new WhitelistWatch(scheduler, messages));
+        this.gate = new WhitelistGate(
+                logger, this.whitelist, WhitelistModule::isOperator, messages, WhitelistGate.MAX_WAIT);
         this.command = new WhitelistCommand(
-                whitelist,
-                this.watch,
+                this.whitelist,
                 new AccountSearch(logger, scheduler, bedrock(logger), databases.getPlayerDatabase()),
                 new WhitelistView(shared, messages),
                 WhitelistModule::isOperator,
@@ -90,12 +94,12 @@ public final class WhitelistModule {
     /** @return the part of {@code /cyberente} */
     public RootPart start(Plugin plugin) {
         Bukkit.getPluginManager().registerEvents(this.gate, plugin);
-        this.watch.start();
+        this.whitelist.start(this.scheduler);
         return this.command;
     }
 
     public void stop() {
-        this.database.close();
+        this.whitelist.stop();
     }
 
     /**

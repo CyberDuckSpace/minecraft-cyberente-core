@@ -24,11 +24,16 @@
 package de.datenente.cyberente.whitelist;
 
 import de.datenente.cyberente.hibernate.PluginDatabase;
+import de.datenente.cyberente.hibernate.SharedState;
+import de.datenente.cyberente.hibernate.Transactions;
 import de.datenente.cyberente.network.Person;
+import de.datenente.cyberente.scheduler.TaskScheduler;
+import java.time.Duration;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.logging.Logger;
 import org.hibernate.Session;
@@ -36,64 +41,87 @@ import org.hibernate.Session;
 /**
  * The whitelist in the shared database. It counts the UUIDs, names are only for people. The first time a server sees that the
  * list is on it adds its whitelist of Minecraft. Everything runs on database threads.
+ *
+ * <p>Who may join is always asked of the database. The copy in memory is read often, so that what another server or a website
+ * changes also arrives here; without an answer everybody who is here may stay.
  */
 final class Whitelist {
 
+    private static final Duration PERIOD = Duration.ofSeconds(5);
+
     private final Logger logger;
-    private final PluginDatabase database;
     private final WhitelistTables tables;
+    private final SharedState state;
 
     /** Asked from a database thread. */
     private final Supplier<Collection<Person>> minecraftPlayers;
 
-    /** @param minecraftPlayers who is on the whitelist of Minecraft of this server */
+    private volatile Snapshot last = Snapshot.EMPTY;
+
+    /**
+     * @param minecraftPlayers who is on the whitelist of Minecraft of this server
+     * @param watcher gets the whole list each time it was read
+     */
     Whitelist(
             Logger logger,
             PluginDatabase database,
             WhitelistTables tables,
-            Supplier<Collection<Person>> minecraftPlayers) {
+            Supplier<Collection<Person>> minecraftPlayers,
+            Consumer<Snapshot> watcher) {
         this.logger = logger;
-        this.database = database;
         this.tables = tables;
         this.minecraftPlayers = minecraftPlayers;
+        Transactions transactions = new Transactions(database.getHibernateConnection());
+        this.state = new SharedState(logger, "Whitelist checks", database, transactions, again -> {
+            this.last = transactions.run(this::read);
+            watcher.accept(this.last);
+        });
+    }
+
+    /** Not before the first tick: only then the server surely has the whitelist of Minecraft, which is taken only once. */
+    void start(TaskScheduler scheduler) {
+        scheduler.runGlobalLater(() -> this.state.start(scheduler, PERIOD), 1);
+    }
+
+    /** Closes the database too. */
+    void stop() {
+        this.state.stop();
+    }
+
+    /** The list as it was read last, from memory. */
+    Snapshot last() {
+        return this.last;
+    }
+
+    private Snapshot read(Session session) {
+        if (this.tables.needsImport(session)) importOnce(session);
+        return this.tables.snapshot(session);
     }
 
     /** What the list says about somebody who wants to join. Fails if the database does not answer. */
     CompletableFuture<Access> access(UUID player) {
-        return this.database.supplyAsync("read the whitelist", session -> {
-            Access access = this.tables.access(session, player);
-            if (!access.needsImport()) return access;
-            importOnce(session);
-            return this.tables.access(session, player);
-        });
-    }
-
-    /**
-     * The whole list, on the current thread.
-     *
-     * @throws RuntimeException if the database does not answer
-     */
-    Snapshot read() {
-        return this.database.getHibernateConnection().fromTransaction(session -> {
-            if (this.tables.needsImport(session)) importOnce(session);
-            return this.tables.snapshot(session);
-        });
-    }
-
-    /** The whole list. */
-    CompletableFuture<Snapshot> snapshot() {
-        return this.database.supplyAsync("read the whitelist", this.tables::snapshot);
+        return this.state.change(
+                "read the list",
+                session -> {
+                    Access access = this.tables.access(session, player);
+                    if (!access.needsImport()) return access;
+                    importOnce(session);
+                    return this.tables.access(session, player);
+                },
+                access -> false);
     }
 
     /** @param page from 1; one that does not exist becomes the nearest */
     CompletableFuture<WhitelistPage> page(int page) {
-        return this.database.supplyAsync("read the whitelist", session -> this.tables.page(session, page));
+        return this.state.change("read a page", session -> this.tables.page(session, page), found -> false);
     }
 
     /** False if the player is on it already. */
     CompletableFuture<Boolean> add(Person player, Editor by) {
-        return this.database.supplyAsync(
-                "add to the whitelist", session -> this.tables.add(session, player, EntrySource.COMMAND, by));
+        return this.state.change(
+                "add a player",
+                session -> this.tables.add(session, player, EntrySource.COMMAND, by),
+                Boolean::booleanValue);
     }
 
     /**
@@ -102,29 +130,38 @@ final class Whitelist {
      * @return who that was; empty if nobody on it has the name
      */
     CompletableFuture<List<Person>> remove(String name, Editor by) {
-        return this.database.supplyAsync("remove from the whitelist", session -> {
-            List<Person> found = this.tables.find(session, name);
-            found.forEach(player -> this.tables.remove(session, player.id(), by));
-            return found;
-        });
+        return this.state.change(
+                "remove a player",
+                session -> {
+                    List<Person> found = this.tables.find(session, name);
+                    found.forEach(player -> this.tables.remove(session, player.id(), by));
+                    return found;
+                },
+                removed -> !removed.isEmpty());
     }
 
     /** The player has a new name. */
     void rename(Person player) {
-        this.database.supplyAsync("rename on the whitelist", session -> {
-            this.tables.rename(session, player);
-            return null;
-        });
+        this.state.change(
+                "rename a player",
+                session -> {
+                    this.tables.rename(session, player);
+                    return true;
+                },
+                renamed -> false);
     }
 
     /** @return how many players came from the whitelist of Minecraft */
     CompletableFuture<Integer> setEnabled(boolean enabled, Editor by) {
-        return this.database.supplyAsync("switch the whitelist", session -> {
-            // First, so nobody of this server is missing for a moment
-            int added = enabled ? importOnce(session) : 0;
-            this.tables.setEnabled(session, enabled, by);
-            return added;
-        });
+        return this.state.change(
+                "switch the list",
+                session -> {
+                    // First, so nobody of this server is missing for a moment
+                    int added = enabled ? importOnce(session) : 0;
+                    this.tables.setEnabled(session, enabled, by);
+                    return added;
+                },
+                added -> true);
     }
 
     private int importOnce(Session session) {

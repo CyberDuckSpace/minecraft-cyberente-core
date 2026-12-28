@@ -23,6 +23,7 @@
  */
 package de.datenente.cyberente.whitelist;
 
+import de.datenente.cyberente.hibernate.SharedColumns;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -53,7 +54,7 @@ public class SQLWhitelistEntry {
     String listName;
 
     /** What counts. */
-    @Column(nullable = false, columnDefinition = SQLWhitelist.UUID_COLUMN)
+    @Column(nullable = false, columnDefinition = SharedColumns.UUID)
     String playerUuid;
 
     /** Only for people, that of the last join. */
@@ -67,21 +68,21 @@ public class SQLWhitelistEntry {
     @Column(nullable = false, length = 16)
     String source;
 
-    @Column(nullable = false, columnDefinition = SQLWhitelist.TIME_COLUMN)
+    @Column(nullable = false, columnDefinition = SharedColumns.TIME)
     LocalDateTime added;
 
     /** Null for the console and for {@link EntrySource#MINECRAFT}. */
-    @Column(columnDefinition = SQLWhitelist.UUID_COLUMN)
+    @Column(columnDefinition = SharedColumns.UUID)
     String addedByUuid;
 
     @Column(nullable = false, columnDefinition = SQLWhitelist.NAME_COLUMN)
     String addedByName;
 
     /** This and the next two are null while the entry is active. */
-    @Column(columnDefinition = SQLWhitelist.TIME_COLUMN)
+    @Column(columnDefinition = SharedColumns.TIME)
     LocalDateTime removed;
 
-    @Column(columnDefinition = SQLWhitelist.UUID_COLUMN)
+    @Column(columnDefinition = SharedColumns.UUID)
     String removedByUuid;
 
     @Column(columnDefinition = SQLWhitelist.NAME_COLUMN)

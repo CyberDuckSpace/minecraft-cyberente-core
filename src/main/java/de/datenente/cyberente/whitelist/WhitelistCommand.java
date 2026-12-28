@@ -55,7 +55,6 @@ final class WhitelistCommand implements RootPart {
     private static final String OFF = "off";
 
     private final Whitelist whitelist;
-    private final WhitelistWatch watch;
     private final PlayerSearch search;
     private final WhitelistView view;
     private final Predicate<UUID> operators;
@@ -64,14 +63,12 @@ final class WhitelistCommand implements RootPart {
 
     WhitelistCommand(
             Whitelist whitelist,
-            WhitelistWatch watch,
             PlayerSearch search,
             WhitelistView view,
             Predicate<UUID> operators,
             BedrockPlayers bedrockPlayers,
             Messages messages) {
         this.whitelist = whitelist;
-        this.watch = watch;
         this.search = search;
         this.view = view;
         this.operators = operators;
@@ -145,7 +142,6 @@ final class WhitelistCommand implements RootPart {
         String edition = this.bedrockPlayers.isBedrock(player.id()) ? "Bedrock" : "Java";
         answer(sender, this.whitelist.add(player, Editor.of(sender)), added -> {
             this.messages.send(sender, added ? "whitelist.added" : "whitelist.already", player.name(), edition);
-            this.watch.check();
         });
     }
 
@@ -159,7 +155,6 @@ final class WhitelistCommand implements RootPart {
                 boolean stays = this.operators.test(player.id());
                 this.messages.send(sender, stays ? "whitelist.removed.op" : "whitelist.removed", player.name());
             }
-            this.watch.check();
         });
     }
 
@@ -181,10 +176,10 @@ final class WhitelistCommand implements RootPart {
 
     // region Switch
     private void switchOn(CommandSender sender) {
-        answer(sender, this.whitelist.setEnabled(true, Editor.of(sender)), imported -> {
-            this.watch.check();
-            answer(sender, this.whitelist.snapshot(), now -> tellOn(sender, imported, now));
-        });
+        answer(
+                sender,
+                this.whitelist.setEnabled(true, Editor.of(sender)),
+                imported -> tellOn(sender, imported, this.whitelist.last()));
     }
 
     private void tellOn(CommandSender sender, int imported, Snapshot now) {
@@ -200,7 +195,6 @@ final class WhitelistCommand implements RootPart {
 
     private void switchOff(CommandSender sender) {
         answer(sender, this.whitelist.setEnabled(false, Editor.of(sender)), done -> {
-            this.watch.check();
             this.messages.send(sender, "whitelist.off");
         });
     }
@@ -217,15 +211,19 @@ final class WhitelistCommand implements RootPart {
     public List<LiteralArgumentBuilder<CommandSourceStack>> nodes(Nodes nodes) {
         LiteralArgumentBuilder<CommandSourceStack> node = nodes.literal(NAME, PERMISSION);
         node.then(nodes.literal(ADD).then(nodes.text("spieler", (sender, words) -> notListed())));
-        node.then(nodes.literal(REMOVE).then(nodes.text("spieler", (sender, words) -> this.watch.names())));
+        node.then(nodes.literal(REMOVE).then(nodes.text("spieler", (sender, words) -> listed())));
         node.then(nodes.literal(LIST).then(nodes.integer("seite", 1, Integer.MAX_VALUE)));
         node.then(nodes.literal(ON));
         node.then(nodes.literal(OFF));
         return List.of(node);
     }
 
+    private List<String> listed() {
+        return this.whitelist.last().players().stream().map(Person::name).toList();
+    }
+
     private List<String> notListed() {
-        List<String> listed = this.watch.names();
+        List<String> listed = listed();
         return Bukkit.getOnlinePlayers().stream()
                 .map(Player::getName)
                 .filter(name -> !listed.contains(name))
