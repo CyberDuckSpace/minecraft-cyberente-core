@@ -71,6 +71,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -79,6 +80,7 @@ import lombok.Getter;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.command.Command;
+import org.bukkit.entity.Player;
 import org.bukkit.event.Listener;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jspecify.annotations.Nullable;
@@ -223,7 +225,8 @@ public final class CyberEnteCore extends JavaPlugin {
                     List.of(this.rootCommand, this.rootCommand.getUpdateCommand(), this.settingsCommand));
             for (Command command : extendedCommands()) BrigadierCommands.extend(event.registrar(), command);
         });
-        this.playerNames = new PlayerNames(this.messages, player -> getParties().flatMap(found -> found.of(player)));
+        this.playerNames = new PlayerNames(
+                this.messages, this::isHidden, player -> getParties().flatMap(found -> found.of(player)));
         // The network comes later, but before the first world
         this.npcs =
                 new Npcs(this, dataFolder, this.taskScheduler, this.messages, player -> this.network.isHidden(player));
@@ -246,6 +249,12 @@ public final class CyberEnteCore extends JavaPlugin {
         if (this.coreConfig.isEnabled(CoreFeature.FRIENDS)) startFriends();
         if (this.coreConfig.isEnabled(CoreFeature.NAMES)) startNames();
         if (this.coreConfig.isEnabled(CoreFeature.BLINDNESS)) startBlindness();
+    }
+
+    /** Players of other servers never are: those do not tell about them. */
+    private boolean isHidden(UUID player) {
+        Player here = Bukkit.getPlayer(player);
+        return here != null && this.network.isHidden(here);
     }
 
     private void startWhitelist() {

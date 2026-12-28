@@ -48,8 +48,8 @@ class HistoryViewTest {
     private static final Instant NOW = CREATED.plus(Duration.ofHours(3));
 
     private final Messages messages = Messages.bundled(Logger.getLogger(HistoryViewTest.class.getName()));
-    private final BookingTexts texts =
-            new BookingTexts(new PlayerNames(this.messages, player -> Optional.empty()), this.messages);
+    private final BookingTexts texts = new BookingTexts(
+            new PlayerNames(this.messages, player -> false, player -> Optional.empty()), this.messages);
 
     // region Reasons
     @Test

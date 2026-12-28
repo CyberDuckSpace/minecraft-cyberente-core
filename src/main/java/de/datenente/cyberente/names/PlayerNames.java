@@ -32,6 +32,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.JoinConfiguration;
 import net.kyori.adventure.text.event.ClickEvent;
@@ -57,24 +58,32 @@ public final class PlayerNames {
     private record Known(NameChoice choice, Component name, Optional<NamedTextColor> teamColor) {}
 
     private final Messages messages;
+    private final Predicate<UUID> hidden;
     private final Function<UUID, Optional<Party>> parties;
     private final Map<UUID, Known> known = new ConcurrentHashMap<>();
 
-    /** @param parties the party of a player */
-    public PlayerNames(Messages messages, Function<UUID, Optional<Party>> parties) {
+    /**
+     * @param hidden whether a player is here, but nobody should know (vanish)
+     * @param parties the party of a player
+     */
+    public PlayerNames(Messages messages, Predicate<UUID> hidden, Function<UUID, Optional<Party>> parties) {
         this.messages = messages;
+        this.hidden = hidden;
         this.parties = parties;
     }
 
     // region For everybody
     /** The name in the style of the player. */
     public Component of(Player player) {
-        return of(player.getUniqueId(), player.getName());
+        return styled(player.getUniqueId()).orElseGet(() -> Component.text(player.getName()));
     }
 
-    /** The same for a player who may be offline or on another server; then the name is plain. */
+    /**
+     * The same for a player who may be offline or on another server; then the name is plain. That of a hidden player too: his
+     * style would tell that he is here.
+     */
     public Component of(UUID player, String name) {
-        return styled(player).orElseGet(() -> Component.text(name));
+        return this.hidden.test(player) ? Component.text(name) : styled(player).orElseGet(() -> Component.text(name));
     }
 
     /** The name with a small mark if the player is in a party: hover shows who, a click opens the own {@code /party}. */
