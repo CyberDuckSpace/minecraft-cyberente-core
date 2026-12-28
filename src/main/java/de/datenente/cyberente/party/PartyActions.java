@@ -23,15 +23,12 @@
  */
 package de.datenente.cyberente.party;
 
-import de.datenente.cyberente.utils.hibernate.DatabaseUnavailableException;
+import de.datenente.cyberente.hibernate.SharedState;
+import de.datenente.cyberente.network.Person;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.Executor;
-import java.util.concurrent.RejectedExecutionException;
 import java.util.function.Function;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 import org.hibernate.Session;
 
 /**
@@ -41,24 +38,12 @@ import org.hibernate.Session;
  */
 public final class PartyActions {
 
-    private final Logger logger;
-    private final PartyTransactions transactions;
-    private final Executor executor;
+    private final SharedState state;
     private final PartyChanges changes;
-    private final Runnable readAgain;
 
-    /** @param readAgain brings this server up to date, on the current thread */
-    PartyActions(
-            Logger logger,
-            PartyTransactions transactions,
-            Executor executor,
-            PartyChanges changes,
-            Runnable readAgain) {
-        this.logger = logger;
-        this.transactions = transactions;
-        this.executor = executor;
+    PartyActions(SharedState state, PartyChanges changes) {
+        this.state = state;
         this.changes = changes;
-        this.readAgain = readAgain;
     }
 
     // region Join and leave
@@ -118,24 +103,6 @@ public final class PartyActions {
 
     private CompletableFuture<Optional<PartyProblem>> run(
             String action, Function<Session, Optional<PartyProblem>> work) {
-        try {
-            return CompletableFuture.supplyAsync(() -> logged(action, work), this.executor);
-        } catch (RejectedExecutionException ex) {
-            return CompletableFuture.failedFuture(new DatabaseUnavailableException("Database is closed.", ex));
-        }
-    }
-
-    private Optional<PartyProblem> logged(String action, Function<Session, Optional<PartyProblem>> work) {
-        try {
-            Optional<PartyProblem> problem = this.transactions.run(work);
-            if (problem.isEmpty()) this.readAgain.run();
-            return problem;
-        } catch (DatabaseUnavailableException ex) {
-            this.logger.fine("Party: could not " + action + ": " + ex.getMessage());
-            throw ex;
-        } catch (RuntimeException ex) {
-            this.logger.log(Level.SEVERE, "Party: could not " + action, ex);
-            throw ex;
-        }
+        return this.state.change(action, work, Optional::isEmpty);
     }
 }

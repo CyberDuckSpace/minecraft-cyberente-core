@@ -23,6 +23,7 @@
  */
 package de.datenente.cyberente.party;
 
+import de.datenente.cyberente.hibernate.SharedColumns;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -38,27 +39,27 @@ import java.time.LocalDateTime;
 public class SQLPartyInvite {
 
     @Id
-    @Column(columnDefinition = SQLParty.UUID_COLUMN)
+    @Column(columnDefinition = SharedColumns.UUID)
     String partyId;
 
     @Id
-    @Column(columnDefinition = SQLParty.UUID_COLUMN)
+    @Column(columnDefinition = SharedColumns.UUID)
     String playerUuid;
 
-    @Column(nullable = false, length = SQLParty.NAME_LENGTH)
+    @Column(nullable = false, length = SharedColumns.NAME_LENGTH)
     String playerName;
 
-    @Column(nullable = false, columnDefinition = SQLParty.UUID_COLUMN)
+    @Column(nullable = false, columnDefinition = SharedColumns.UUID)
     String inviterUuid;
 
-    @Column(nullable = false, length = SQLParty.NAME_LENGTH)
+    @Column(nullable = false, length = SharedColumns.NAME_LENGTH)
     String inviterName;
 
     /** Whether the player has said no. */
     @Column(nullable = false)
     boolean answered;
 
-    @Column(nullable = false, columnDefinition = SQLParty.TIME_COLUMN)
+    @Column(nullable = false, columnDefinition = SharedColumns.TIME)
     LocalDateTime created;
 
     /** Both columns together. */

@@ -23,6 +23,7 @@
  */
 package de.datenente.cyberente.party;
 
+import de.datenente.cyberente.network.Person;
 import java.time.Duration;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;

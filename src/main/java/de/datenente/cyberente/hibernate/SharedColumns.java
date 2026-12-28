@@ -21,15 +21,16 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
  * SOFTWARE.
  */
-package de.datenente.cyberente.party;
+package de.datenente.cyberente.hibernate;
 
-import java.util.UUID;
-import org.bukkit.entity.Player;
+/** Columns of tables several servers use at once. Their times are always those of the database. */
+public final class SharedColumns {
 
-/** A player who may be on another server. */
-public record Person(UUID id, String name) {
+    /** Binary: compared exactly, not like text. */
+    public static final String UUID = "varchar(36) character set ascii collate ascii_bin";
 
-    public static Person of(Player player) {
-        return new Person(player.getUniqueId(), player.getName());
-    }
+    public static final String TIME = "datetime(3)";
+    public static final int NAME_LENGTH = 64;
+
+    private SharedColumns() {}
 }

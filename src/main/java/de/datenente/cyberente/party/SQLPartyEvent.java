@@ -23,6 +23,7 @@
  */
 package de.datenente.cyberente.party;
 
+import de.datenente.cyberente.hibernate.SharedColumns;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -36,32 +37,34 @@ import java.time.LocalDateTime;
 @Table(name = "party_events")
 public class SQLPartyEvent {
 
+    private static final String TEXT_COLUMN = "varchar(512) character set utf8mb4";
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     Long id;
 
-    @Column(nullable = false, columnDefinition = SQLParty.UUID_COLUMN)
+    @Column(nullable = false, columnDefinition = SharedColumns.UUID)
     String partyId;
 
     /** Name of a {@link PartyEventKind}; servers ignore names they do not know. */
     @Column(nullable = false, length = 32)
     String kind;
 
-    @Column(columnDefinition = SQLParty.UUID_COLUMN)
+    @Column(columnDefinition = SharedColumns.UUID)
     String actorUuid;
 
-    @Column(length = SQLParty.NAME_LENGTH)
+    @Column(length = SharedColumns.NAME_LENGTH)
     String actorName;
 
-    @Column(columnDefinition = SQLParty.UUID_COLUMN)
+    @Column(columnDefinition = SharedColumns.UUID)
     String targetUuid;
 
-    @Column(length = SQLParty.NAME_LENGTH)
+    @Column(length = SharedColumns.NAME_LENGTH)
     String targetName;
 
-    @Column(nullable = false, columnDefinition = SQLParty.TEXT_COLUMN)
+    @Column(nullable = false, columnDefinition = TEXT_COLUMN)
     String text;
 
-    @Column(nullable = false, columnDefinition = SQLParty.TIME_COLUMN)
+    @Column(nullable = false, columnDefinition = SharedColumns.TIME)
     LocalDateTime created;
 }
