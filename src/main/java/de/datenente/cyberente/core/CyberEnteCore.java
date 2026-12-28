@@ -40,7 +40,10 @@ import de.datenente.cyberente.menu.TextPage;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.money.MoneyModule;
 import de.datenente.cyberente.money.MoneyService;
+import de.datenente.cyberente.names.NameModule;
+import de.datenente.cyberente.names.PlayerNames;
 import de.datenente.cyberente.network.Network;
+import de.datenente.cyberente.party.Parties;
 import de.datenente.cyberente.platform.AfkState;
 import de.datenente.cyberente.platform.BedrockPlayers;
 import de.datenente.cyberente.platform.ResourcePackPlayers;
@@ -48,11 +51,13 @@ import de.datenente.cyberente.platform.ServerPlatform;
 import de.datenente.cyberente.restart.CriticalWork;
 import de.datenente.cyberente.restart.ServerRestart;
 import de.datenente.cyberente.root.RootCommand;
+import de.datenente.cyberente.root.SwitchSubcommand;
 import de.datenente.cyberente.scheduler.PaperFoliaTaskScheduler;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import de.datenente.cyberente.settings.PlayerSettings;
 import de.datenente.cyberente.settings.SettingsCommand;
 import de.datenente.cyberente.summon.SummonCommand;
+import de.datenente.cyberente.travel.TravelBlindness;
 import de.datenente.cyberente.updater.UpdateNotifyListener;
 import de.datenente.cyberente.updater.UpdaterModule;
 import de.datenente.cyberente.updater.pack.ResourcePackListener;
@@ -118,6 +123,16 @@ public final class CyberEnteCore extends JavaPlugin {
     private ServerRestart serverRestart;
     private UpdaterModule updaterModule;
     private Network network;
+
+    @Getter(AccessLevel.NONE)
+    private @Nullable Parties parties;
+
+    /** How the names of players look. */
+    private PlayerNames playerNames;
+
+    @Getter(AccessLevel.NONE)
+    private @Nullable NameModule nameModule;
+
     private RootCommand rootCommand;
     private final ExtraItems extraItems = new ExtraItems();
 
@@ -186,12 +201,14 @@ public final class CyberEnteCore extends JavaPlugin {
                 this.extraItems,
                 this.taskScheduler,
                 this.messages);
+        this.rootCommand.add(new SwitchSubcommand(this.coreConfig, this.messages));
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> {
             BrigadierCommands.register(
                     event.registrar(),
                     List.of(this.rootCommand, this.rootCommand.getUpdateCommand(), this.settingsCommand));
             for (Command command : extendedCommands()) BrigadierCommands.extend(event.registrar(), command);
         });
+        this.playerNames = new PlayerNames(this.messages, player -> getParties().flatMap(found -> found.of(player)));
         if (this.coreConfig.isMoneyEnabled()) startMoney();
 
         this.network = new Network(
@@ -202,8 +219,12 @@ public final class CyberEnteCore extends JavaPlugin {
                 this.taskScheduler,
                 this.messages,
                 this.menuDialogs,
-                this.bedrockPlayers);
+                this.bedrockPlayers,
+                this.playerNames);
         this.network.start();
+        if (this.coreConfig.isEnabled(CoreFeature.PARTY)) startParties();
+        if (this.coreConfig.isEnabled(CoreFeature.NAMES)) startNames();
+        if (this.coreConfig.isEnabled(CoreFeature.BLINDNESS)) startBlindness();
     }
 
     private void startMoney() {
@@ -216,8 +237,35 @@ public final class CyberEnteCore extends JavaPlugin {
                 this.taskScheduler,
                 this.messages,
                 this.menuDialogs,
-                this.afkState);
+                this.afkState,
+                this.playerNames);
         this.moneyModule.start(this, this.databases);
+    }
+
+    private void startParties() {
+        this.parties = new Parties(
+                this,
+                this.databases,
+                this.coreConfig.getSharedDatabase(),
+                this.network,
+                this.taskScheduler,
+                this.messages,
+                this.menuDialogs,
+                this.bedrockPlayers,
+                this.playerNames);
+        this.parties.start();
+    }
+
+    private void startNames() {
+        this.nameModule =
+                new NameModule(this.playerNames, this.platform, this.taskScheduler, this.menuDialogs, this.messages);
+        this.nameModule.start(this, this.playerSettings, this.parties != null);
+    }
+
+    private void startBlindness() {
+        TravelBlindness blindness = new TravelBlindness(this.messages);
+        this.playerSettings.add(blindness.setting());
+        listen(blindness);
     }
 
     /** Commands of Minecraft the core adds something to. */
@@ -233,6 +281,7 @@ public final class CyberEnteCore extends JavaPlugin {
         commands.add(this.settingsCommand);
         commands.addAll(extendedCommands());
         commands.addAll(this.network.getCommands());
+        if (this.parties != null) commands.addAll(this.parties.getCommands());
         if (this.moneyModule != null) commands.addAll(this.moneyModule.getCommands());
         return List.copyOf(commands);
     }
@@ -240,6 +289,11 @@ public final class CyberEnteCore extends JavaPlugin {
     /** The money of the players; empty if it is switched off in {@code config.json}. */
     public Optional<MoneyService> getMoney() {
         return Optional.ofNullable(this.moneyModule).map(MoneyModule::getService);
+    }
+
+    /** Parties of players on all servers; empty if they are switched off in {@code config.json}. */
+    public Optional<Parties> getParties() {
+        return Optional.ofNullable(this.parties);
     }
 
     /**
@@ -277,6 +331,8 @@ public final class CyberEnteCore extends JavaPlugin {
             safely("invsee stop", this.invseeListener::stop);
             safely("inventory copies", this.groupInventories::copyAll);
         }
+        if (this.nameModule != null) safely("names stop", this.nameModule::stop);
+        if (this.parties != null) safely("parties stop", this.parties::stop);
         if (this.network != null) safely("network stop", this.network::stop);
         if (this.databases != null) safely("database close", this.databases::close);
     }

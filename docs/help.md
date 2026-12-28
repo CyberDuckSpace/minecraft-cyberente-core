@@ -1,7 +1,7 @@
 # ❓ Hilfe für Spieler
 
 Dieselben Texte wie `/cyberente help <thema>` im Spiel (`src/main/resources/storage/help.json`). Themen und Zeilen fehlen
-dort, solange Geld, Bank oder Netzwerk aus sind.
+dort, solange Geld, Bank, Netzwerk, Party, das Aussehen der Namen oder die Blindheit beim Reisen aus sind.
 
 ## ⚙️ Einstellungen – `/cyberente help settings` (oder `einstellungen`)
 
@@ -9,6 +9,10 @@ dort, solange Geld, Bank oder Netzwerk aus sind.
 - Art der Menüs: als Formular, als Inventar oder im Chat zum Anklicken. Direkt geht es mit
   `/settings menu <dialog|chest|chat>`.
 - Die Wahl gilt für alle Menüs auf diesem Server. Menüs mit Eingabefeldern bleiben Formulare. Den Chat gibt es nur auf Java.
+- Aussehen deines Namens: fertige Farben und Verläufe oder ein eigener Stil mit Tags wie `<gradient:#00e5ff:#69f0ae><bold>`. Zu
+  sehen im Chat, in der Spielerliste und in Meldungen.
+- Bist du in einer Party, steht ein Zeichen neben deinem Namen. Das schaltest du mit „Party am Namen zeigen“ ab.
+- Beim Teleportieren und beim Reisen mit einem Raumschiff wird es kurz dunkel. Das schaltest du mit „Kurz blind beim Reisen“ ab.
 
 ## 💰 Geld – `/cyberente help money` (oder `geld`, `coins`)
 
@@ -23,6 +27,18 @@ dort, solange Geld, Bank oder Netzwerk aus sind.
 - `/server` zeigt alle Server. Ein Klick bringt dich hin, auch über das Schnellmenü oder eine Figur in der Welt.
 - `/server tp <name>` wechselt direkt, `/server list` zeigt, wer wo spielt.
 - Der Chat kommt auf allen Servern an. Inventar, Homes und Welten hat jeder Server für sich.
+
+## 🎉 Party – `/cyberente help party`
+
+- `/party` (kurz `/p`) öffnet das Menü. `/party invite <spieler>` lädt jemanden ein, auch von einem anderen Server. Bis zu
+  8 Spieler passen hinein.
+- Eine Einladung gilt 60 Sekunden: anklicken oder `/party accept` und `/party deny`.
+- `/pc <text>` schreibt nur an deine Party. `/party list` zeigt, wer dabei ist und wo.
+- Wechselt der Leiter den Server, kommen alle auf seinem Server mit. `/party follow` schaltet das für dich aus und wieder an.
+- Der Leiter macht mit `/party promote` Co-Leiter und übergibt mit `/party transfer` die Leitung. Co-Leiter laden ein, werfen
+  mit `/party kick` hinaus und ändern `/party settings`.
+- Mitglieder können sich nicht verletzen, außer es ist eingeschaltet. Wer 30 Minuten offline ist, ist nicht mehr dabei.
+  `/party leave` verlässt die Party.
 
 ## 🔄 Updates und Neustart (nur OPs) – `/cyberente help update` (oder `updates`)
 

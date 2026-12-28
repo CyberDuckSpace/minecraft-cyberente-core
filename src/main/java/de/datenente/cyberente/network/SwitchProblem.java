@@ -53,15 +53,16 @@ enum SwitchProblem {
     /**
      * @param target null if there is no such server
      * @param own name of this server
+     * @param ahead players who go there at the same time and get their places first
      */
-    static Optional<SwitchProblem> of(@Nullable NetworkServer target, String own, boolean bedrock) {
+    static Optional<SwitchProblem> of(@Nullable NetworkServer target, String own, boolean bedrock, int ahead) {
         if (target == null) return Optional.of(UNKNOWN);
         if (target.name().equals(own)) return Optional.of(CURRENT);
         if (!target.online()) return Optional.of(OFFLINE);
         if (!target.java().isSet()) return Optional.of(NO_ADDRESS);
         if (!target.acceptsTransfers()) return Optional.of(NO_TRANSFERS);
         if (bedrock && !target.bedrock().isSet()) return Optional.of(NO_BEDROCK);
-        if (target.onlinePlayers() >= target.maxPlayers()) return Optional.of(FULL);
+        if (target.onlinePlayers() + ahead >= target.maxPlayers()) return Optional.of(FULL);
         return Optional.empty();
     }
 }

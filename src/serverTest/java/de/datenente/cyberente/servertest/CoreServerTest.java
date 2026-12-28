@@ -23,6 +23,7 @@
  */
 package de.datenente.cyberente.servertest;
 
+import de.datenente.cyberente.core.CoreFeature;
 import de.datenente.cyberente.core.CyberEnteCore;
 import de.datenente.cyberente.utils.serialization.NbtInventory;
 import java.io.InputStream;
@@ -70,6 +71,7 @@ public final class CoreServerTest extends ServerTestPlugin {
                 "cyberente restart cancel")) {
             check("/" + line + " works without CyberEnte", () -> command(line));
         }
+        check("features are listed and switched", () -> switchesFeatures(core));
         check("/item has our items and those of Minecraft", this::extendsItem);
         check(
                 "/give has our items and those of Minecraft",
@@ -86,8 +88,10 @@ public final class CoreServerTest extends ServerTestPlugin {
         check("items of the NBT API are read", CoreServerTest::readsOldItems);
         check("money is on", () -> isTrue(core.getMoney().isPresent(), "no money"));
         new SettingsChecks(this, core).run();
+        new NameChecks(this, core).run();
         if (!DATABASE) {
             check("money without a database", () -> MoneyChecks.failsWithoutDatabase(core));
+            check("parties without a database", () -> PartyChecks.failsWithoutDatabase(core));
             check("the network is off", () -> {
                 isTrue(!core.getNetwork().isEnabled(), "network is on");
                 isTrue(getServer().getCommandMap().getCommand("server") == null, "/server is there");
@@ -116,7 +120,17 @@ public final class CoreServerTest extends ServerTestPlugin {
                     return true;
                 }));
         new NetworkChecks(this, core).run();
+        new PartyChecks(this, core).run();
         new PoolChecks(this, core).run();
+    }
+
+    private void switchesFeatures(CyberEnteCore core) throws Exception {
+        command("cyberente enable");
+        command("cyberente disable names");
+        isTrue(!core.getCoreConfig().isEnabled(CoreFeature.NAMES), "still on");
+        isTrue(core.getCoreConfig().isEnabled(CoreFeature.PARTY), "switched the other one");
+        command("cyberente enable names");
+        isTrue(core.getCoreConfig().isEnabled(CoreFeature.NAMES), "still off");
     }
 
     private void extendsItem() throws Exception {

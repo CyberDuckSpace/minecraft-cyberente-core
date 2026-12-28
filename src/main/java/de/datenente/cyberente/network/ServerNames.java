@@ -28,7 +28,7 @@ import java.util.Locale;
 import java.util.stream.Collectors;
 
 /** How the name of a server is shown. In the config and in commands it is one word in lower case. */
-final class ServerNames {
+public final class ServerNames {
 
     /** The own name has a capital letter in the middle. */
     private static final String OWN_NAME = "CyberEnte";
@@ -36,7 +36,7 @@ final class ServerNames {
     private ServerNames() {}
 
     /** {@code cyberente} is CyberEnte, {@code space} is Space, {@code sky-block} is Sky Block. */
-    static String shown(String server) {
+    public static String shown(String server) {
         return Arrays.stream(server.split("[-_ ]+"))
                 .filter(word -> !word.isEmpty())
                 .map(ServerNames::capital)

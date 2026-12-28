@@ -42,14 +42,14 @@ class SwitchProblemTest {
     }
 
     private static Optional<SwitchProblem> check(@Nullable NetworkServer target) {
-        return SwitchProblem.of(target, "eins", false);
+        return SwitchProblem.of(target, "eins", false, 0);
     }
 
     @Test
     void aRunningServerWithAnAddressIsFine() {
         NetworkServer target = server(JAVA, BEDROCK, true, true, 19);
         assertEquals(Optional.empty(), check(target));
-        assertEquals(Optional.empty(), SwitchProblem.of(target, "eins", true));
+        assertEquals(Optional.empty(), SwitchProblem.of(target, "eins", true, 0));
     }
 
     @Test
@@ -57,7 +57,7 @@ class SwitchProblemTest {
         assertEquals(Optional.of(SwitchProblem.UNKNOWN), check(null));
         assertEquals(
                 Optional.of(SwitchProblem.CURRENT),
-                SwitchProblem.of(server(JAVA, BEDROCK, true, true, 0), "zwei", false));
+                SwitchProblem.of(server(JAVA, BEDROCK, true, true, 0), "zwei", false, 0));
         assertEquals(Optional.of(SwitchProblem.OFFLINE), check(server(JAVA, BEDROCK, true, false, 0)));
         assertEquals(Optional.of(SwitchProblem.NO_ADDRESS), check(server(NONE, BEDROCK, true, true, 0)));
         assertEquals(Optional.of(SwitchProblem.NO_TRANSFERS), check(server(JAVA, BEDROCK, false, true, 0)));
@@ -68,6 +68,13 @@ class SwitchProblemTest {
     void bedrockNeedsItsOwnPort() {
         NetworkServer javaOnly = server(JAVA, new ServerAddress("play.example.org", 0), true, true, 0);
         assertEquals(Optional.empty(), check(javaOnly));
-        assertEquals(Optional.of(SwitchProblem.NO_BEDROCK), SwitchProblem.of(javaOnly, "eins", true));
+        assertEquals(Optional.of(SwitchProblem.NO_BEDROCK), SwitchProblem.of(javaOnly, "eins", true, 0));
+    }
+
+    @Test
+    void whoComesAlongNeedsAPlaceToo() {
+        NetworkServer target = server(JAVA, BEDROCK, true, true, 17);
+        assertEquals(Optional.empty(), SwitchProblem.of(target, "eins", false, 2));
+        assertEquals(Optional.of(SwitchProblem.FULL), SwitchProblem.of(target, "eins", false, 3));
     }
 }

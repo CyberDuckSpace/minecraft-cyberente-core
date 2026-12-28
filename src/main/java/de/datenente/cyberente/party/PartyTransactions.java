@@ -1,0 +1,80 @@
+/*
+ * MIT License
+ *
+ * Copyright (c) 2025 - 2026 KeksGauner, CyberEnte
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+package de.datenente.cyberente.party;
+
+import de.datenente.cyberente.utils.hibernate.DatabaseUnavailableException;
+import de.datenente.cyberente.utils.hibernate.HibernateConnection;
+import java.sql.SQLException;
+import java.util.Set;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Function;
+import org.hibernate.Session;
+
+/** Runs a transaction on the current thread and starts it again when servers got in each other's way. */
+final class PartyTransactions {
+
+    private static final int MAX_ATTEMPTS = 8;
+    private static final int MAX_PAUSE_MILLIS = 40;
+
+    /**
+     * Deadlock, lock wait timeout, row changed since it was read; and a key that is taken: the player got into a party at
+     * the same moment, the next attempt sees that.
+     */
+    private static final Set<Integer> TRY_AGAIN = Set.of(1213, 1205, 1020, 1062);
+
+    private final HibernateConnection connection;
+
+    PartyTransactions(HibernateConnection connection) {
+        this.connection = connection;
+    }
+
+    <T> T run(Function<Session, T> work) {
+        for (int attempt = 1; ; attempt++) {
+            try {
+                return this.connection.fromTransaction(work);
+            } catch (DatabaseUnavailableException ex) {
+                throw ex;
+            } catch (RuntimeException ex) {
+                if (attempt >= MAX_ATTEMPTS || !isTryAgain(ex)) throw ex;
+                pause();
+            }
+        }
+    }
+
+    static boolean isTryAgain(Throwable failure) {
+        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+            if (cause instanceof SQLException sql && TRY_AGAIN.contains(sql.getErrorCode())) return true;
+        }
+        return false;
+    }
+
+    private static void pause() {
+        try {
+            Thread.sleep(ThreadLocalRandom.current().nextInt(1, MAX_PAUSE_MILLIS));
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            throw new DatabaseUnavailableException("Database is closed.", ex);
+        }
+    }
+}

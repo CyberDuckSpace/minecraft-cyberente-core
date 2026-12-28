@@ -28,6 +28,7 @@ import de.datenente.cyberente.commands.brigadier.Nodes;
 import de.datenente.cyberente.commands.brigadier.TreeCommand;
 import de.datenente.cyberente.messages.ChatList;
 import de.datenente.cyberente.messages.Messages;
+import de.datenente.cyberente.names.PlayerNames;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import java.util.ArrayList;
 import java.util.List;
@@ -38,6 +39,7 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 import java.util.logging.Logger;
+import net.kyori.adventure.text.Component;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -55,6 +57,7 @@ final class MoneyCommand extends Command implements TreeCommand {
     private final Logger logger;
     private final MoneyService money;
     private final AccountLookup accounts;
+    private final PlayerNames names;
     private final Messages messages;
 
     /** What an admin can do with an account. */
@@ -100,7 +103,7 @@ final class MoneyCommand extends Command implements TreeCommand {
         }
     }
 
-    MoneyCommand(Logger logger, MoneyService money, AccountLookup accounts, Messages messages) {
+    MoneyCommand(Logger logger, MoneyService money, AccountLookup accounts, PlayerNames names, Messages messages) {
         super(
                 "money",
                 messages.raw("command.money.description"),
@@ -110,6 +113,7 @@ final class MoneyCommand extends Command implements TreeCommand {
         this.logger = logger;
         this.money = money;
         this.accounts = accounts;
+        this.names = names;
         this.messages = messages;
     }
 
@@ -176,11 +180,15 @@ final class MoneyCommand extends Command implements TreeCommand {
         }
         this.find(sender, name, account -> {
             if (this.hasBank()) {
-                this.showWithBank(sender, "money.other.bank", account.player(), account.balance(), account.name());
+                this.showWithBank(sender, "money.other.bank", account.player(), account.balance(), name(account));
             } else {
-                this.messages.send(sender, "money.other", account.name(), this.money.format(account.balance()));
+                this.messages.send(sender, "money.other", name(account), this.money.format(account.balance()));
             }
         });
+    }
+
+    private Component name(Account account) {
+        return this.names.of(account.player(), account.name());
     }
 
     private void showTop(CommandSender sender, List<Account> accounts) {
@@ -191,8 +199,7 @@ final class MoneyCommand extends Command implements TreeCommand {
         sender.sendMessage(new ChatList(this.messages).title(this.messages.text("money.top.header")));
         int place = 1;
         for (Account account : accounts) {
-            this.messages.send(
-                    sender, "money.top.entry", place++, account.name(), this.money.format(account.balance()));
+            this.messages.send(sender, "money.top.entry", place++, name(account), this.money.format(account.balance()));
         }
     }
     // endregion

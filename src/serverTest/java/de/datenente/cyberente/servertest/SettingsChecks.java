@@ -40,6 +40,7 @@ import org.bukkit.command.Command;
 final class SettingsChecks {
 
     private static final String MENUS = "Art der Menüs";
+    private static final String BLINDNESS = "Kurz blind beim Reisen";
 
     private final CoreServerTest test;
     private final CyberEnteCore core;
@@ -64,6 +65,7 @@ final class SettingsChecks {
         this.test.check("the settings change the style of menus", this::changesTheStyle);
         this.test.check("a line in the chat works once", this::clicksOnce);
         this.test.check("other plugins add settings", this::takesOtherSettings);
+        this.test.check("the blindness of travels can be switched off", this::switchesBlindness);
         this.test.check("a menu with inputs stays a dialog", this::keepsInputs);
         this.test.check("Bedrock gets no menus in the chat", this::keepsBedrockOutOfTheChat);
     }
@@ -142,6 +144,16 @@ final class SettingsChecks {
         CoreServerTest.isTrue(!player.lastMessage().contains("Geheim"), "shows a hidden setting");
         player.click(player.line("Schalter"));
         CoreServerTest.eventually(() -> player.lastMessage().contains("Schalter: an"), "not switched");
+    }
+
+    private void switchesBlindness() throws Exception {
+        FakePlayer player = new FakePlayer(this.test);
+        execute(player, "menu", "chat");
+        CoreServerTest.isTrue(player.lastMessage().contains(BLINDNESS + ": an"), player.lastMessage());
+        player.click(player.line(BLINDNESS));
+        CoreServerTest.eventually(() -> player.lastMessage().contains(BLINDNESS + ": aus"), "not switched off");
+        player.click(player.line(BLINDNESS));
+        CoreServerTest.eventually(() -> player.lastMessage().contains(BLINDNESS + ": an"), "not switched on");
     }
 
     private void keepsInputs() throws Exception {

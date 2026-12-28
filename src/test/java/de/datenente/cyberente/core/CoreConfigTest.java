@@ -50,6 +50,16 @@ class CoreConfigTest {
     }
 
     @Test
+    void featuresAreOffUntilSwitchedOn(@TempDir Path folder) {
+        CoreConfig config = new CoreConfig(LOGGER, folder, folder.resolveSibling("CyberEnte"));
+        for (CoreFeature feature : CoreFeature.values()) assertFalse(config.isEnabled(feature), feature.id());
+        config.setEnabled(CoreFeature.PARTY, true);
+        CoreConfig again = new CoreConfig(LOGGER, folder, folder.resolveSibling("CyberEnte"));
+        assertTrue(again.isEnabled(CoreFeature.PARTY));
+        assertFalse(again.isEnabled(CoreFeature.NAMES));
+    }
+
+    @Test
     void restartIsTakenFromCyberEnteOnce(@TempDir Path plugins) throws IOException {
         Path own = Files.createDirectory(plugins.resolve("CyberEnte-Core"));
         Path cyberEnte = Files.createDirectory(plugins.resolve("CyberEnte"));

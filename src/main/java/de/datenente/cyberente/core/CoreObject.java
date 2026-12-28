@@ -41,6 +41,22 @@ public class CoreObject {
     // One currency for all servers of the shared database; with the bank each server has its own money
     private Money money = new Money();
 
+    // Playing together, /party; needs the database
+    private Switch party = new Switch();
+
+    // Own style of the name and the mark for a party, both in /settings; false = all names are plain
+    private Switch names = new Switch();
+
+    // Blind for a moment when travelling; each player can switch it off in /settings
+    private Switch blindness = new Switch();
+
+    /** {@code "party"}, {@code "names"} and {@code "blindness"}: what an admin switches on with {@code /cyberente enable}. */
+    @Getter
+    @Setter
+    public static class Switch {
+        private boolean enabled = false;
+    }
+
     /** {@code "money"}. An amount of 0 switches that way of earning off. */
     @Getter
     @Setter

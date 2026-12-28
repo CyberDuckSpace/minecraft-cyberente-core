@@ -31,6 +31,7 @@ import de.datenente.cyberente.hibernate.mappings.SQLNetworkServer;
 import de.datenente.cyberente.menu.MenuButton;
 import de.datenente.cyberente.menu.MenuDialogs;
 import de.datenente.cyberente.messages.Messages;
+import de.datenente.cyberente.names.PlayerNames;
 import de.datenente.cyberente.npc.ClickNpcListener;
 import de.datenente.cyberente.npc.ClickNpcs;
 import de.datenente.cyberente.platform.BedrockPlayers;
@@ -43,6 +44,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.logging.Level;
@@ -78,6 +80,7 @@ public final class Network {
     private final NetworkSettings settings;
     private final TaskScheduler scheduler;
     private final Messages messages;
+    private final PlayerNames names;
 
     private final @Nullable PluginDatabase database;
     private final @Nullable NetworkLink link;
@@ -93,6 +96,7 @@ public final class Network {
     private volatile Predicate<Player> hidden = player -> false;
     private volatile boolean movesBedrock;
     private volatile Consumer<Player> onArrival = player -> {};
+    private volatile BiConsumer<Player, String> onSwitch = (player, server) -> {};
 
     /**
      * Connects to the shared database if the network is on.
@@ -107,12 +111,14 @@ public final class Network {
             TaskScheduler scheduler,
             Messages messages,
             MenuDialogs dialogs,
-            BedrockPlayers bedrockPlayers) {
+            BedrockPlayers bedrockPlayers,
+            PlayerNames names) {
         this.plugin = plugin;
         this.logger = plugin.getLogger();
         this.settings = settings;
         this.scheduler = scheduler;
         this.messages = messages;
+        this.names = names;
         if (settings.enabled()) {
             this.database =
                     databases.openShared(sharedDatabase, plugin, SQLNetworkServer.class, SQLNetworkMessage.class);
@@ -129,7 +135,13 @@ public final class Network {
             this.link = null;
         }
         this.serverSwitch = new ServerSwitch(
-                settings, this.link, bedrockPlayers, () -> this.movesBedrock, messages, new SwitchEffect(scheduler));
+                settings,
+                this.link,
+                bedrockPlayers,
+                () -> this.movesBedrock,
+                messages,
+                new SwitchEffect(scheduler),
+                (player, server) -> this.onSwitch.accept(player, server));
         this.menu = new ServerMenu(this, dialogs, messages);
         if (settings.enabled()) warnAboutSettings(sharedDatabase);
     }
@@ -161,7 +173,8 @@ public final class Network {
                 .registerEvents(
                         new NetworkListener(this.logger, this.settings, this.link, this.outbox, this::joined),
                         this.plugin);
-        this.commands = List.of(new ServerCommand(this, npcs, new ServerList(this, this.messages), this.messages));
+        this.commands =
+                List.of(new ServerCommand(this, npcs, new ServerList(this, this.names, this.messages), this.messages));
         this.plugin
                 .getLifecycleManager()
                 .registerEventHandler(
@@ -268,13 +281,35 @@ public final class Network {
         if (arrived) this.scheduler.runOnLater(player, () -> this.onArrival.accept(player), null, 1);
     }
 
-    boolean isHidden(Player player) {
+    /** Whether the other servers must not see the player, see {@link #hidePlayers}. */
+    public boolean isHidden(Player player) {
         return this.hidden.test(player);
     }
 
     /** Sends the player to another server or tells him why not. On the player's thread. */
     public void switchTo(Player player, String server) {
         this.serverSwitch.switchTo(player, server);
+    }
+
+    /**
+     * What happens when a player is on the way to another server, whether by command, menu or NPC. Not for players of
+     * {@link #bringAlong}.
+     *
+     * @param action called on the player's thread, with the name of the server
+     */
+    public void onSwitch(BiConsumer<Player, String> action) {
+        this.onSwitch = action;
+    }
+
+    /**
+     * Sends a player along with another one, with the same checks and effect as {@link #switchTo}. On the player's
+     * thread.
+     *
+     * @param ahead players who go there at the same time and get their places first
+     * @return false if it is not possible; the player was told why
+     */
+    public boolean bringAlong(Player player, String server, int ahead) {
+        return this.serverSwitch.bringAlong(player, server, ahead);
     }
 
     /** The menu with all servers. On the player's thread. */
