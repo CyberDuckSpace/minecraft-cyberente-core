@@ -154,6 +154,7 @@
   "money.top.empty": "<gray>Noch hat niemand Geld.</gray>",
   "money.top.entry": "<gray>{0}.</gray> <yellow>{1}</yellow> <gray>\u2013</gray> <white>{2}</white>",
   "money.top.header": "<gold>Die reichsten Spieler:</gold>",
+  "core.feature.blindness": "Kurz blind beim Reisen",
   "core.feature.disabled": "<yellow>{0} ist nach dem nächsten Neustart aus.</yellow> <click:suggest_command:'/cyberente restart'><hover:show_text:'<gray>Klick: Befehl eintippen</gray>'><aqua>/cyberente restart</aqua></hover></click>",
   "core.feature.enabled": "<green>{0} ist nach dem nächsten Neustart an.</green> <click:suggest_command:'/cyberente restart'><hover:show_text:'<gray>Klick: Befehl eintippen</gray>'><aqua>/cyberente restart</aqua></hover></click>",
   "core.feature.header": "<gold>Funktionen des Core</gold> <gray>(gelten nach einem Neustart)</gray>",
@@ -532,5 +533,6 @@
   "root.header": "<gradient:#00e5ff:#ffd740><bold>CyberEnte</bold></gradient>",
   "version.header": "<gradient:#00e5ff:#ffd740><bold>CyberEnte</bold></gradient> <dark_gray>\u00BB</dark_gray> <gold>Versionen</gold>",
   "version.line": "<dark_gray>\u2022</dark_gray> <aqua>{0}</aqua> <white>{1}</white>",
-  "version.server": "<dark_gray>\u2022</dark_gray> <gray>Server</gray> <white>{0}</white>"
+  "version.server": "<dark_gray>\u2022</dark_gray> <gray>Server</gray> <white>{0}</white>",
+  "travel.blindness": "Kurz blind beim Reisen"
 }

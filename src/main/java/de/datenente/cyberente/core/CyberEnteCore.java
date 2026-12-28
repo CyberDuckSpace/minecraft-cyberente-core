@@ -57,6 +57,7 @@ import de.datenente.cyberente.scheduler.TaskScheduler;
 import de.datenente.cyberente.settings.PlayerSettings;
 import de.datenente.cyberente.settings.SettingsCommand;
 import de.datenente.cyberente.summon.SummonCommand;
+import de.datenente.cyberente.travel.TravelBlindness;
 import de.datenente.cyberente.updater.UpdateNotifyListener;
 import de.datenente.cyberente.updater.UpdaterModule;
 import de.datenente.cyberente.updater.pack.ResourcePackListener;
@@ -223,6 +224,7 @@ public final class CyberEnteCore extends JavaPlugin {
         this.network.start();
         if (this.coreConfig.isEnabled(CoreFeature.PARTY)) startParties();
         if (this.coreConfig.isEnabled(CoreFeature.NAMES)) startNames();
+        if (this.coreConfig.isEnabled(CoreFeature.BLINDNESS)) startBlindness();
     }
 
     private void startMoney() {
@@ -258,6 +260,12 @@ public final class CyberEnteCore extends JavaPlugin {
         this.nameModule =
                 new NameModule(this.playerNames, this.platform, this.taskScheduler, this.menuDialogs, this.messages);
         this.nameModule.start(this, this.playerSettings, this.parties != null);
+    }
+
+    private void startBlindness() {
+        TravelBlindness blindness = new TravelBlindness(this.messages);
+        this.playerSettings.add(blindness.setting());
+        listen(blindness);
     }
 
     /** Commands of Minecraft the core adds something to. */

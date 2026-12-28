@@ -1,7 +1,7 @@
 # ❓ Hilfe für Spieler
 
 Dieselben Texte wie `/cyberente help <thema>` im Spiel (`src/main/resources/storage/help.json`). Themen und Zeilen fehlen
-dort, solange Geld, Bank, Netzwerk, Party oder das Aussehen der Namen aus sind.
+dort, solange Geld, Bank, Netzwerk, Party, das Aussehen der Namen oder die Blindheit beim Reisen aus sind.
 
 ## ⚙️ Einstellungen – `/cyberente help settings` (oder `einstellungen`)
 
@@ -12,6 +12,7 @@ dort, solange Geld, Bank, Netzwerk, Party oder das Aussehen der Namen aus sind.
 - Aussehen deines Namens: fertige Farben und Verläufe oder ein eigener Stil mit Tags wie `<gradient:#00e5ff:#69f0ae><bold>`. Zu
   sehen im Chat, in der Spielerliste und in Meldungen.
 - Bist du in einer Party, steht ein Zeichen neben deinem Namen. Das schaltest du mit „Party am Namen zeigen“ ab.
+- Beim Teleportieren und beim Reisen mit einem Raumschiff wird es kurz dunkel. Das schaltest du mit „Kurz blind beim Reisen“ ab.
 
 ## 💰 Geld – `/cyberente help money` (oder `geld`, `coins`)
 

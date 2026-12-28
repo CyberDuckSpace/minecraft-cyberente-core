@@ -47,7 +47,10 @@ public class CoreObject {
     // Own style of the name and the mark for a party, both in /settings; false = all names are plain
     private Switch names = new Switch();
 
-    /** {@code "party"} and {@code "names"}: what an admin switches on with {@code /cyberente enable}. */
+    // Blind for a moment when travelling; each player can switch it off in /settings
+    private Switch blindness = new Switch();
+
+    /** {@code "party"}, {@code "names"} and {@code "blindness"}: what an admin switches on with {@code /cyberente enable}. */
     @Getter
     @Setter
     public static class Switch {
