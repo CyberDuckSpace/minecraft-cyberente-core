@@ -27,7 +27,6 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import de.datenente.cyberente.commands.brigadier.Nodes;
 import de.datenente.cyberente.commands.brigadier.TreeCommand;
 import de.datenente.cyberente.messages.Messages;
-import de.datenente.cyberente.npc.ClickNpcs;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import java.util.List;
 import java.util.Locale;
@@ -36,25 +35,20 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 
-/** {@code /server}, {@code /server tp <name>}, {@code /server list} and {@code /server npc create|remove <name>}. */
+/** {@code /server}, {@code /server tp <name>} and {@code /server list}. */
 final class ServerCommand extends Command implements TreeCommand {
 
     private static final String TELEPORT = "tp";
     private static final String LIST = "list";
-    private static final String NPC = "npc";
-    private static final String CREATE = "create";
-    private static final String REMOVE = "remove";
 
     private final Network network;
-    private final ClickNpcs npcs;
     private final ServerList list;
     private final Messages messages;
 
-    ServerCommand(Network network, ClickNpcs npcs, ServerList list, Messages messages) {
+    ServerCommand(Network network, ServerList list, Messages messages) {
         super("server", messages.raw("command.server.description"), messages.raw("command.server.usage-tp"), List.of());
         this.setPermission(Network.PERMISSION);
         this.network = network;
-        this.npcs = npcs;
         this.list = list;
         this.messages = messages;
     }
@@ -70,8 +64,6 @@ final class ServerCommand extends Command implements TreeCommand {
             this.messages.send(sender, "common.player-only");
         } else if (action.isEmpty()) {
             this.network.openMenu(player);
-        } else if (action.equals(NPC)) {
-            npc(player, args);
         } else if (action.equals(TELEPORT) && args.length == 2) {
             this.network.switchTo(player, args[1].toLowerCase(Locale.ROOT));
         } else {
@@ -84,42 +76,10 @@ final class ServerCommand extends Command implements TreeCommand {
         return sender instanceof Player && this.network.canSwitch();
     }
 
-    // region NPC
-    private void npc(Player player, String[] args) {
-        if (!player.hasPermission(Network.NPC_PERMISSION)) {
-            this.messages.send(player, "network.npc.no-permission");
-            return;
-        }
-        String action = args.length == 3 ? args[1].toLowerCase(Locale.ROOT) : "";
-        String server = args.length == 3 ? args[2].toLowerCase(Locale.ROOT) : "";
-        switch (action) {
-            case CREATE -> create(player, server);
-            case REMOVE -> {
-                boolean removed = this.npcs.remove(player, server);
-                this.messages.send(player, removed ? "network.npc.removed" : "network.npc.not-found", server);
-            }
-            default -> this.messages.send(player, "common.usage", this.messages.raw("command.server.usage-npc"));
-        }
-    }
-
-    private void create(Player player, String server) {
-        if (serverNames().contains(server)) {
-            this.npcs.create(player, server);
-            this.messages.send(player, "network.npc.created", server);
-        } else {
-            this.messages.send(player, "network.switch.unknown", server);
-        }
-    }
-    // endregion
-
     // region Tree
     @Override
     public void arguments(LiteralArgumentBuilder<CommandSourceStack> root, Nodes nodes) {
-        root.then(nodes.literal(LIST))
-                .then(nodes.literal(NPC, Network.NPC_PERMISSION)
-                        .then(nodes.literal(CREATE).then(nodes.rest("server")))
-                        .then(nodes.literal(REMOVE).then(nodes.rest("server"))))
-                .then(nodes.literal(TELEPORT).then(nodes.rest("server")));
+        root.then(nodes.literal(LIST)).then(nodes.literal(TELEPORT).then(nodes.rest("server")));
     }
 
     /** Only for the name, the rest are fixed words. */
@@ -127,11 +87,10 @@ final class ServerCommand extends Command implements TreeCommand {
     public @NotNull List<String> tabComplete(
             @NotNull CommandSender sender, @NotNull String alias, @NotNull String @NotNull [] args) {
         String typed = args.length == 0 ? "" : args[args.length - 1].toLowerCase(Locale.ROOT);
-        return serverNames().stream().filter(name -> name.startsWith(typed)).toList();
-    }
-
-    private List<String> serverNames() {
-        return this.network.servers().stream().map(NetworkServer::name).toList();
+        return this.network.servers().stream()
+                .map(NetworkServer::name)
+                .filter(name -> name.startsWith(typed))
+                .toList();
     }
     // endregion
 }

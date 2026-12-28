@@ -27,7 +27,6 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import de.datenente.cyberente.commands.brigadier.Nodes;
 import de.datenente.cyberente.commands.brigadier.TreeCommand;
 import de.datenente.cyberente.messages.Messages;
-import de.datenente.cyberente.npc.ClickNpcs;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import java.util.List;
 import java.util.Locale;
@@ -39,27 +38,18 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 
-/** {@code /bank}, {@code /bank deposit|withdraw <betrag|all>} and {@code /bank npc create|remove}. */
+/** {@code /bank} and {@code /bank deposit|withdraw <betrag|all>}. */
 final class BankCommand extends Command implements TreeCommand {
 
-    static final String NPC_PERMISSION = "cyberente.bank.npc";
-
     private static final String ALL = "all";
-    private static final String NPC = "npc";
-    private static final String CREATE = "create";
-    private static final String REMOVE = "remove";
-    /** All bank NPCs do the same. */
-    private static final String NPC_JOB = "bank";
 
     private final BankMenu bank;
-    private final ClickNpcs npcs;
     private final Messages messages;
 
-    BankCommand(BankMenu bank, ClickNpcs npcs, Messages messages) {
+    BankCommand(BankMenu bank, Messages messages) {
         super("bank", messages.raw("command.bank.description"), messages.raw("command.bank.usage"), List.of());
         this.setPermission(BankMenu.PERMISSION);
         this.bank = bank;
-        this.npcs = npcs;
         this.messages = messages;
     }
 
@@ -71,8 +61,6 @@ final class BankCommand extends Command implements TreeCommand {
             this.messages.send(sender, "common.player-only");
         } else if (args.length == 0) {
             this.bank.open(player);
-        } else if (args.length == 2 && args[0].equalsIgnoreCase(NPC)) {
-            this.npc(player, args[1]);
         } else {
             this.move(player, args);
         }
@@ -112,25 +100,10 @@ final class BankCommand extends Command implements TreeCommand {
     }
     // endregion
 
-    private void npc(Player player, String action) {
-        if (!player.hasPermission(NPC_PERMISSION)) {
-            this.messages.send(player, "bank.npc.no-permission");
-        } else if (action.equalsIgnoreCase(CREATE)) {
-            this.npcs.create(player, NPC_JOB);
-            this.messages.send(player, "bank.npc.created");
-        } else if (action.equalsIgnoreCase(REMOVE)) {
-            boolean removed = this.npcs.remove(player, NPC_JOB);
-            this.messages.send(player, removed ? "bank.npc.removed" : "bank.npc.not-found");
-        } else {
-            this.messages.send(player, "common.usage", this.messages.raw("command.bank.usage-npc"));
-        }
-    }
-
     @Override
     public void arguments(LiteralArgumentBuilder<CommandSourceStack> root, Nodes nodes) {
         for (BankMenu.Move move : BankMenu.Move.values()) {
             root.then(nodes.literal(word(move)).then(nodes.literal(ALL)).then(nodes.number("betrag", 1, Amounts.MAX)));
         }
-        root.then(nodes.literal(NPC, NPC_PERMISSION).then(nodes.literal(CREATE)).then(nodes.literal(REMOVE)));
     }
 }

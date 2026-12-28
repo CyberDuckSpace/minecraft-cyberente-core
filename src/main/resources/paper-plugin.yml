@@ -31,9 +31,6 @@ permissions:
   cyberente.bank:
     description: Erlaubt /bank - Geld einzahlen und abheben, auch beim NPC.
     default: true
-  cyberente.bank.npc:
-    description: Erlaubt /bank npc - NPCs für die Bank aufstellen und entfernen.
-    default: op
   cyberente.money:
     description: Erlaubt /money (/coins) - eigenes Geld.
     default: true
@@ -43,6 +40,12 @@ permissions:
   cyberente.money.manage:
     description: /money give, take und set.
     default: op
+  cyberente.npc:
+    description: Erlaubt /npc - NPCs aufstellen, ändern, auflisten und entfernen. Klicken darf jeder. Nur an Vertraute geben, denn ein Befehls-NPC läuft mit den Rechten dessen, der klickt.
+    default: op
+  cyberente.npc.admin:
+    description: Erlaubt /npc create command admin - Befehle, die ein NPC mit den Rechten der Konsole ausführt. Braucht auch cyberente.npc.
+    default: op
   cyberente.party:
     description: Erlaubt /party (/p) und /pc - gemeinsam spielen, auch über mehrere Server.
     default: true
@@ -51,9 +54,6 @@ permissions:
     default: true
   cyberente.server:
     description: Erlaubt /server und das Menü dazu - Server im Netzwerk ansehen und wechseln. NPCs darf jeder anklicken.
-    default: op
-  cyberente.server.npc:
-    description: Erlaubt /server npc - NPCs für den Serverwechsel aufstellen und entfernen.
     default: op
   cyberente.settings:
     description: Erlaubt /settings - eigene Einstellungen, zum Beispiel die Art der Menüs.

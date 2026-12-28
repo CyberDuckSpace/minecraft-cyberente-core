@@ -40,6 +40,17 @@ dort, solange Geld, Bank, Netzwerk, Party, das Aussehen der Namen oder die Blind
 - Mitglieder können sich nicht verletzen, außer es ist eingeschaltet. Wer 30 Minuten offline ist, ist nicht mehr dabei.
   `/party leave` verlässt die Party.
 
+## 🧍 NPCs (nur OPs) – `/cyberente help npc` (oder `npcs`)
+
+- `/npc create <art> [ziel]` stellt an deinem Platz einen NPC auf: `server <name>` wechselt den Server, `bank` öffnet die Bank,
+  `command <befehl>` führt einen Befehl aus.
+- Ein Befehl läuft mit den Rechten dessen, der klickt. Mit `/npc create command admin <befehl>` führt ihn die Konsole aus.
+  `{player}` wird durch den Namen des Spielers ersetzt.
+- Sieh einen NPC an, um ihn zu ändern: `/npc set <art> [ziel]` gibt ihm eine neue Aufgabe, `/npc name <text>` einen Namen,
+  `/npc skin <aussehen>` ein anderes Aussehen. Ohne Text und mit `default` ist er wieder wie üblich.
+- `/npc list` zeigt alle NPCs, ein Klick bringt dich hin. `/npc remove` entfernt den, den du ansiehst, sonst den nächsten, auf den du
+  in 30 Sekunden rechts klickst.
+
 ## 🔄 Updates und Neustart (nur OPs) – `/cyberente help update` (oder `updates`)
 
 - Bei einer Neuinstallation ist der Updater an, auf bestehenden Servern bleibt die Einstellung. Einschalten mit `/update enable` (gilt sofort und wird in

@@ -34,7 +34,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
-import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Color;
 import org.bukkit.GameMode;
@@ -48,7 +47,6 @@ import org.bukkit.inventory.meta.ColorableArmorMeta;
 import org.bukkit.inventory.meta.trim.ArmorTrim;
 import org.bukkit.inventory.meta.trim.TrimMaterial;
 import org.bukkit.inventory.meta.trim.TrimPattern;
-import org.bukkit.profile.PlayerTextures;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -69,8 +67,7 @@ final class NpcLife implements Consumer<TaskHandle> {
     /** Who walks around next to it is not greeted again and again. */
     private static final Duration GREET_AGAIN = Duration.ofMinutes(5);
 
-    /** A skin of the game, so everybody has it. */
-    private static final Key SKIN = Key.key("minecraft", "entity/player/wide/kai");
+    private static final NpcSkin SKIN_WITH_CLOTHES = NpcSkin.KAI;
 
     private final Mannequin npc;
     private final String job;
@@ -126,21 +123,27 @@ final class NpcLife implements Consumer<TaskHandle> {
 
     // region Look
     private void dress(NpcLook look) {
-        boolean clothes =
-                look.color() != null && (this.shown == null || !look.color().equals(this.shown.color()));
+        boolean change = this.shown == null ? look.hasOutfit() : !look.hasOutfitOf(this.shown);
         this.shown = look;
         this.npc.customName(look.name());
         this.npc.setCustomNameVisible(true);
         this.npc.setDescription(look.description());
-        if (!clothes) return;
-        this.npc.setProfile(ResolvableProfile.resolvableProfile()
-                .skinPatch(skin -> skin.body(SKIN).model(PlayerTextures.SkinModel.CLASSIC))
-                .build());
+        if (!change) return;
+        this.npc.setProfile(look.hasOutfit() ? profile(look) : Mannequin.defaultProfile());
         EntityEquipment equipment = this.npc.getEquipment();
+        equipment.clear();
+        if (look.color() == null) return;
         equipment.setChestplate(clothing(Material.LEATHER_CHESTPLATE, look.color()));
         equipment.setLeggings(clothing(Material.LEATHER_LEGGINGS, look.color()));
         equipment.setBoots(clothing(Material.LEATHER_BOOTS, look.color()));
         equipment.setItemInMainHand(ItemStack.of(Material.COMPASS));
+    }
+
+    private static ResolvableProfile profile(NpcLook look) {
+        NpcSkin skin = look.skin() == null ? SKIN_WITH_CLOTHES : look.skin();
+        return ResolvableProfile.resolvableProfile()
+                .skinPatch(patch -> patch.body(skin.texture()).model(skin.model()))
+                .build();
     }
 
     private static ItemStack clothing(Material material, Color color) {

@@ -25,28 +25,20 @@ package de.datenente.cyberente.npc;
 
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import java.util.Comparator;
-import java.util.List;
 import java.util.Optional;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Mannequin;
 import org.bukkit.entity.Player;
-import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import org.jspecify.annotations.Nullable;
 
 /**
- * NPCs of one kind that do something when a player clicks them. They are normal entities saved with their chunk and
- * known by a mark, so nothing has to be loaded or remembered.
+ * NPCs a plugin places itself, without {@code /npc}. They are normal entities saved with their chunk and known by a mark,
+ * so nothing has to be loaded or remembered. What admins place is an {@link NpcKind}.
  */
-public final class ClickNpcs {
-
-    /** x, y and z where it was placed; fixed like the marks of the kinds. */
-    private static final NamespacedKey PLACE_KEY = new NamespacedKey("cyberente", "network_npc_place");
-
-    /** Where it looks when nobody is there. NPCs from before 3.1.4 get it when they are loaded. */
-    private static final NamespacedKey YAW_KEY = new NamespacedKey("cyberente", "network_npc_yaw");
+public final class ClickNpcs implements NpcGroup {
 
     /** How far away {@link #remove} looks. */
     private static final double REMOVE_DISTANCE = 8;
@@ -65,42 +57,25 @@ public final class ClickNpcs {
     }
 
     /** What the NPC was created for, null for every other entity. */
-    @Nullable String jobOf(Entity entity) {
+    @Override
+    public @Nullable String jobOf(Entity entity) {
         if (!(entity instanceof Mannequin)) return null;
         return entity.getPersistentDataContainer().get(this.mark, PersistentDataType.STRING);
     }
 
     /** Where the player stands, looking the same way. On the player's thread. */
     public void create(Player player, String job) {
-        Location location = player.getLocation();
-        location.setPitch(0);
-        player.getWorld().spawn(location, Mannequin.class, npc -> {
-            npc.getPersistentDataContainer().set(this.mark, PersistentDataType.STRING, job);
-            npc.getPersistentDataContainer()
-                    .set(
-                            PLACE_KEY,
-                            PersistentDataType.LIST.doubles(),
-                            List.of(location.x(), location.y(), location.z()));
-            npc.setPersistent(true);
-            npc.setRemoveWhenFarAway(false);
-            npc.setInvulnerable(true);
-            npc.setImmovable(true);
-            npc.setGravity(false);
-            npc.setSilent(true);
-            npc.setCollidable(false);
-            npc.setCanPickupItems(false);
-        });
+        NpcFigure.spawn(
+                player.getLocation(),
+                npc -> npc.getPersistentDataContainer().set(this.mark, PersistentDataType.STRING, job));
     }
 
-    /** Once the NPC is in the world, on its thread; its life ends when it is unloaded. */
-    void live(Mannequin npc, String job) {
-        PersistentDataContainer data = npc.getPersistentDataContainer();
-        List<Double> place = data.get(PLACE_KEY, PersistentDataType.LIST.doubles());
-        if (place == null || place.size() != 3) return;
-        Location home = npc.getLocation().set(place.get(0), place.get(1), place.get(2));
-        if (!data.has(YAW_KEY)) data.set(YAW_KEY, PersistentDataType.FLOAT, home.getYaw());
-        home.setRotation(data.getOrDefault(YAW_KEY, PersistentDataType.FLOAT, home.getYaw()), 0);
-        this.scheduler.runOnTimer(npc, new NpcLife(npc, job, this.role, home), null, 1, NpcLife.PERIOD_TICKS);
+    /** Its life ends when it is unloaded. */
+    @Override
+    public void live(Mannequin npc, String job) {
+        NpcFigure.home(npc)
+                .ifPresent(home -> this.scheduler.runOnTimer(
+                        npc, new NpcLife(npc, job, this.role, home), null, 1, NpcLife.PERIOD_TICKS));
     }
 
     /** Removes the nearest NPC with this job; on the player's thread. */

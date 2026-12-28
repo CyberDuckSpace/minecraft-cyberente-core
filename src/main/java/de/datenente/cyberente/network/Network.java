@@ -32,8 +32,7 @@ import de.datenente.cyberente.menu.MenuButton;
 import de.datenente.cyberente.menu.MenuDialogs;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.names.PlayerNames;
-import de.datenente.cyberente.npc.ClickNpcListener;
-import de.datenente.cyberente.npc.ClickNpcs;
+import de.datenente.cyberente.npc.Npcs;
 import de.datenente.cyberente.platform.BedrockPlayers;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
@@ -65,10 +64,6 @@ public final class Network {
 
     /** For the command and the menu. The NPCs work for everyone: an admin put them there for the players. */
     public static final String PERMISSION = "cyberente.server";
-
-    static final String NPC_PERMISSION = "cyberente.server.npc";
-
-    private static final String NPC_MARK = "network_server";
 
     private static final String GEYSER_PLUGIN = "Geyser-Spigot";
 
@@ -165,16 +160,15 @@ public final class Network {
 
     // region Lifecycle
     /** In {@code onEnable}: Paper only takes commands then. */
-    public void start() {
-        ClickNpcs npcs = new ClickNpcs(this.scheduler, NPC_MARK, new ServerGuide(this, this.messages));
-        Bukkit.getPluginManager().registerEvents(new ClickNpcListener(npcs, this::switchTo), this.plugin);
+    public void start(Npcs npcs) {
+        npcs.register(new ServerGuide(this, this.messages));
         if (this.link == null) return;
         Bukkit.getPluginManager()
                 .registerEvents(
                         new NetworkListener(this.logger, this.settings, this.link, this.outbox, this::joined),
                         this.plugin);
         this.commands =
-                List.of(new ServerCommand(this, npcs, new ServerList(this, this.names, this.messages), this.messages));
+                List.of(new ServerCommand(this, new ServerList(this, this.names, this.messages), this.messages));
         this.plugin
                 .getLifecycleManager()
                 .registerEventHandler(

@@ -42,15 +42,19 @@ import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.inventory.EquipmentSlot;
 
 /**
- * Clicks on {@link ClickNpcs}, and keeps them where and how they are. Also needed while what they do is switched off.
+ * Clicks on NPCs, and keeps them where and how they are. Also needed while what they do is switched off.
  */
 public final class ClickNpcListener implements Listener {
 
-    private final ClickNpcs npcs;
+    private final NpcGroup npcs;
     private final BiConsumer<Player, String> onClick;
 
     /** @param onClick gets the player and the job of the NPC, on the player's thread */
     public ClickNpcListener(ClickNpcs npcs, BiConsumer<Player, String> onClick) {
+        this((NpcGroup) npcs, onClick);
+    }
+
+    ClickNpcListener(NpcGroup npcs, BiConsumer<Player, String> onClick) {
         this.npcs = npcs;
         this.onClick = onClick;
     }
