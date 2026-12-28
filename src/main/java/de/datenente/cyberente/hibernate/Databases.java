@@ -24,7 +24,6 @@
 package de.datenente.cyberente.hibernate;
 
 import de.datenente.cyberente.configuration.MySQLConfig;
-import de.datenente.cyberente.configuration.mappings.MySQLObject;
 import de.datenente.cyberente.hibernate.database.GroupInventoryDatabase;
 import de.datenente.cyberente.hibernate.database.HomeDatabase;
 import de.datenente.cyberente.hibernate.database.InventoryEditDatabase;
@@ -34,6 +33,8 @@ import de.datenente.cyberente.scheduler.TaskScheduler;
 import de.datenente.cyberente.utils.hibernate.HibernateConnection;
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -54,11 +55,13 @@ import org.bukkit.plugin.Plugin;
  * would cancel/reject pending writes (e.g. lastLeave/playtime). Owning the executor lets
  * {@link #close()} drain queued work before the connection is closed, bounds parallel DB work
  * to the connection pool size and yields {@link java.util.concurrent.CompletableFuture}s directly.
+ *
+ * <p>All plugins share the threads and one {@link DatabasePool} per database (ADR-068).
  */
 @Getter
 public class Databases {
 
-    static final int EXECUTOR_THREADS = 2;
+    static final int EXECUTOR_THREADS = 4;
     static final long SHUTDOWN_TIMEOUT_SECONDS = 5;
     /** Connection watchdog: first check after the delay, then every period. */
     static final Duration WATCHDOG_DELAY = Duration.ofSeconds(10);
@@ -68,6 +71,10 @@ public class Databases {
     /** Databases of other plugins. */
     @Getter(AccessLevel.NONE)
     private final List<PluginDatabase> pluginDatabases = new CopyOnWriteArrayList<>();
+
+    /** By name of the database: only one, unless {@code network.database} names another. */
+    @Getter(AccessLevel.NONE)
+    private final Map<String, DatabasePool> pools = new ConcurrentHashMap<>();
 
     final HibernateConnection hibernateConnection;
     final ExecutorService executor;
@@ -88,7 +95,7 @@ public class Databases {
         this.mySQLConfig = mySQLConfig;
         this.scheduler = scheduler;
         this.hibernateConnection = new HibernateConnection(logger);
-        this.executor = Executors.newFixedThreadPool(EXECUTOR_THREADS, new DatabaseThreadFactory("CyberEnte"));
+        this.executor = Executors.newFixedThreadPool(EXECUTOR_THREADS, new DatabaseThreadFactory());
         this.playerDatabase = new PlayerDatabase(this.hibernateConnection, this.executor);
         this.homeDatabase = new HomeDatabase(this.hibernateConnection, this.executor);
         this.groupInventoryDatabase = new GroupInventoryDatabase(this.hibernateConnection);
@@ -96,7 +103,7 @@ public class Databases {
     }
 
     public void openDatabaseConnection() {
-        connect(this.hibernateConnection, this.mySQLConfig.getStorage().getDatabase());
+        pool(this.mySQLConfig.getStorage().getDatabase()).add(this.hibernateConnection);
     }
 
     /**
@@ -126,28 +133,15 @@ public class Databases {
         HibernateConnection connection =
                 new HibernateConnection(plugin.getLogger(), plugin.getClass().getClassLoader());
         for (Class<?> entity : entities) connection.addAnnotatedClass(entity);
-        PluginDatabase database = new PluginDatabase(
-                connection,
-                Executors.newFixedThreadPool(EXECUTOR_THREADS, new DatabaseThreadFactory(plugin.getName())));
-        connect(connection, name);
+        PluginDatabase database = new PluginDatabase(connection, new SharedExecutor(this.executor));
+        pool(name).add(connection);
         this.pluginDatabases.add(database);
         return database;
     }
 
-    private void connect(HibernateConnection connection, String database) {
-        MySQLObject settings = this.mySQLConfig.getStorage();
-        connection.addConnectionSettings(
-                settings.getHost(),
-                settings.getPort(),
-                database,
-                settings.getUsername(),
-                settings.getPassword(),
-                settings.isShowSql());
-        if (connection.reconnect()) {
-            connection.getLogger().info("Database connection established.");
-        } else {
-            connection.getLogger().warning("Initial database connection failed. Background task will retry.");
-        }
+    private DatabasePool pool(String database) {
+        return this.pools.computeIfAbsent(
+                database, name -> new DatabasePool(this.logger, this.mySQLConfig.getStorage(), name));
     }
 
     public void startDatabaseConnectTask() {
@@ -162,10 +156,9 @@ public class Databases {
                             handle.cancel();
                             return;
                         }
-                        reconnectIfLost(this.hibernateConnection);
                         this.pluginDatabases.removeIf(
                                 database -> database.getHibernateConnection().isClosed());
-                        this.pluginDatabases.forEach(database -> reconnectIfLost(database.getHibernateConnection()));
+                        this.pools.values().forEach(DatabasePool::check);
                     } catch (RuntimeException ex) {
                         this.logger.log(
                                 Level.WARNING, "Error in database connection check task: " + ex.getMessage(), ex);
@@ -173,12 +166,6 @@ public class Databases {
                 },
                 WATCHDOG_DELAY,
                 WATCHDOG_PERIOD);
-    }
-
-    private static void reconnectIfLost(HibernateConnection connection) {
-        if (connection.isClosed() || connection.test()) return;
-        connection.getLogger().warning("Database connection lost! Attempting to reconnect...");
-        connection.reconnect();
     }
 
     /**
@@ -194,6 +181,7 @@ public class Databases {
         // Usually closed by their plugins already, which are disabled before this one
         this.pluginDatabases.forEach(PluginDatabase::close);
         close(this.executor, this.hibernateConnection);
+        this.pools.values().forEach(DatabasePool::close);
     }
 
     static void close(ExecutorService executor, HibernateConnection connection) {
@@ -213,15 +201,10 @@ public class Databases {
 
     static final class DatabaseThreadFactory implements ThreadFactory {
         final AtomicInteger counter = new AtomicInteger();
-        private final String owner;
-
-        DatabaseThreadFactory(String owner) {
-            this.owner = owner;
-        }
 
         @Override
         public Thread newThread(Runnable runnable) {
-            Thread thread = new Thread(runnable, this.owner + "-DB-" + this.counter.incrementAndGet());
+            Thread thread = new Thread(runnable, "CyberEnte-DB-" + this.counter.incrementAndGet());
             thread.setDaemon(true);
             return thread;
         }

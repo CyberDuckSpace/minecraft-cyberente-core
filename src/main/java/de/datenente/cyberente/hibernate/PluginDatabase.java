@@ -29,9 +29,8 @@ import java.util.concurrent.ExecutorService;
 import lombok.Getter;
 
 /**
- * The database for a plugin that builds on this one, see {@link Databases#openFor}: the same server and settings, but
- * its own connection and threads, so slow or broken work there does not hold up inventories and homes. Use
- * {@link #supplyAsync} directly or hand both getters to repositories.
+ * The database for a plugin that builds on this one, see {@link Databases#openFor}: its own entities on
+ * the connections and threads all plugins share. Use {@link #supplyAsync} directly or hand both getters to repositories.
  */
 @Getter
 public final class PluginDatabase implements HibernateDatabase, AutoCloseable {
@@ -44,7 +43,7 @@ public final class PluginDatabase implements HibernateDatabase, AutoCloseable {
         this.executor = executor;
     }
 
-    /** Lets queued work finish and closes the connection for good. Call it in {@code onDisable} of the plugin. */
+    /** Lets queued work finish and closes this database for good, not the shared connections. Call it in {@code onDisable} of the plugin. */
     @Override
     public void close() {
         Databases.close(this.executor, this.hibernateConnection);
