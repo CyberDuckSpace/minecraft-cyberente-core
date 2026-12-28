@@ -24,7 +24,7 @@
 package de.datenente.cyberente.whitelist;
 
 import de.datenente.cyberente.messages.Messages;
-import de.datenente.cyberente.party.Person;
+import de.datenente.cyberente.network.Person;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import java.time.Duration;
 import java.util.List;

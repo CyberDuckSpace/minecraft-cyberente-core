@@ -26,6 +26,7 @@ package de.datenente.cyberente.core;
 import de.datenente.cyberente.commands.brigadier.BrigadierCommands;
 import de.datenente.cyberente.configuration.MySQLConfig;
 import de.datenente.cyberente.configuration.WorldsConfig;
+import de.datenente.cyberente.friends.Friends;
 import de.datenente.cyberente.hibernate.Databases;
 import de.datenente.cyberente.inventories.GroupInventories;
 import de.datenente.cyberente.inventories.GroupInventoryListener;
@@ -130,6 +131,9 @@ public final class CyberEnteCore extends JavaPlugin {
 
     @Getter(AccessLevel.NONE)
     private @Nullable Parties parties;
+
+    @Getter(AccessLevel.NONE)
+    private @Nullable Friends friends;
 
     /** How the names of players look. */
     private PlayerNames playerNames;
@@ -239,6 +243,7 @@ public final class CyberEnteCore extends JavaPlugin {
                 this.playerNames);
         this.network.start(this.npcs);
         if (this.coreConfig.isEnabled(CoreFeature.PARTY)) startParties();
+        if (this.coreConfig.isEnabled(CoreFeature.FRIENDS)) startFriends();
         if (this.coreConfig.isEnabled(CoreFeature.NAMES)) startNames();
         if (this.coreConfig.isEnabled(CoreFeature.BLINDNESS)) startBlindness();
     }
@@ -286,6 +291,21 @@ public final class CyberEnteCore extends JavaPlugin {
         this.parties.start();
     }
 
+    private void startFriends() {
+        this.friends = new Friends(
+                this,
+                this.databases,
+                this.coreConfig.getSharedDatabase(),
+                this.network,
+                this.taskScheduler,
+                this.messages,
+                this.menuDialogs,
+                this.playerSettings,
+                this.bedrockPlayers,
+                this.playerNames);
+        this.friends.start();
+    }
+
     private void startNames() {
         this.nameModule =
                 new NameModule(this.playerNames, this.platform, this.taskScheduler, this.menuDialogs, this.messages);
@@ -313,6 +333,7 @@ public final class CyberEnteCore extends JavaPlugin {
         commands.addAll(this.npcs.getCommands());
         commands.addAll(this.network.getCommands());
         if (this.parties != null) commands.addAll(this.parties.getCommands());
+        if (this.friends != null) commands.addAll(this.friends.getCommands());
         if (this.moneyModule != null) commands.addAll(this.moneyModule.getCommands());
         return List.copyOf(commands);
     }
@@ -330,6 +351,11 @@ public final class CyberEnteCore extends JavaPlugin {
     /** Parties of players on all servers; empty if they are switched off in {@code config.json}. */
     public Optional<Parties> getParties() {
         return Optional.ofNullable(this.parties);
+    }
+
+    /** Friends of players on all servers; empty if they are switched off in {@code config.json}. */
+    public Optional<Friends> getFriends() {
+        return Optional.ofNullable(this.friends);
     }
 
     /**
@@ -372,6 +398,7 @@ public final class CyberEnteCore extends JavaPlugin {
         }
         if (this.nameModule != null) safely("names stop", this.nameModule::stop);
         if (this.parties != null) safely("parties stop", this.parties::stop);
+        if (this.friends != null) safely("friends stop", this.friends::stop);
         if (this.network != null) safely("network stop", this.network::stop);
         if (this.whitelistModule != null) safely("whitelist stop", this.whitelistModule::stop);
         if (this.npcs != null) safely("npcs stop", this.npcs::stop);

@@ -25,7 +25,7 @@ package de.datenente.cyberente.whitelist;
 
 import com.destroystokyo.paper.profile.PlayerProfile;
 import de.datenente.cyberente.hibernate.database.PlayerDatabase;
-import de.datenente.cyberente.party.Person;
+import de.datenente.cyberente.network.Person;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import java.util.Optional;
 import java.util.UUID;

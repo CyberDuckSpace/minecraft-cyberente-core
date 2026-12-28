@@ -25,6 +25,7 @@ package de.datenente.cyberente.servertest;
 
 import de.datenente.cyberente.core.CyberEnteCore;
 import de.datenente.cyberente.hibernate.PluginDatabase;
+import de.datenente.cyberente.network.Person;
 import de.datenente.cyberente.party.Parties;
 import de.datenente.cyberente.party.Party;
 import de.datenente.cyberente.party.PartyActions;
@@ -33,7 +34,6 @@ import de.datenente.cyberente.party.PartyMember;
 import de.datenente.cyberente.party.PartyProblem;
 import de.datenente.cyberente.party.PartyRole;
 import de.datenente.cyberente.party.PartySetting;
-import de.datenente.cyberente.party.Person;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;

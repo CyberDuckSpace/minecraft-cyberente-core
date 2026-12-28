@@ -95,6 +95,7 @@ public final class CoreServerTest extends ServerTestPlugin {
             check("money as an item without a database", () -> CoinChecks.failsWithoutDatabase(this, core));
             check("the history without a database", () -> HistoryChecks.failsWithoutDatabase(this, core));
             check("parties without a database", () -> PartyChecks.failsWithoutDatabase(core));
+            check("friends without a database", () -> FriendChecks.failsWithoutDatabase(this, core));
             check("whitelist: without a database only OPs get in", () -> WhitelistChecks.failsWithoutDatabase(this));
             check("the network is off", () -> {
                 isTrue(!core.getNetwork().isEnabled(), "network is on");
@@ -127,6 +128,7 @@ public final class CoreServerTest extends ServerTestPlugin {
                 }));
         new NetworkChecks(this, core).run();
         new PartyChecks(this, core).run();
+        new FriendChecks(this, core).run();
         new WhitelistChecks(this, core).run();
         new PoolChecks(this, core).run();
     }

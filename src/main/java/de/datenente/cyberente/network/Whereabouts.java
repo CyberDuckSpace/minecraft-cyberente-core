@@ -21,10 +21,8 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
  * SOFTWARE.
  */
-package de.datenente.cyberente.party;
+package de.datenente.cyberente.network;
 
-import de.datenente.cyberente.network.Network;
-import de.datenente.cyberente.network.NetworkServer;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
@@ -41,28 +39,28 @@ import org.bukkit.entity.Player;
  * Who is on which server, from any thread. Players of other servers are only known if the network is on and their server
  * tells their names. Hidden players (vanish) are only in {@link #online}.
  */
-final class Whereabouts {
+public final class Whereabouts {
 
     private final Network network;
 
-    Whereabouts(Network network) {
+    public Whereabouts(Network network) {
         this.network = network;
     }
 
     /** By name, ignoring case; also Bedrock players. Empty if nobody with this name is online or the player is hidden. */
-    Optional<Person> find(String name) {
+    public Optional<Person> find(String name) {
         return visible().filter(person -> person.name().equalsIgnoreCase(name)).findFirst();
     }
 
     /** Names of everybody who can be seen, sorted. */
-    Set<String> names() {
+    public Set<String> names() {
         Set<String> names = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
         visible().map(Person::name).forEach(names::add);
         return names;
     }
 
     /** Name of the server the player is on; empty if offline or hidden. */
-    Optional<String> serverOf(UUID player) {
+    public Optional<String> serverOf(UUID player) {
         Player here = Bukkit.getPlayer(player);
         if (here != null) {
             return this.network.isHidden(here) ? Optional.empty() : Optional.of(this.network.serverName());
@@ -74,7 +72,7 @@ final class Whereabouts {
     }
 
     /** Everybody, also hidden players of this server. */
-    Collection<UUID> online() {
+    public Collection<UUID> online() {
         Set<UUID> online = new HashSet<>();
         Bukkit.getOnlinePlayers().forEach(player -> online.add(player.getUniqueId()));
         otherServers().forEach(server -> online.addAll(server.players().keySet()));

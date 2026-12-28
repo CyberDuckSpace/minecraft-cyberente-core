@@ -23,6 +23,7 @@
  */
 package de.datenente.cyberente.party;
 
+import de.datenente.cyberente.hibernate.SharedColumns;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -34,23 +35,14 @@ import java.time.LocalDateTime;
 @Table(name = "party_parties")
 public class SQLParty {
 
-    /** Binary: compared exactly, not like text. */
-    static final String UUID_COLUMN = "varchar(36) character set ascii collate ascii_bin";
-
-    static final String TIME_COLUMN = "datetime(3)";
-
-    static final String TEXT_COLUMN = "varchar(512) character set utf8mb4";
-
-    static final int NAME_LENGTH = 64;
-
     @Id
-    @Column(columnDefinition = UUID_COLUMN)
+    @Column(columnDefinition = SharedColumns.UUID)
     String id;
 
     /** Names of every {@link PartySetting} that is on. */
     @Column(nullable = false)
     String settings;
 
-    @Column(nullable = false, columnDefinition = TIME_COLUMN)
+    @Column(nullable = false, columnDefinition = SharedColumns.TIME)
     LocalDateTime created;
 }

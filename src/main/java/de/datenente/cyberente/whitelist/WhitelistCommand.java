@@ -26,7 +26,7 @@ package de.datenente.cyberente.whitelist;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import de.datenente.cyberente.commands.brigadier.Nodes;
 import de.datenente.cyberente.messages.Messages;
-import de.datenente.cyberente.party.Person;
+import de.datenente.cyberente.network.Person;
 import de.datenente.cyberente.platform.BedrockPlayers;
 import de.datenente.cyberente.root.RootPart;
 import io.papermc.paper.command.brigadier.CommandSourceStack;

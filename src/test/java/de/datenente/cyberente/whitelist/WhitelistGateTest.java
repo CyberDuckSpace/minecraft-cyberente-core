@@ -35,7 +35,7 @@ import static org.mockito.Mockito.when;
 
 import com.destroystokyo.paper.profile.PlayerProfile;
 import de.datenente.cyberente.messages.Messages;
-import de.datenente.cyberente.party.Person;
+import de.datenente.cyberente.network.Person;
 import de.datenente.cyberente.utils.hibernate.DatabaseUnavailableException;
 import java.net.InetAddress;
 import java.time.Duration;

@@ -23,7 +23,7 @@
  */
 package de.datenente.cyberente.whitelist;
 
-import de.datenente.cyberente.party.Person;
+import de.datenente.cyberente.network.Person;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;

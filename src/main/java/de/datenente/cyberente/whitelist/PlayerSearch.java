@@ -23,7 +23,7 @@
  */
 package de.datenente.cyberente.whitelist;
 
-import de.datenente.cyberente.party.Person;
+import de.datenente.cyberente.network.Person;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 

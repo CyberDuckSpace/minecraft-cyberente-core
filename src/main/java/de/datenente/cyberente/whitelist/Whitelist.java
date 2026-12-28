@@ -24,7 +24,7 @@
 package de.datenente.cyberente.whitelist;
 
 import de.datenente.cyberente.hibernate.PluginDatabase;
-import de.datenente.cyberente.party.Person;
+import de.datenente.cyberente.network.Person;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;

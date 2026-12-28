@@ -49,6 +49,9 @@ permissions:
   cyberente.npc.admin:
     description: Erlaubt /npc create command admin - Befehle, die ein NPC mit den Rechten der Konsole ausführt. Braucht auch cyberente.npc.
     default: op
+  cyberente.friends:
+    description: Erlaubt /friend - Freunde, Anfragen und Nachspringen, auch über mehrere Server.
+    default: true
   cyberente.party:
     description: Erlaubt /party (/p) und /pc - gemeinsam spielen, auch über mehrere Server.
     default: true

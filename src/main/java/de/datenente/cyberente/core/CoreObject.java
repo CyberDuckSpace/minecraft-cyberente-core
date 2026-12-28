@@ -44,6 +44,9 @@ public class CoreObject {
     // Playing together, /party; needs the database
     private Switch party = new Switch();
 
+    // Friends on all servers, /friend; needs the database
+    private Switch friends = new Switch();
+
     // Own style of the name and the mark for a party, both in /settings; false = all names are plain
     private Switch names = new Switch();
 
@@ -58,7 +61,7 @@ public class CoreObject {
     // Own whitelist in the shared database, /cyberente whitelist; without the database only OPs get in
     private Whitelist whitelist = new Whitelist();
 
-    /** {@code "party"}, {@code "names"}, {@code "blindness"}, {@code "npc"} and {@code "coins"}: what an admin switches on with {@code /cyberente enable}. */
+    /** {@code "party"}, {@code "friends"}, {@code "names"}, {@code "blindness"}, {@code "npc"} and {@code "coins"}: what an admin switches on with {@code /cyberente enable}. */
     @Getter
     @Setter
     public static class Switch {

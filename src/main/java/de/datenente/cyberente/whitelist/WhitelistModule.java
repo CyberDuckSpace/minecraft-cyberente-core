@@ -26,7 +26,7 @@ package de.datenente.cyberente.whitelist;
 import de.datenente.cyberente.hibernate.Databases;
 import de.datenente.cyberente.hibernate.PluginDatabase;
 import de.datenente.cyberente.messages.Messages;
-import de.datenente.cyberente.party.Person;
+import de.datenente.cyberente.network.Person;
 import de.datenente.cyberente.platform.BedrockPlayers;
 import de.datenente.cyberente.root.RootPart;
 import de.datenente.cyberente.scheduler.TaskScheduler;

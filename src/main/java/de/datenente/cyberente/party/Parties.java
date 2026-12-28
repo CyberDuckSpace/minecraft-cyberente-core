@@ -26,11 +26,14 @@ package de.datenente.cyberente.party;
 import de.datenente.cyberente.commands.brigadier.BrigadierCommands;
 import de.datenente.cyberente.hibernate.Databases;
 import de.datenente.cyberente.hibernate.PluginDatabase;
+import de.datenente.cyberente.hibernate.SharedState;
+import de.datenente.cyberente.hibernate.Transactions;
 import de.datenente.cyberente.menu.MenuButton;
 import de.datenente.cyberente.menu.MenuDialogs;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.names.PlayerNames;
 import de.datenente.cyberente.network.Network;
+import de.datenente.cyberente.network.Whereabouts;
 import de.datenente.cyberente.platform.BedrockPlayers;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
@@ -41,8 +44,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.RejectedExecutionException;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.stream.Collectors;
@@ -74,13 +75,11 @@ public final class Parties {
     private final TaskScheduler scheduler;
     private final Messages messages;
 
-    private final PluginDatabase database;
     private final PartyBook book = new PartyBook();
-    private final PartyLink link;
+    private final SharedState state;
     private final PartyActions actions;
     private final PartyMenu menu;
     private final PartyDisplay display;
-    private final AtomicBoolean running = new AtomicBoolean();
 
     private final List<PartyListener> listeners = new CopyOnWriteArrayList<>();
     private final List<JoinWarning> joinWarnings = new CopyOnWriteArrayList<>();
@@ -109,15 +108,14 @@ public final class Parties {
         this.network = network;
         this.scheduler = scheduler;
         this.messages = messages;
-        this.database = databases.openShared(sharedDatabase, plugin, PartyTables.ENTITIES);
-        PartyTransactions transactions = new PartyTransactions(this.database.getHibernateConnection());
+        PluginDatabase database = databases.openShared(sharedDatabase, plugin, PartyTables.ENTITIES);
+        Transactions transactions = new Transactions(database.getHibernateConnection());
         PartyTables tables = new PartyTables();
         PartyChanges changes = new PartyChanges(tables);
         Whereabouts whereabouts = new Whereabouts(network);
-        this.link =
-                new PartyLink(this.logger, transactions, tables, changes, this.book, whereabouts::online, this::tell);
-        this.actions =
-                new PartyActions(this.logger, transactions, this.database.getExecutor(), changes, this.link::run);
+        PartyLink link = new PartyLink(transactions, tables, changes, this.book, whereabouts::online, this::tell);
+        this.state = new SharedState(this.logger, "Parties", database, transactions, link);
+        this.actions = new PartyActions(this.state, changes);
         PartyControl control = new PartyControl(
                 this, this.book, this.actions, whereabouts, this::warnings, bedrockPlayers, scheduler, names, messages);
         this.menu = new PartyMenu(this.book, this.actions, control, whereabouts, network, dialogs, names, messages);
@@ -138,36 +136,18 @@ public final class Parties {
                 .registerEventHandler(
                         LifecycleEvents.COMMANDS,
                         event -> BrigadierCommands.register(event.registrar(), this.commands));
-        this.scheduler.runAsyncTimer(
-                task -> submitRun(), Duration.ZERO, this.network.isEnabled() ? PERIOD : PERIOD_ALONE);
-    }
-
-    /** One run at a time: a slow database must not pile them up. */
-    private void submitRun() {
-        if (!this.running.compareAndSet(false, true)) return;
-        try {
-            this.database.getExecutor().execute(() -> {
-                try {
-                    this.link.run();
-                } finally {
-                    this.running.set(false);
-                }
-            });
-        } catch (RejectedExecutionException ex) {
-            this.logger.fine("The database is closed already.");
-        }
+        this.state.start(this.scheduler, this.network.isEnabled() ? PERIOD : PERIOD_ALONE);
     }
 
     public void stop() {
-        this.link.stop();
-        this.database.close();
+        this.state.stop();
     }
     // endregion
 
     // region For other plugins
     /** Whether the parties are current. If not (no database), the last known ones are still there. */
     public boolean isReady() {
-        return this.link.isReady();
+        return this.state.isReady();
     }
 
     /** The party of a player, who may be offline or on another server. */

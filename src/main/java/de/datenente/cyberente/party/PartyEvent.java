@@ -23,6 +23,7 @@
  */
 package de.datenente.cyberente.party;
 
+import de.datenente.cyberente.network.Person;
 import java.time.Duration;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
