@@ -41,7 +41,7 @@ record ChestLayout(int size, int info, List<Integer> buttons, int exit) {
     static final int MAX_BUTTONS = BUTTON_ROWS * ROW;
 
     static ChestLayout of(int count) {
-        if (count < 1 || count > MAX_BUTTONS) throw new IllegalArgumentException("Buttons: " + count);
+        if (count < 0 || count > MAX_BUTTONS) throw new IllegalArgumentException("Buttons: " + count);
         int perRow = count <= BUTTON_ROWS * NARROW_ROW ? NARROW_ROW : ROW;
         int rows = Math.ceilDiv(count, perRow);
         List<Integer> slots = new ArrayList<>();

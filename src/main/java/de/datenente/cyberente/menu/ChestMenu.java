@@ -72,7 +72,10 @@ final class ChestMenu implements InventoryHolder {
     private void put(int slot, MenuEntry button) {
         this.buttons.put(slot, button);
         ItemStack item = button.icon().item();
-        item.editMeta(meta -> meta.itemName(button.label()));
+        item.editMeta(meta -> {
+            meta.itemName(button.label());
+            if (button.hint() != null) meta.lore(lines(button.hint()));
+        });
         this.inventory.setItem(slot, item);
     }
 
@@ -137,7 +140,7 @@ final class ChestMenu implements InventoryHolder {
                     // A second click in the same tick
                     if (player.getOpenInventory().getTopInventory().getHolder(false) != this) return;
                     player.closeInventory();
-                    button.onClick().accept(player);
+                    button.click(player, MenuAnswers.NONE);
                 },
                 null);
     }

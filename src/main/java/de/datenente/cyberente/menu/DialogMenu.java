@@ -1,0 +1,168 @@
+/*
+ * MIT License
+ *
+ * Copyright (c) 2025 - 2026 KeksGauner, CyberEnte
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+package de.datenente.cyberente.menu;
+
+import de.datenente.cyberente.menu.MenuIcons.Viewer;
+import de.datenente.cyberente.scheduler.TaskScheduler;
+import io.papermc.paper.dialog.Dialog;
+import io.papermc.paper.dialog.DialogResponseView;
+import io.papermc.paper.registry.data.dialog.ActionButton;
+import io.papermc.paper.registry.data.dialog.DialogBase;
+import io.papermc.paper.registry.data.dialog.DialogBase.DialogAfterAction;
+import io.papermc.paper.registry.data.dialog.action.DialogAction;
+import io.papermc.paper.registry.data.dialog.body.DialogBody;
+import io.papermc.paper.registry.data.dialog.input.DialogInput;
+import io.papermc.paper.registry.data.dialog.input.SingleOptionDialogInput.OptionEntry;
+import io.papermc.paper.registry.data.dialog.type.DialogType;
+import java.util.List;
+import java.util.Optional;
+import java.util.OptionalDouble;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextDecoration;
+import org.bukkit.entity.Player;
+import org.jspecify.annotations.Nullable;
+
+/** A menu as dialog ({@link MenuStyle#DIALOG}); Geyser makes a form of it. */
+final class DialogMenu {
+
+    /** Width of inputs and of the text of a page in pixels. */
+    static final int WIDE = 300;
+
+    /** Width of a text above buttons; the usual one of the game. */
+    private static final int TEXT = 200;
+
+    /** Width of a button in a list with one column; the game takes 150. */
+    static final int WIDE_BUTTON = 240;
+
+    static final int USUAL_BUTTON = 150;
+
+    private final TaskScheduler scheduler;
+
+    DialogMenu(TaskScheduler scheduler) {
+        this.scheduler = scheduler;
+    }
+
+    void show(Player player, Menu menu) {
+        Viewer viewer = Viewer.of(player);
+        DialogBase base = base(menu);
+        DialogType type = type(menu, viewer);
+        player.showDialog(Dialog.create(builder -> builder.empty().base(base).type(type)));
+    }
+
+    static Component title(Component title) {
+        return title.colorIfAbsent(NamedTextColor.GOLD).decorate(TextDecoration.BOLD);
+    }
+
+    private static DialogBase base(Menu menu) {
+        int width = menu.kind() == Menu.Kind.PAGE ? WIDE : TEXT;
+        DialogBase.Builder base = DialogBase.builder(title(menu.title()))
+                .body(menu.texts().stream()
+                        .<DialogBody>map(text -> DialogBody.plainMessage(text, width))
+                        .toList())
+                .inputs(menu.inputs().stream().map(DialogMenu::input).toList());
+        // Only a game that is not paused may keep its window
+        if (menu.staysOpen()) base.pause(false).afterAction(DialogAfterAction.NONE);
+        return base.build();
+    }
+
+    private static DialogInput input(MenuInput input) {
+        return switch (input) {
+            case MenuInput.Text text ->
+                DialogInput.text(text.key(), text.label())
+                        .width(WIDE)
+                        .initial(text.initial())
+                        .maxLength(text.maxLength())
+                        .build();
+            case MenuInput.Choice choice ->
+                DialogInput.singleOption(choice.key(), choice.label(), options(choice))
+                        .width(WIDE)
+                        .build();
+            case MenuInput.Range range ->
+                DialogInput.numberRange(range.key(), range.label(), range.min(), range.max())
+                        .width(WIDE)
+                        .step(range.step())
+                        .initial(range.initial())
+                        .build();
+        };
+    }
+
+    private static List<OptionEntry> options(MenuInput.Choice choice) {
+        return choice.options().stream()
+                .map(option -> OptionEntry.create(
+                        option.id(), option.label(), option.id().equals(choice.initial())))
+                .toList();
+    }
+
+    private DialogType type(Menu menu, Viewer viewer) {
+        MenuEntry exit = menu.exit();
+        ActionButton way = exit == null ? null : button(menu, exit, viewer, USUAL_BUTTON);
+        int width = menu.columns() == 1 ? WIDE_BUTTON : USUAL_BUTTON;
+        List<ActionButton> buttons = menu.buttons().stream()
+                .map(entry -> button(menu, entry, viewer, width))
+                .toList();
+        return switch (menu.kind()) {
+            case LIST -> DialogType.multiAction(buttons, way, menu.columns());
+            case PAGE -> DialogType.notice(way);
+            case QUESTION -> DialogType.confirmation(buttons.getFirst(), buttons.getLast());
+        };
+    }
+
+    private ActionButton button(Menu menu, MenuEntry entry, Viewer viewer, int width) {
+        return ActionButton.create(
+                MenuIcons.drawn(entry.icon(), entry.label(), viewer), entry.hint(), width, action(menu, entry));
+    }
+
+    /** @return null if the game closes the window by itself */
+    private @Nullable DialogAction action(Menu menu, MenuEntry entry) {
+        boolean closes = menu.staysOpen() && entry == menu.exit();
+        if (entry.onlyCloses() && !closes) return null;
+        return DialogAction.customClick(
+                (view, audience) -> {
+                    if (!(audience instanceof Player player)) return;
+                    this.scheduler.runOn(
+                            player,
+                            () -> {
+                                if (closes) player.closeDialog();
+                                entry.click(player, new Answers(view));
+                            },
+                            null);
+                },
+                MenuDialogs.clickOptions());
+    }
+
+    private record Answers(DialogResponseView view) implements MenuAnswers {
+
+        @Override
+        public Optional<String> text(String key) {
+            return Optional.ofNullable(this.view.getText(key));
+        }
+
+        @Override
+        public OptionalDouble number(String key) {
+            Float number = this.view.getFloat(key);
+            return number == null ? OptionalDouble.empty() : OptionalDouble.of(number);
+        }
+    }
+}

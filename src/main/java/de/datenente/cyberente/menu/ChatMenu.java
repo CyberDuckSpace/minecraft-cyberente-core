@@ -74,12 +74,12 @@ final class ChatMenu {
         ClickEvent click = ClickEvent.callback(
                 audience -> {
                     if (!(audience instanceof Player player)) return;
-                    this.scheduler.runOn(player, () -> button.onClick().accept(player), null);
+                    this.scheduler.runOn(player, () -> button.click(player, MenuAnswers.NONE), null);
                 },
                 MenuDialogs.clickOptions());
         return this.list
                 .row(line)
-                .hoverEvent(this.messages.text("menu.chat.hover"))
+                .hoverEvent(button.hint() == null ? this.messages.text("menu.chat.hover") : button.hint())
                 .clickEvent(click);
     }
 }

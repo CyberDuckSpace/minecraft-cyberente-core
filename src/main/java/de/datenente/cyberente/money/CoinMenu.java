@@ -23,17 +23,14 @@
  */
 package de.datenente.cyberente.money;
 
-import de.datenente.cyberente.menu.MenuDialogs;
+import de.datenente.cyberente.menu.Menu;
+import de.datenente.cyberente.menu.MenuAnswers;
+import de.datenente.cyberente.menu.MenuEntry;
+import de.datenente.cyberente.menu.MenuInput;
+import de.datenente.cyberente.menu.Menus;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.platform.BedrockPlayers;
 import de.datenente.cyberente.scheduler.TaskScheduler;
-import io.papermc.paper.dialog.DialogResponseView;
-import io.papermc.paper.registry.data.dialog.ActionButton;
-import io.papermc.paper.registry.data.dialog.DialogBase;
-import io.papermc.paper.registry.data.dialog.body.DialogBody;
-import io.papermc.paper.registry.data.dialog.input.DialogInput;
-import io.papermc.paper.registry.data.dialog.type.DialogType;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.OptionalLong;
 import java.util.stream.LongStream;
@@ -53,14 +50,14 @@ final class CoinMenu {
     private final CoinDesk desk;
     private final MoneyService money;
     private final TaskScheduler scheduler;
-    private final MenuDialogs dialogs;
+    private final Menus menus;
     private final Messages messages;
 
-    CoinMenu(CoinDesk desk, MoneyService money, TaskScheduler scheduler, MenuDialogs dialogs, Messages messages) {
+    CoinMenu(CoinDesk desk, MoneyService money, TaskScheduler scheduler, Menus menus, Messages messages) {
         this.desk = desk;
         this.money = money;
         this.scheduler = scheduler;
-        this.dialogs = dialogs;
+        this.menus = menus;
         this.messages = messages;
     }
 
@@ -79,21 +76,16 @@ final class CoinMenu {
     }
 
     private void show(Player player, long balance) {
-        List<ActionButton> buttons = new ArrayList<>();
+        Menu.Builder menu = Menu.list(this.messages.text("money.coin.title"))
+                .text(this.messages.text("money.coin.info", this.money.formatBoth(balance)));
         for (long amount : amounts(balance)) {
-            buttons.add(this.dialogs.button(
+            menu.button(MenuEntry.of(
                     Component.text(this.money.format(amount)),
                     Material.GOLD_NUGGET,
-                    (clicker, view) -> this.desk.withdraw(clicker, amount)));
+                    clicker -> this.desk.withdraw(clicker, amount)));
         }
-        buttons.add(this.dialogs.button(
-                this.messages.text("money.coin.other"), Material.NAME_TAG, (clicker, view) -> this.ask(clicker)));
-        ActionButton close =
-                this.dialogs.button(this.messages.text("menu.close"), Material.BARRIER, (clicker, view) -> {});
-        List<DialogBody> body =
-                List.of(DialogBody.plainMessage(this.messages.text("money.coin.info", this.money.formatBoth(balance))));
-        this.dialogs.show(
-                player, this.messages.text("money.coin.title"), body, List.of(), buttons, MenuDialogs.COLUMNS, close);
+        menu.button(MenuEntry.of(this.messages.text("money.coin.other"), Material.NAME_TAG, this::ask));
+        this.menus.show(player, menu.exit(this.menus.close()).build());
     }
 
     /** The usual amounts the player can pay. */
@@ -104,24 +96,16 @@ final class CoinMenu {
                 .toList();
     }
 
-    /** One button only: with more of them Bedrock makes a list to choose from. Closing it is a click, too. */
     private void ask(Player player) {
-        DialogInput amount = DialogInput.text(AMOUNT, this.messages.text("bank.amount"))
-                .width(MenuDialogs.INPUT_WIDTH)
-                .maxLength(MAX_DIGITS)
-                .build();
-        ActionButton withdraw =
-                this.dialogs.button(this.messages.text("money.coin.title"), Material.GOLD_NUGGET, this::typed);
-        DialogBase base = DialogBase.builder(this.messages.text("money.coin.title"))
-                .inputs(List.of(amount))
-                .build();
-        this.dialogs.showDialog(player, base, DialogType.notice(withdraw));
+        Component title = this.messages.text("money.coin.title");
+        MenuInput amount = new MenuInput.Text(AMOUNT, this.messages.text("bank.amount"), MAX_DIGITS);
+        MenuEntry withdraw = MenuEntry.withAnswers(title, Material.GOLD_NUGGET, this::typed);
+        this.menus.show(player, Menu.page(title, List.of(), List.of(amount), withdraw));
     }
 
-    private void typed(Player player, DialogResponseView view) {
-        String typed = view.getText(AMOUNT);
-        if (typed == null || typed.isBlank()) return;
-        this.withdraw(player, typed.strip());
+    private void typed(Player player, MenuAnswers answers) {
+        // Closing the page is a click, too
+        answers.text(AMOUNT).filter(text -> !text.isBlank()).ifPresent(text -> withdraw(player, text.strip()));
     }
 
     /** @param text what the player typed */
