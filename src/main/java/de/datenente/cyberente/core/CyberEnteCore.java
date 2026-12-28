@@ -196,7 +196,7 @@ public final class CyberEnteCore extends JavaPlugin {
         this.updaterModule.start();
         listen(new UpdateNotifyListener(this.updaterModule));
         listen(new ResourcePackListener(this.updaterModule));
-        listen(new ItemListSender(this, this.extraItems));
+        listen(new ItemListSender(this, this.extraItems, this.resourcePackPlayers::hasPack));
         this.summonCommand = new SummonCommand(this.summonables, this.taskScheduler, this.messages);
         this.rootCommand = new RootCommand(
                 this.updaterModule,
