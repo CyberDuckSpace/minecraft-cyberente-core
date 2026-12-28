@@ -71,6 +71,8 @@ final class FakePlayer implements InvocationHandler {
     private volatile String brand = "vanilla";
     private volatile int dialogs;
     private volatile @Nullable Inventory chest;
+    private volatile @Nullable Component displayName;
+    private volatile @Nullable Component listName;
 
     FakePlayer(Plugin plugin) {
         this.plugin = plugin;
@@ -113,6 +115,8 @@ final class FakePlayer implements InvocationHandler {
             case "openInventory" -> this.chest = (Inventory) args[0];
             case "closeInventory" -> this.chest = null;
             case "closeDialog" -> {}
+            case "displayName" -> this.displayName = (Component) args[0];
+            case "playerListName" -> this.listName = (Component) args[0];
             case "getOpenInventory" -> {
                 return view();
             }
@@ -146,6 +150,16 @@ final class FakePlayer implements InvocationHandler {
         this.brand = clientBrand;
     }
 
+    /** What a plugin set for the chat, or null. */
+    @Nullable Component displayName() {
+        return this.displayName;
+    }
+
+    /** What a plugin set for the tab list, or null. */
+    @Nullable Component listName() {
+        return this.listName;
+    }
+
     /** How many dialogs he was shown. */
     int dialogs() {
         return this.dialogs;
@@ -172,7 +186,7 @@ final class FakePlayer implements InvocationHandler {
         return names.toString();
     }
 
-    private static String plain(Component text) {
+    static String plain(Component text) {
         return PlainTextComponentSerializer.plainText().serialize(text);
     }
 
