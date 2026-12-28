@@ -26,6 +26,7 @@ package de.datenente.cyberente.servertest;
 import de.datenente.cyberente.core.CoreFeature;
 import de.datenente.cyberente.core.CyberEnteCore;
 import de.datenente.cyberente.utils.serialization.NbtInventory;
+import de.datenente.cyberente.utils.worlds.CustomWorldCreator;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -33,7 +34,10 @@ import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
+import org.bukkit.GameRule;
+import org.bukkit.GameRules;
 import org.bukkit.Material;
+import org.bukkit.World;
 import org.bukkit.block.ShulkerBox;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.inventory.ItemStack;
@@ -87,6 +91,9 @@ public final class CoreServerTest extends ServerTestPlugin {
         check("texts are there", () -> isTrue(core.getMessages() != null, "no texts"));
         check("items of the NBT API are read", CoreServerTest::readsOldItems);
         check("money is on", () -> isTrue(core.getMoney().isPresent(), "no money"));
+        if (core.getPlatform().supportsWorldManagement()) {
+            check("our worlds have no patrols and traders", this::startsWorldsWithoutVisitors);
+        }
         new SettingsChecks(this, core).run();
         new NameChecks(this, core).run();
         new NpcChecks(this, core).run();
@@ -186,5 +193,27 @@ public final class CoreServerTest extends ServerTestPlugin {
         UUID id = UUID.randomUUID();
         await(core.getDatabases().getPlayerDatabase().createOrUpdate(id, "Test"));
         isTrue(await(core.getDatabases().getPlayerDatabase().getPlayer(id)).isPresent(), "player is missing");
+    }
+
+    private void startsWorldsWithoutVisitors() throws Exception {
+        World main = getServer().getWorlds().getFirst();
+        World own = onServer(() -> CustomWorldCreator.createWorld("test_rules", World.Environment.NORMAL, null));
+        isTrue(!spawnsVisitors(own), "they are on in our world");
+        isTrue(ruleOf(main, GameRules.SPAWN_PATROLS), "they are off in the main world");
+
+        // Loading it again leaves alone what an admin has changed
+        onServer(() -> own.setGameRule(GameRules.SPAWN_WANDERING_TRADERS, true));
+        onServer(() -> getServer().unloadWorld(own, true));
+        World again = onServer(() -> CustomWorldCreator.createWorld("test_rules", World.Environment.NORMAL, null));
+        isTrue(ruleOf(again, GameRules.SPAWN_WANDERING_TRADERS), "the change of an admin is gone");
+        isTrue(!ruleOf(again, GameRules.SPAWN_PATROLS), "the patrols are back");
+    }
+
+    private static boolean spawnsVisitors(World world) {
+        return ruleOf(world, GameRules.SPAWN_PATROLS) || ruleOf(world, GameRules.SPAWN_WANDERING_TRADERS);
+    }
+
+    private static boolean ruleOf(World world, GameRule<Boolean> rule) {
+        return Boolean.TRUE.equals(world.getGameRuleValue(rule));
     }
 }
