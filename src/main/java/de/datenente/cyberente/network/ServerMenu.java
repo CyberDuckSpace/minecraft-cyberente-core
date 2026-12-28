@@ -28,6 +28,7 @@ import de.datenente.cyberente.messages.Messages;
 import io.papermc.paper.registry.data.dialog.ActionButton;
 import java.util.List;
 import net.kyori.adventure.text.Component;
+import org.bukkit.Material;
 import org.bukkit.entity.Player;
 
 /** A dialog with a button for every other server. */
@@ -67,12 +68,16 @@ final class ServerMenu {
                 List.of(),
                 buttons,
                 MenuDialogs.COLUMNS,
-                null);
+                ActionButton.builder(this.messages.text("menu.close")).build());
     }
 
     private ActionButton button(NetworkServer server) {
         String key = server.online() ? "network.menu.online" : "network.menu.offline";
-        Component label = this.messages.text(key, server.name(), server.onlinePlayers(), server.maxPlayers());
-        return this.dialogs.button(label, (clicker, view) -> this.network.switchTo(clicker, server.name()));
+        Component label =
+                this.messages.text(key, ServerNames.shown(server.name()), server.onlinePlayers(), server.maxPlayers());
+        return this.dialogs.button(
+                label,
+                server.online() ? Material.LIME_DYE : Material.GRAY_DYE,
+                (clicker, view) -> this.network.switchTo(clicker, server.name()));
     }
 }

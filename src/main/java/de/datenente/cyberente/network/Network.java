@@ -229,6 +229,11 @@ public final class Network {
         return this.settings.server();
     }
 
+    /** The name of this server as players see it, for example CyberEnte or Space. */
+    public String shownName() {
+        return ServerNames.shown(this.settings.server());
+    }
+
     /** All servers with their players, this one included, by name. From memory, some seconds old. */
     public List<NetworkServer> servers() {
         return this.link == null ? List.of() : this.link.servers();

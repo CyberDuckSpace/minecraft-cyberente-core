@@ -52,7 +52,7 @@ final class MessageDisplay {
     }
 
     private Optional<Component> line(NetworkMessage message) {
-        String server = message.server();
+        String server = ServerNames.shown(message.server());
         return switch (message.kind()) {
             case CHAT ->
                 SafeText.fromJson(message.content())

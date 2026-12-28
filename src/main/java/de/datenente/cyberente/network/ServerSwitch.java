@@ -66,13 +66,15 @@ final class ServerSwitch {
     void switchTo(Player player, String server) {
         if (target(player, server) == null) return;
         if (!this.settings.switchEffect()) {
-            this.messages.send(player, "network.switch.start", server);
+            this.messages.send(player, "network.switch.start", ServerNames.shown(server));
             transfer(player, server);
             return;
         }
         boolean started = this.effect.play(
-                player, this.messages.text("network.switch.title", server), () -> transfer(player, server));
-        if (started) this.messages.send(player, "network.switch.start", server);
+                player,
+                this.messages.text("network.switch.title", ServerNames.shown(server)),
+                () -> transfer(player, server));
+        if (started) this.messages.send(player, "network.switch.start", ServerNames.shown(server));
     }
 
     private void transfer(Player player, String server) {
@@ -86,7 +88,7 @@ final class ServerSwitch {
         NetworkServer target = find(server);
         Optional<SwitchProblem> problem = problem(player, target);
         if (problem.isEmpty()) return target;
-        this.messages.send(player, problem.get().messageKey(), server);
+        this.messages.send(player, problem.get().messageKey(), ServerNames.shown(server));
         return null;
     }
 
