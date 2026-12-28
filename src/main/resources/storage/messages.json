@@ -114,6 +114,8 @@
   "invsee.window-title": "<dark_gray>Items von {0}</dark_gray>",
   "give.amount": "<red>Die Anzahl muss von 1 bis {0} gehen.</red>",
   "give.given": "<green>{0}\u00D7 </green><aqua>{1}</aqua> <gray>an</gray> <yellow>{2}</yellow> <gray>gegeben.</gray>",
+  "give.given-many": "<green>{0}\u00D7 </green><aqua>{1}</aqua> <gray>an je</gray> <yellow>{2} Spieler</yellow> <gray>gegeben.</gray>",
+  "give.received": "<gray>Du hast</gray> <green>{0}\u00D7 </green><aqua>{1}</aqua> <gray>bekommen.</gray>",
   "give.unknown": "<red>Das Item gibt es nicht oder seine Funktion ist aus.</red> <gray>Möglich:</gray> <yellow>{0}</yellow>",
   "summon.done": "<green>{0}\u00D7</green> <aqua>{1}</aqua>",
   "summon.none": "gerade nichts",

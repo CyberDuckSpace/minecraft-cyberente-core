@@ -40,6 +40,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
+import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -149,7 +150,22 @@ final class GiveSubcommand implements RootPart {
             List<ItemStack> stacks = ExtraItems.stacks(item.get(), amount.get());
             // Folia: the target may be on another region. What does not fit is dropped
             this.scheduler.runOn(target, () -> target.give(stacks), null);
-            this.messages.send(sender, "give.given", amount.get(), item.get().effectiveName(), target.getName());
+        }
+        tell(sender, targets, amount.get(), item.get().effectiveName());
+    }
+
+    /** One line for each: the sender reads who got it, the others what they got. */
+    private void tell(CommandSender sender, List<Player> targets, int amount, Component item) {
+        for (Player target : targets) {
+            if (!target.equals(sender)) this.messages.send(target, "give.received", amount, item);
+        }
+        if (targets.size() > 1) {
+            this.messages.send(sender, "give.given-many", amount, item, targets.size());
+        } else if (targets.contains(sender)) {
+            this.messages.send(sender, "give.received", amount, item);
+        } else if (!targets.isEmpty()) {
+            this.messages.send(
+                    sender, "give.given", amount, item, targets.getFirst().getName());
         }
     }
 
