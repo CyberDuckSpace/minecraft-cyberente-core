@@ -71,7 +71,7 @@ final class ChestMenu implements InventoryHolder {
 
     private void put(int slot, MenuEntry button) {
         this.buttons.put(slot, button);
-        ItemStack item = ItemStack.of(button.icon());
+        ItemStack item = button.icon().item();
         item.editMeta(meta -> meta.itemName(button.label()));
         this.inventory.setItem(slot, item);
     }

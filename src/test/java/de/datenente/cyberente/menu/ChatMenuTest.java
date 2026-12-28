@@ -27,6 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.Mockito.mock;
 
+import de.datenente.cyberente.menu.MenuIcons.Viewer;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import java.util.List;
@@ -42,7 +43,7 @@ class ChatMenuTest {
             new ChatMenu(mock(TaskScheduler.class), Messages.bundled(Logger.getLogger(ChatMenuTest.class.getName())));
 
     private static MenuEntry entry(String label) {
-        return new MenuEntry(Component.text(label), Material.PAPER, player -> {});
+        return new MenuEntry(Component.text(label), MenuIcon.of(Material.PAPER), player -> {});
     }
 
     private static long clickable(Component text) {
@@ -56,7 +57,8 @@ class ChatMenuTest {
                 Component.text("Shop"),
                 List.of(Component.text("Info")),
                 List.of(entry("Kaufen"), entry("Verkaufen")),
-                entry("Zurück"));
+                entry("Zurück"),
+                Viewer.JAVA);
         assertEquals(
                 "\n\u2500\u2500\u2500\u2500 Shop \u2500\u2500\u2500\u2500\nInfo\n\u203A [item/paper@items] Kaufen\n\u203A [item/paper@items] Verkaufen\n\u203A Zurück",
                 PlainTextComponentSerializer.plainText().serialize(text));
@@ -65,7 +67,7 @@ class ChatMenuTest {
 
     @Test
     void onlyButtonsAreClickable() {
-        Component text = this.menu.text(Component.text("Shop"), List.of(), List.of(entry("Kaufen")), null);
+        Component text = this.menu.text(Component.text("Shop"), List.of(), List.of(entry("Kaufen")), null, Viewer.JAVA);
         assertNull(text.clickEvent());
         assertEquals(1, clickable(text));
     }

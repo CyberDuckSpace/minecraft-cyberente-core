@@ -23,6 +23,7 @@
  */
 package de.datenente.cyberente.menu;
 
+import de.datenente.cyberente.menu.MenuIcons.Viewer;
 import de.datenente.cyberente.messages.ChatList;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.scheduler.TaskScheduler;
@@ -51,14 +52,15 @@ final class ChatMenu {
     }
 
     /** One message, so nothing of others gets in between. */
-    Component text(Component title, List<Component> info, List<MenuEntry> buttons, @Nullable MenuEntry exit) {
+    Component text(
+            Component title, List<Component> info, List<MenuEntry> buttons, @Nullable MenuEntry exit, Viewer viewer) {
         TextComponent.Builder text = Component.text().appendNewline().append(this.list.title(title));
         for (Component line : info) {
             text.appendNewline().append(this.messages.text("menu.chat.info", line));
         }
         List<Component> lines = buttons.stream()
                 .map(button -> clickable(
-                        this.messages.text("menu.chat.button", MenuIcons.label(button.icon(), button.label(), false)),
+                        this.messages.text("menu.chat.button", MenuIcons.label(button.icon(), button.label(), viewer)),
                         button))
                 .toList();
         text.appendNewline().append(Component.join(JoinConfiguration.newlines(), lines));
