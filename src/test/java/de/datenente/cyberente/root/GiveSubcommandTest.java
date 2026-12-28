@@ -27,6 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.mojang.brigadier.CommandDispatcher;
@@ -35,11 +36,16 @@ import com.mojang.brigadier.tree.CommandNode;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import de.datenente.cyberente.commands.brigadier.Nodes;
 import de.datenente.cyberente.items.ExtraItems;
+import de.datenente.cyberente.messages.Messages;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.bukkit.command.Command;
+import org.bukkit.command.CommandSender;
+import org.bukkit.inventory.ItemStack;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -87,5 +93,24 @@ class GiveSubcommandTest {
         assertEquals(
                 Set.of("classic", "van", "red", "blue", "siren", "kmh", "player"),
                 this.car.getChildren().stream().map(CommandNode::getName).collect(Collectors.toSet()));
+    }
+
+    @Test
+    void giveReadsTheVariantAndTheAmount() {
+        Messages messages = mock();
+        List<Map<String, String>> made = new ArrayList<>();
+        ExtraItems items = new ExtraItems();
+        items.addVariants("car", () -> true, CHOICES, words -> {
+            made.add(words);
+            return mock(ItemStack.class);
+        });
+        CommandSender sender = mock();
+        GiveSubcommand give = new GiveSubcommand(items, mock(), messages);
+        give.give(sender, List.of(), List.of("cyberente:car", "van", "RED", "80", "3"));
+        give.give(sender, List.of(), List.of("cyberente:car", "3"));
+        assertEquals(List.of(Map.of("model", "van", "color", "red", "kmh", "80"), Map.of()), made);
+        give.give(sender, List.of(), List.of("cyberente:car", "red", "3", "4"));
+        verify(messages).send(sender, "give.usage", "cyberente:car");
+        assertEquals(2, made.size());
     }
 }

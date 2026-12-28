@@ -28,6 +28,7 @@ import de.datenente.cyberente.commands.brigadier.Nodes;
 import de.datenente.cyberente.commands.brigadier.TreeCommand;
 import de.datenente.cyberente.messages.Messages;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
+import java.util.Arrays;
 import java.util.List;
 import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
@@ -37,7 +38,7 @@ import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * {@code /give <targets> cyberente:<id> [amount]} in addition to the items of Minecraft. Register it with
+ * {@code /give <targets> cyberente:<id> [variant] [amount]} in addition to the items of Minecraft. Register it with
  * {@code BrigadierCommands#extend}, otherwise those would be gone.
  */
 final class GiveCommand extends Command implements TreeCommand {
@@ -63,8 +64,8 @@ final class GiveCommand extends Command implements TreeCommand {
     public boolean execute(
             @NotNull CommandSender sender, @NotNull String commandLabel, @NotNull String @NotNull [] args) {
         if (!this.testPermission(sender)) return true;
-        if (args.length < 2 || args.length > 3) {
-            this.messages.send(sender, "give.usage", String.join(", ", this.give.plainNames()));
+        if (args.length < 2) {
+            this.messages.send(sender, "give.usage", this.give.names(", "));
             return true;
         }
         List<Player> targets = targets(sender, args[0]);
@@ -72,7 +73,7 @@ final class GiveCommand extends Command implements TreeCommand {
             this.messages.send(sender, "common.player-offline", args[0]);
             return true;
         }
-        this.give.givePlain(sender, targets, args[1], args.length == 3 ? args[2] : "1");
+        this.give.give(sender, targets, Arrays.asList(args).subList(1, args.length));
         return true;
     }
 
@@ -91,7 +92,10 @@ final class GiveCommand extends Command implements TreeCommand {
 
     @Override
     public void arguments(LiteralArgumentBuilder<CommandSourceStack> root, Nodes nodes) {
-        root.then(nodes.choices(
-                nodes.players(TARGETS), this.give.plainIds(), nodes.integer("anzahl", 1, GiveSubcommand.MAX_AMOUNT)));
+        root.then(nodes.acceptOwnIds(this.give.addItems(
+                nodes.players(TARGETS),
+                nodes,
+                GiveSubcommand.NAMESPACE,
+                GiveSubcommand.amount(nodes).build())));
     }
 }

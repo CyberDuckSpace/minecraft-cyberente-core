@@ -36,8 +36,7 @@ import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * The items the plugins add to the game. {@code /item} has all of them, {@code /give} only the plain ones like ores
- * (User, 2026-12-28).
+ * The items the plugins add to the game, for {@code /item} and {@code /give}.
  */
 public final class ExtraItems {
 
@@ -48,7 +47,7 @@ public final class ExtraItems {
      * One thing to choose about an item, for example its colour: a word or a number.
      *
      * @param name for the {@link #addVariants maker} of the item, and shown while typing a number
-     * @param words for {@code /item}, in lower case; empty for a number
+     * @param words for the commands, in lower case; empty for a number
      * @param max 0 if it is not a number
      * @param listed whether each word is an own item in lists of all items
      */
@@ -87,28 +86,26 @@ public final class ExtraItems {
     }
 
     /**
-     * @param plain also in {@code /give}
      * @param item makes one of the chosen words, null if that kind is off
      */
-    private record Extra(
-            boolean plain, List<Choice> choices, Function<Map<String, String>, @Nullable ItemStack> item) {}
+    private record Extra(List<Choice> choices, Function<Map<String, String>, @Nullable ItemStack> item) {}
 
     private final ExtraRegistry<Extra> items = new ExtraRegistry<>();
 
-    /** A special item. See {@link ExtraRegistry#add}. */
+    /** An item with only one kind. See {@link ExtraRegistry#add}. */
     public void add(String id, BooleanSupplier enabled, Supplier<ItemStack> item) {
-        this.items.add(id, enabled, new Extra(false, List.of(), words -> item.get()));
+        this.items.add(id, enabled, new Extra(List.of(), words -> item.get()));
     }
 
-    /** An item like those of Minecraft, for example an ore: also in {@code /give}. */
+    /** The same, for the versions of the other plugins up to CyberEnte 3.11.5 and Space 0.2.9. */
     public void addPlain(String id, BooleanSupplier enabled, Supplier<ItemStack> item) {
-        this.items.add(id, enabled, new Extra(true, List.of(), words -> item.get()));
+        add(id, enabled, item);
     }
 
     /**
-     * A special item in several variants, for example models and colours.
+     * An item in several variants, for example models and colours.
      *
-     * @param choices in this order in {@code /item}; each can be left out
+     * @param choices in this order in the commands; each can be left out
      * @param item makes one; gets the chosen words by the name of their choice, for the others it takes the usual. Null
      *     if there is no such item at the moment
      */
@@ -117,7 +114,7 @@ public final class ExtraItems {
             BooleanSupplier enabled,
             List<Choice> choices,
             Function<Map<String, String>, @Nullable ItemStack> item) {
-        this.items.add(id, enabled, new Extra(false, List.copyOf(choices), item));
+        this.items.add(id, enabled, new Extra(List.copyOf(choices), item));
     }
 
     /** All of them, also those whose feature is off. */
@@ -125,21 +122,9 @@ public final class ExtraItems {
         return this.items.ids();
     }
 
-    /** Those that are also in {@code /give}; also if their feature is off. */
-    public List<String> plainIds() {
-        return ids().stream()
-                .filter(id -> this.items.get(id).filter(Extra::plain).isPresent())
-                .toList();
-    }
-
     /** Those that can be given now. */
     public List<String> available() {
         return this.items.available();
-    }
-
-    /** Whether it is also in {@code /give}; false if its feature is off. */
-    public boolean isPlain(String id) {
-        return this.items.find(id).filter(Extra::plain).isPresent();
     }
 
     /** What there is to choose, empty if there is only one kind; also if its feature is off. */

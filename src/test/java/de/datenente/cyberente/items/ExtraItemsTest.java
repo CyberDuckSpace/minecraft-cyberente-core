@@ -53,18 +53,6 @@ class ExtraItemsTest {
     }
 
     @Test
-    void onlyPlainItemsAreInGive() {
-        ExtraItems items = new ExtraItems();
-        items.addPlain("ore", () -> true, () -> mock());
-        items.addPlain("off", () -> false, () -> mock());
-        items.add("ufo", () -> true, () -> mock());
-        assertEquals(List.of("off", "ore"), items.plainIds());
-        assertTrue(items.isPlain("ore"));
-        assertFalse(items.isPlain("off"));
-        assertFalse(items.isPlain("ufo"));
-    }
-
-    @Test
     void variantsAreMadeByTheirWords() {
         List<Map<String, String>> made = new ArrayList<>();
         ExtraItems items = new ExtraItems();
