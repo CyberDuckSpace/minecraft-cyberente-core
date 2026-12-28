@@ -49,7 +49,7 @@ class BalancesTest {
     @BeforeEach
     void theDatabaseIsThere() {
         when(this.money.isAvailable()).thenReturn(true);
-        when(this.money.format(5)).thenReturn("5 Space Coins");
+        when(this.money.formatShort(5)).thenReturn("5 Space Coins");
     }
 
     @Test

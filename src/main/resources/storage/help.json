@@ -19,16 +19,16 @@
     {
       "name": "money",
       "group": "economy",
-      "commands": ["money", "pay", "bank"],
+      "commands": ["coins", "pay", "bank"],
       "aliases": ["geld", "coins"],
       "permission": "cyberente.money",
       "title": "Geld",
       "lines": [
-        "<yellow>/money</yellow> zeigt dein Geld.",
-        "<yellow>/pay \\<spieler> \\<betrag></yellow> gibt einem Spieler davon, auch wenn er offline ist.",
+        "<yellow>/coins</yellow> zeigt dein Geld. Große Beträge sind gekürzt: 1,5k sind 1.500, 2M sind 2.000.000.",
+        "<yellow>/coins pay \\<spieler> \\<betrag></yellow> oder kurz <yellow>/pay</yellow> gibt einem Spieler davon, auch wenn er offline ist.",
         "Geld bekommst du zum Start, jeden Tag beim Betreten und für aktive Spielzeit.",
         { "feature": "bank", "text": "Mit einer Bank hat jeder Server eigenes Geld. <yellow>/bank</yellow> oder ein Klick auf die Bank-Figur öffnet sie: auf einem Server einzahlen, auf dem anderen abheben." },
-        { "feature": "coins", "text": "<yellow>/money withdraw</yellow> macht aus Geld ein Item, zum Weitergeben oder Aufheben. Rechtsklick zahlt es wieder ein, das geht nur einmal: Kopien sind nichts wert." }
+        { "feature": "coins", "text": "<yellow>/coins withdraw</yellow> macht aus Geld ein Item, zum Weitergeben oder Aufheben. Rechtsklick zahlt es wieder ein, das geht nur einmal: Kopien sind nichts wert." }
       ]
     },
     {

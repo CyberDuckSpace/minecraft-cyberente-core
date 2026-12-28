@@ -1,0 +1,226 @@
+/*
+ * MIT License
+ *
+ * Copyright (c) 2025 - 2026 KeksGauner, CyberEnte
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+package de.datenente.cyberente.money;
+
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import de.datenente.cyberente.commands.brigadier.Nodes;
+import de.datenente.cyberente.commands.brigadier.TreeCommand;
+import de.datenente.cyberente.messages.ChatList;
+import de.datenente.cyberente.messages.Messages;
+import de.datenente.cyberente.names.PlayerNames;
+import io.papermc.paper.command.brigadier.CommandSourceStack;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
+import net.kyori.adventure.text.Component;
+import org.bukkit.command.Command;
+import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
+import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.Nullable;
+
+/** {@code /coins [spieler|top]}, {@code /coins pay}, {@code /coins withdraw} and, for admins, {@code /coins admin}. */
+final class CoinsCommand extends Command implements TreeCommand {
+
+    static final String PERMISSION = "cyberente.money";
+    static final String OTHERS_PERMISSION = "cyberente.money.others";
+
+    private static final String TOP = "top";
+    private static final String PAY = "pay";
+    private static final String WITHDRAW = "withdraw";
+    private static final String ADMIN = "admin";
+
+    private final MoneyService money;
+    private final AccountAnswers answers;
+    private final PlayerNames names;
+    private final PayCommand pay;
+    private final CoinAdmin admin;
+    /** Null if money cannot become an item. */
+    private final @Nullable CoinMenu coins;
+
+    private final Messages messages;
+
+    CoinsCommand(
+            MoneyService money,
+            AccountAnswers answers,
+            PlayerNames names,
+            PayCommand pay,
+            CoinAdmin admin,
+            @Nullable CoinMenu coins,
+            Messages messages) {
+        super(
+                "coins",
+                messages.raw("command.coins.description"),
+                messages.raw("command.coins.usage"),
+                List.of("money"));
+        this.setPermission(PERMISSION);
+        this.money = money;
+        this.answers = answers;
+        this.names = names;
+        this.pay = pay;
+        this.admin = admin;
+        this.coins = coins;
+        this.messages = messages;
+    }
+
+    @Override
+    public boolean execute(
+            @NotNull CommandSender sender, @NotNull String commandLabel, @NotNull String @NotNull [] args) {
+        if (!this.testPermission(sender)) return true;
+        String word = args.length == 0 ? "" : args[0].toLowerCase(Locale.ROOT);
+        if (word.equals(PAY) && sender.hasPermission(PayCommand.PERMISSION)) {
+            this.pay.execute(sender, PAY, Arrays.copyOfRange(args, 1, args.length));
+        } else if (word.equals(WITHDRAW) && this.canWithdraw(sender)) {
+            this.withdraw(sender, args);
+        } else if (word.equals(ADMIN) && sender.hasPermission(CoinAdmin.PERMISSION)) {
+            this.admin.execute(sender, List.of(args).subList(1, args.length));
+        } else {
+            switch (args.length) {
+                case 0 -> this.showOwn(sender);
+                case 1 -> this.showOther(sender, args[0]);
+                default -> this.usage(sender);
+            }
+        }
+        return true;
+    }
+
+    /** Only what the sender may do. */
+    private void usage(CommandSender sender) {
+        StringBuilder usage = new StringBuilder(this.getUsage());
+        if (sender.hasPermission(PayCommand.PERMISSION)) this.addUsage(usage, "command.coins.usage-pay");
+        if (this.canWithdraw(sender)) this.addUsage(usage, "command.coins.usage-withdraw");
+        if (sender.hasPermission(CoinAdmin.PERMISSION)) this.addUsage(usage, "command.coins.usage-admin");
+        this.messages.send(sender, "common.usage", usage.toString());
+    }
+
+    private void addUsage(StringBuilder usage, String messageKey) {
+        usage.append(", ").append(this.messages.raw(messageKey));
+    }
+
+    // region Money as an item
+    private boolean canWithdraw(CommandSender sender) {
+        return this.coins != null && sender.hasPermission(CoinDesk.PERMISSION);
+    }
+
+    private void withdraw(CommandSender sender, String[] args) {
+        if (!(sender instanceof Player player)) {
+            this.messages.send(sender, "common.player-only");
+            return;
+        }
+        switch (args.length) {
+            case 1 -> this.coins.open(player);
+            case 2 -> this.coins.withdraw(player, args[1]);
+            default -> this.usage(sender);
+        }
+    }
+    // endregion
+
+    // region Balance and top list
+    private void showOwn(CommandSender sender) {
+        if (!(sender instanceof Player player)) {
+            this.usage(sender);
+            return;
+        }
+        this.answers.answer(sender, this.money.balance(player.getUniqueId()), balance -> {
+            if (this.hasBank()) this.showWithBank(sender, "money.own.bank", player.getUniqueId(), balance);
+            else this.messages.send(sender, "money.own", this.money.formatBoth(balance));
+            if (this.canWithdraw(sender)) sender.sendMessage(this.coins.hint(player));
+        });
+    }
+
+    private boolean hasBank() {
+        return this.money.getSettings().bank();
+    }
+
+    private void showWithBank(CommandSender sender, String messageKey, UUID player, long balance, Object... before) {
+        this.answers.answer(sender, this.money.onBank(player), bank -> {
+            List<Object> values = new ArrayList<>(List.of(before));
+            values.add(this.money.formatBoth(balance));
+            values.add(this.money.formatBoth(bank));
+            this.messages.send(sender, messageKey, values.toArray());
+        });
+    }
+
+    private void showOther(CommandSender sender, String name) {
+        boolean isTop = name.equalsIgnoreCase(TOP);
+        if (!isTop && name.equalsIgnoreCase(sender.getName())) {
+            this.showOwn(sender);
+            return;
+        }
+        if (!sender.hasPermission(OTHERS_PERMISSION)) {
+            this.messages.send(sender, "money.own-only");
+            return;
+        }
+        if (isTop) {
+            this.answers.answer(
+                    sender,
+                    this.money.top(this.money.getSettings().topLimit()),
+                    accounts -> this.showTop(sender, accounts));
+            return;
+        }
+        this.answers.find(sender, name, account -> {
+            if (this.hasBank()) {
+                this.showWithBank(sender, "money.other.bank", account.player(), account.balance(), name(account));
+            } else {
+                this.messages.send(sender, "money.other", name(account), this.money.formatBoth(account.balance()));
+            }
+        });
+    }
+
+    private Component name(Account account) {
+        return this.names.of(account.player(), account.name());
+    }
+
+    private void showTop(CommandSender sender, List<Account> accounts) {
+        if (accounts.isEmpty()) {
+            this.messages.send(sender, "money.top.empty");
+            return;
+        }
+        sender.sendMessage(new ChatList(this.messages).title(this.messages.text("money.top.header")));
+        int place = 1;
+        for (Account account : accounts) {
+            this.messages.send(
+                    sender, "money.top.entry", place++, name(account), this.money.formatShort(account.balance()));
+        }
+    }
+    // endregion
+
+    @Override
+    public void arguments(LiteralArgumentBuilder<CommandSourceStack> root, Nodes nodes) {
+        LiteralArgumentBuilder<CommandSourceStack> payTo = nodes.literal(PAY, PayCommand.PERMISSION);
+        this.pay.arguments(payTo, nodes);
+        root.then(payTo);
+        LiteralArgumentBuilder<CommandSourceStack> manage = nodes.literal(ADMIN, CoinAdmin.PERMISSION);
+        this.admin.arguments(manage, nodes);
+        root.then(manage);
+        root.then(nodes.literal(TOP, OTHERS_PERMISSION));
+        if (this.coins != null) {
+            root.then(
+                    nodes.literal(WITHDRAW, CoinDesk.PERMISSION).then(nodes.number("betrag", 1, CoinItems.MAX_AMOUNT)));
+        }
+        root.then(nodes.player("spieler").requires(source -> source.getSender().hasPermission(OTHERS_PERMISSION)));
+    }
+}

@@ -124,9 +124,11 @@ public final class MoneyModule implements Listener {
         CoinMenu coinMenu = this.startCoins(plugin, items);
         this.scheduler.runGlobalTimer(task -> this.minute(), MINUTE_TICKS, MINUTE_TICKS);
         AccountLookup accounts = new AccountLookup(this.service, databases.getPlayerDatabase());
-        List<Command> all = new ArrayList<>(List.of(
-                new MoneyCommand(plugin.getLogger(), this.service, accounts, this.names, coinMenu, this.messages),
-                new PayCommand(this.service, accounts, this::tell, this.messages)));
+        AccountAnswers answers = new AccountAnswers(accounts, this.messages);
+        PayCommand pay = new PayCommand(this.service, answers, this::tell, this.messages);
+        CoinAdmin admin = new CoinAdmin(plugin.getLogger(), this.service, answers, this.messages);
+        List<Command> all = new ArrayList<>(
+                List.of(new CoinsCommand(this.service, answers, this.names, pay, admin, coinMenu, this.messages), pay));
         BankMenu bank = new BankMenu(this.service, this.scheduler, this.dialogs, coinMenu, this.messages);
         // Also without a bank: the NPCs then say so
         npcs.register(new BankNpc(bank, this.messages));

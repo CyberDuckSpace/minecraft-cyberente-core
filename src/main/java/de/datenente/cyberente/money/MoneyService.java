@@ -172,9 +172,19 @@ public final class MoneyService {
         return this.database.top(limit);
     }
 
-    /** {@code 1.234 Space Coins} */
+    /** See {@link MoneySettings#format}, for prices and bookings. */
     public String format(long amount) {
         return this.settings.format(amount);
+    }
+
+    /** See {@link MoneySettings#formatShort}, for balances. */
+    public String formatShort(long balance) {
+        return this.settings.formatShort(balance);
+    }
+
+    /** See {@link MoneySettings#formatBoth}, for balances somebody asks for. */
+    public String formatBoth(long balance) {
+        return this.settings.formatBoth(balance);
     }
 
     public MoneySettings getSettings() {

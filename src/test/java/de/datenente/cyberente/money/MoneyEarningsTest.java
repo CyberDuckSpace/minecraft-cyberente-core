@@ -90,7 +90,7 @@ class MoneyEarningsTest {
         earnings.greet(ANNA, "Anna");
         earnings.greet(ANNA, "Anna");
         assertEquals(Set.of("start:" + ANNA, "daily:2026-12-26:" + ANNA), Set.copyOf(this.keys));
-        assertEquals(List.of("money.earned.start", "money.earned.daily"), this.told);
+        assertEquals(List.of("money.earned.first", "money.earned.daily"), this.told);
     }
 
     @Test

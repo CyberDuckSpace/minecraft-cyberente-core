@@ -269,16 +269,16 @@ final class MoneyChecks {
         String name = "Ben" + ben.toString().substring(0, 8);
         // Known from before there was money
         await(this.core.getDatabases().getPlayerDatabase().createOrUpdate(ben, name));
-        console.run("money give " + name + " 40");
-        eventually(() -> await(this.one.balance(ben)) == 40, "give");
-        console.run("coins take " + name + " 15");
-        eventually(() -> await(this.one.balance(ben)) == 25, "take");
-        console.run("money set " + name + " 3");
+        console.run("coins admin add " + name + " 40");
+        eventually(() -> await(this.one.balance(ben)) == 40, "add");
+        console.run("money admin remove " + name + " 15");
+        eventually(() -> await(this.one.balance(ben)) == 25, "remove");
+        console.run("coins admin set " + name + " 3");
         eventually(() -> await(this.one.balance(ben)) == 3, "set");
-        console.run("money take " + name + " 4");
-        console.run("money " + name);
-        console.run("money top");
-        is(1, count("receiver = '" + ben + "' AND amount = 40 AND reason = 'give by CONSOLE'"));
+        console.run("coins admin remove " + name + " 4");
+        console.run("coins " + name);
+        console.run("coins top");
+        is(1, count("receiver = '" + ben + "' AND amount = 40 AND reason = 'add by CONSOLE'"));
         is(3, await(this.one.balance(ben)));
     }
 

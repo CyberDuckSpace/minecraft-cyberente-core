@@ -74,13 +74,14 @@ final class CoinChecks {
         this.money = core.getMoney().orElseThrow();
         this.coins = core.getCoins().orElseThrow();
         this.command = core.getCommands().stream()
-                .filter(command -> command.getName().equals("money"))
+                .filter(command -> command.getName().equals("coins"))
                 .findFirst()
                 .orElseThrow();
     }
 
     void run() {
         this.test.check("money becomes an item and money again", this::withdrawsAndPaysIn);
+        this.test.check("/coins pay gives money to another player", this::paysAPlayer);
         this.test.check("only money that is there becomes an item", this::keepsTheLimits);
         this.test.check("without room the money stays", this::needsRoom);
         this.test.check("a copy of an item is worth nothing", this::paysTheFirstCopyOnly);
@@ -108,6 +109,18 @@ final class CoinChecks {
     }
 
     // region Checks
+    private void paysAPlayer() throws Exception {
+        ItemHolder anna = rich(2_500);
+        UUID ben = UUID.randomUUID();
+        String name = "Ben" + ben.toString().substring(0, 8);
+        await(this.core.getDatabases().getPlayerDatabase().createOrUpdate(ben, name));
+        this.test.onServer(() -> this.command.execute(anna.player(), "coins", new String[] {"pay", name, "1000"}));
+        eventually(() -> anna.fake.lastMessage().contains("1k Space Coins gegeben"), "not told what was paid");
+        isTrue(anna.fake.lastMessage().contains("1,5k Space Coins"), anna.fake.lastMessage());
+        is(1_500, balance(anna));
+        is(1_000, await(this.money.balance(ben)));
+    }
+
     private void withdrawsAndPaysIn() throws Exception {
         ItemHolder anna = rich(100);
         withdraw(anna, "40");
@@ -176,12 +189,12 @@ final class CoinChecks {
         is(70, balance(ben));
         click(this.test, anna);
         eventually(() -> anna.items.isEmpty(), "the copies are still there");
-        isTrue(anna.fake.lastMessage().contains("Kopie"), anna.fake.lastMessage());
+        eventually(() -> anna.fake.lastMessage().contains("Kopie"), "not told that it is a copy");
         is(30, balance(anna));
         ben.items.setItem(0, item.clone());
         click(this.test, ben);
         eventually(() -> ben.items.isEmpty(), "still there");
-        isTrue(ben.fake.lastMessage().contains("schon eingezahlt"), ben.fake.lastMessage());
+        eventually(() -> ben.fake.lastMessage().contains("schon eingezahlt"), "not told that it is paid");
         is(70, balance(ben));
     }
 
@@ -312,7 +325,7 @@ final class CoinChecks {
     private void execute(ItemHolder holder, String... amount) throws Exception {
         List<String> args = new ArrayList<>(List.of("withdraw"));
         args.addAll(List.of(amount));
-        this.test.onServer(() -> this.command.execute(holder.player(), "money", args.toArray(String[]::new)));
+        this.test.onServer(() -> this.command.execute(holder.player(), "coins", args.toArray(String[]::new)));
     }
 
     private void withdraw(ItemHolder holder, String amount) throws Exception {

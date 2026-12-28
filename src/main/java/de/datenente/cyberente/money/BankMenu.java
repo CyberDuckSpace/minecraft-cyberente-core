@@ -136,8 +136,8 @@ final class BankMenu {
     private List<DialogBody> body(@Nullable Component result, long here, long bank) {
         List<DialogBody> body = new ArrayList<>();
         if (result != null) body.add(DialogBody.plainMessage(result));
-        body.add(DialogBody.plainMessage(this.messages.text("bank.on-hand", this.money.format(here))));
-        body.add(DialogBody.plainMessage(this.messages.text("bank.on-bank", this.money.format(bank))));
+        body.add(DialogBody.plainMessage(this.messages.text("bank.on-hand", this.money.formatBoth(here))));
+        body.add(DialogBody.plainMessage(this.messages.text("bank.on-bank", this.money.formatBoth(bank))));
         return body;
     }
 
@@ -192,7 +192,7 @@ final class BankMenu {
     /** @return what to tell the player */
     CompletableFuture<Component> book(Player player, Move move, long amount) {
         return move.book(this.money, player.getUniqueId(), amount).thenApply(booking -> switch (booking.status()) {
-            case NOT_ENOUGH -> this.messages.text(move.notEnoughKey, this.money.format(booking.balance()));
+            case NOT_ENOUGH -> this.messages.text(move.notEnoughKey, this.money.formatBoth(booking.balance()));
             case ACCOUNT_FULL -> this.messages.text("bank.full");
             case BOOKED, ALREADY_BOOKED -> this.messages.text(move.doneKey, this.money.format(amount));
         });

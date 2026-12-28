@@ -71,11 +71,16 @@ final class CoinDesk {
     }
 
     private void tell(Player player, long amount, CoinItems.Withdrawal withdrawal) {
-        String balance = this.money.format(withdrawal.balance());
         switch (withdrawal.outcome()) {
-            case ITEM -> this.messages.send(player, "money.coin.withdrawn", this.money.format(amount), balance);
+            case ITEM ->
+                this.messages.send(
+                        player,
+                        "money.coin.withdrawn",
+                        this.money.format(amount),
+                        this.money.formatShort(withdrawal.balance()));
             case ACCOUNT -> this.messages.send(player, "money.coin.no-room");
-            case NOT_ENOUGH, ALREADY_GIVEN -> this.messages.send(player, "money.not-enough", balance);
+            case NOT_ENOUGH, ALREADY_GIVEN ->
+                this.messages.send(player, "money.not-enough", this.money.formatBoth(withdrawal.balance()));
         }
     }
 
@@ -117,7 +122,7 @@ final class CoinDesk {
                         player,
                         "money.coin.redeemed",
                         amount,
-                        this.money.format(redemption.balance().amount()));
+                        this.money.formatShort(redemption.balance().amount()));
             case ALREADY_YOURS -> this.messages.send(player, "money.coin.already-yours", amount);
             case COPY -> this.messages.send(player, "money.coin.copy");
             case UNKNOWN -> this.messages.send(player, "money.coin.unknown");

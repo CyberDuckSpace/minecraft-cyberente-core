@@ -41,7 +41,7 @@ import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 
-/** Picks how much money becomes an item: {@code /money withdraw} without an amount. */
+/** Picks how much money becomes an item: {@code /coins withdraw} without an amount. */
 final class CoinMenu {
 
     private static final String AMOUNT = "amount";
@@ -91,7 +91,7 @@ final class CoinMenu {
         ActionButton close =
                 this.dialogs.button(this.messages.text("menu.close"), Material.BARRIER, (clicker, view) -> {});
         List<DialogBody> body =
-                List.of(DialogBody.plainMessage(this.messages.text("money.coin.info", this.money.format(balance))));
+                List.of(DialogBody.plainMessage(this.messages.text("money.coin.info", this.money.formatBoth(balance))));
         this.dialogs.show(
                 player, this.messages.text("money.coin.title"), body, List.of(), buttons, MenuDialogs.COLUMNS, close);
     }
