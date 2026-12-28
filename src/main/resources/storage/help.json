@@ -76,6 +76,20 @@
       ]
     },
     {
+      "name": "whitelist",
+      "group": "team",
+      "commands": ["cyberente whitelist"],
+      "aliases": [],
+      "permission": "cyberente.whitelist",
+      "title": "Whitelist",
+      "lines": [
+        "<yellow>/cyberente whitelist</yellow> zeigt, wer auf den Server darf. Die Liste gilt für alle verbundenen Server, außer ein Server hat seine eigene.",
+        "<yellow>/cyberente whitelist add \\<spieler></yellow> und <yellow>remove \\<spieler></yellow> gehen auch für Spieler, die noch nie hier waren. Namen von Bedrock beginnen mit einem Punkt.",
+        "Wer entfernt wird und gerade spielt, muss gehen. OPs kommen immer herein.",
+        "<yellow>/cyberente whitelist on</yellow> und <yellow>off</yellow> schalten sie an und aus. Beim ersten Mal kommen die Spieler von <yellow>/whitelist</yellow> dazu, danach sind beide getrennt."
+      ]
+    },
+    {
       "name": "update",
       "group": "team",
       "commands": ["update", "update server", "cyberente restart", "give", "item", "summon"],

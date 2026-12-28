@@ -34,7 +34,8 @@ public enum CoreFeature {
     NAMES("names", "core.feature.names", CoreObject::getNames),
     BLINDNESS("blindness", "core.feature.blindness", CoreObject::getBlindness),
     NPC("npc", "core.feature.npc", CoreObject::getNpc),
-    COINS("coins", "core.feature.coins", CoreObject::getCoins);
+    COINS("coins", "core.feature.coins", CoreObject::getCoins),
+    WHITELIST("whitelist", "core.feature.whitelist", CoreObject::getWhitelist);
 
     private final String id;
     private final String messageKey;

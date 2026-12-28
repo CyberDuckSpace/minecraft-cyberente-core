@@ -64,6 +64,7 @@ import de.datenente.cyberente.updater.UpdateNotifyListener;
 import de.datenente.cyberente.updater.UpdaterModule;
 import de.datenente.cyberente.updater.pack.ResourcePackListener;
 import de.datenente.cyberente.utils.worlds.WorldTypes;
+import de.datenente.cyberente.whitelist.WhitelistModule;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -74,6 +75,7 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 import lombok.AccessLevel;
 import lombok.Getter;
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.command.Command;
 import org.bukkit.event.Listener;
@@ -147,6 +149,9 @@ public final class CyberEnteCore extends JavaPlugin {
     @Getter(AccessLevel.NONE)
     private @Nullable MoneyModule moneyModule;
 
+    @Getter(AccessLevel.NONE)
+    private @Nullable WhitelistModule whitelistModule;
+
     // region Lifecycle
     @Override
     public void onEnable() {
@@ -207,6 +212,7 @@ public final class CyberEnteCore extends JavaPlugin {
                 this.taskScheduler,
                 this.messages);
         this.rootCommand.add(new SwitchSubcommand(this.coreConfig, this.messages));
+        if (this.coreConfig.isEnabled(CoreFeature.WHITELIST)) startWhitelist();
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> {
             BrigadierCommands.register(
                     event.registrar(),
@@ -235,6 +241,19 @@ public final class CyberEnteCore extends JavaPlugin {
         if (this.coreConfig.isEnabled(CoreFeature.PARTY)) startParties();
         if (this.coreConfig.isEnabled(CoreFeature.NAMES)) startNames();
         if (this.coreConfig.isEnabled(CoreFeature.BLINDNESS)) startBlindness();
+    }
+
+    private void startWhitelist() {
+        this.whitelistModule = new WhitelistModule(
+                this,
+                this.databases,
+                this.coreConfig.getSharedDatabase(),
+                this.coreConfig.isWhitelistShared(),
+                this.coreConfig.getServerName(),
+                this.taskScheduler,
+                this.messages,
+                this.bedrockPlayers);
+        this.rootCommand.add(this.whitelistModule.start(this));
     }
 
     private void startMoney() {
@@ -339,6 +358,9 @@ public final class CyberEnteCore extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (this.coreConfig != null && this.coreConfig.isEnabled(CoreFeature.WHITELIST) && !Bukkit.isStopping()) {
+            safely("whitelist lock", () -> WhitelistModule.lockServer(getLogger()));
+        }
         // Tasks first, so nothing touches state that is torn down below
         if (this.taskScheduler != null) safely("scheduler shutdown", this.taskScheduler::shutdown);
         // Running update downloads are cancelled, nothing is moved into the update folder afterwards
@@ -351,6 +373,7 @@ public final class CyberEnteCore extends JavaPlugin {
         if (this.nameModule != null) safely("names stop", this.nameModule::stop);
         if (this.parties != null) safely("parties stop", this.parties::stop);
         if (this.network != null) safely("network stop", this.network::stop);
+        if (this.whitelistModule != null) safely("whitelist stop", this.whitelistModule::stop);
         if (this.npcs != null) safely("npcs stop", this.npcs::stop);
         if (this.databases != null) safely("database close", this.databases::close);
     }

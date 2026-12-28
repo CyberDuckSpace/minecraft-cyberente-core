@@ -76,6 +76,9 @@ permissions:
   cyberente.restart:
     description: Erlaubt /cyberente restart - Server-Neustart mit Countdown starten oder abbrechen.
     default: op
+  cyberente.whitelist:
+    description: Erlaubt /cyberente whitelist - Spieler auf die gemeinsame Whitelist setzen und entfernen, sie ansehen und an- oder ausschalten.
+    default: op
   cyberente.summon:
     description: Erlaubt /summon cyberente:<was> - besondere Mobs und Meteoroiden der CyberEnte-Plugins.
     default: op

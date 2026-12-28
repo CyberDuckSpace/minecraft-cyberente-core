@@ -70,6 +70,11 @@ dependencies {
     // Address for Bedrock players on a server switch; optional, comes with Geyser
     compileOnly("org.geysermc.geyser:api:2.12.2-SNAPSHOT")
 
+    // UUIDs of Bedrock players who were never here; optional
+    compileOnly("org.geysermc.floodgate:api:2.2.5-SNAPSHOT") {
+        transitive = false
+    }
+
     // Tests (JUnit 6 + Mockito, no running server)
     testImplementation("dev.folia:folia-api:26.2.build.7-beta")
     testImplementation("com.github.MilkBowl:VaultAPI:1.7.1") {
@@ -161,7 +166,7 @@ tasks.register("serverTest", xyz.jpenilla.runpaper.task.RunServer) {
         new File(data, "config.json").text = '{"configVersion": 1, "installSpace": false}'
         new File(data, "updater.json").text = '{"enabled": false}'
         // Off on a new server
-        def settings = [configVersion: 1, party: [enabled: true], names: [enabled: true], blindness: [enabled: true], npc: [enabled: true], coins: [enabled: true]]
+        def settings = [configVersion: 1, party: [enabled: true], names: [enabled: true], blindness: [enabled: true], npc: [enabled: true], coins: [enabled: true], whitelist: [enabled: true]]
         if (database != null) {
             def (host, port) = database.split(":")
             new File(data, "mysql.json").text = groovy.json.JsonOutput.toJson(
