@@ -63,7 +63,12 @@ final class ItemCommand extends Command implements TreeCommand {
 
     @Override
     public void arguments(LiteralArgumentBuilder<CommandSourceStack> root, Nodes nodes) {
-        this.give.addItems(root, nodes, GiveSubcommand.NAMESPACE);
+        this.give.addItems(
+                root,
+                nodes,
+                GiveSubcommand.NAMESPACE,
+                GiveSubcommand.receiver(nodes).build());
         root.then(nodes.item("item").then(GiveSubcommand.receiver(nodes)));
+        nodes.acceptOwnIds(root);
     }
 }

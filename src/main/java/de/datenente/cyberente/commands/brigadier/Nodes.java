@@ -23,6 +23,7 @@
  */
 package de.datenente.cyberente.commands.brigadier;
 
+import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.LongArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -45,6 +46,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.inventory.ItemStack;
@@ -103,9 +105,28 @@ public final class Nodes {
         return Commands.argument(name, ArgumentTypes.players()).executes(this::run);
     }
 
-    /** An item of Minecraft like in {@code /give}. Only parsed, the command reads the word itself. */
+    /**
+     * An item of Minecraft like in {@code /give}. Only parsed, the command reads the word itself. The server suggests: the
+     * clients would also show items of their mods, which the server does not have.
+     */
     public RequiredArgumentBuilder<CommandSourceStack, ItemStack> item(String name) {
-        return Commands.argument(name, ArgumentTypes.itemStack()).executes(this::run);
+        ArgumentType<ItemStack> type = ArgumentTypes.itemStack();
+        return Commands.argument(name, type).suggests(type::listSuggestions).executes(this::run);
+    }
+
+    /**
+     * For a {@code parent} with literals like {@code cyberente:ufo}. With {@code send-namespaced: false} in {@code spigot.yml}
+     * Paper keeps words with a colon from the clients, which then show a correct command as wrong. Only then this adds an
+     * argument with which they accept every id and ask the server for suggestions. The server takes the literals first.
+     */
+    public <T extends ArgumentBuilder<CommandSourceStack, T>> T acceptOwnIds(T parent) {
+        if (Bukkit.spigot().getSpigotConfig().getBoolean("commands.send-namespaced", true)) return parent;
+        return parent.then(Commands.argument("id", new OwnIdType())
+                .suggests((context, builder) -> builder.buildFuture())
+                .executes(this::run)
+                .then(Commands.argument("auswahl", StringArgumentType.greedyString())
+                        .suggests((context, builder) -> builder.buildFuture())
+                        .executes(this::run)));
     }
 
     /** A whole number in a range; the client checks the range while typing. */

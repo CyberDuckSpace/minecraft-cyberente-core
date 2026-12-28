@@ -32,6 +32,7 @@ import de.datenente.cyberente.items.ExtraItems;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -44,7 +45,10 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
-/** {@code /cyberente give <item> [variant] [player] [amount]}: hands out {@link ExtraItems}. Also {@link ItemCommand}. */
+/**
+ * {@code /cyberente give <item> [variant] [player] [amount]}: hands out {@link ExtraItems}. Also
+ * {@link ItemCommand} and {@link GiveCommand}.
+ */
 final class GiveSubcommand implements RootPart {
 
     static final String NAME = "give";
@@ -81,7 +85,8 @@ final class GiveSubcommand implements RootPart {
             this.messages.send(sender, "common.no-permission");
             return;
         }
-        Map<String, String> chosen = chosen(args);
+        Map<String, String> chosen =
+                args.length < 2 ? Map.of() : chosen(Arrays.asList(args).subList(1, args.length));
         // Where the player would be
         int next = 2 + chosen.size();
         if (args.length < 2 || args.length > next + 2) {
@@ -106,27 +111,27 @@ final class GiveSubcommand implements RootPart {
         hand(sender, List.of(target), find(args[1], chosen), amount);
     }
 
-    /** The words behind one of our items that choose its variant, by the name of the choice. */
-    private Map<String, String> chosen(String[] args) {
+    /** The words behind the first one, our item, that choose its variant, by the name of the choice. */
+    private Map<String, String> chosen(List<String> words) {
         Map<String, String> chosen = new HashMap<>();
-        if (args.length < 2) return chosen;
-        for (ExtraItems.Choice choice : this.items.choices(id(args[1]))) {
-            int next = 2 + chosen.size();
-            if (next >= args.length) break;
-            String word = args[next].toLowerCase(Locale.ROOT);
+        for (ExtraItems.Choice choice : this.items.choices(id(words.getFirst()))) {
+            int next = 1 + chosen.size();
+            if (next >= words.size()) break;
+            String word = words.get(next).toLowerCase(Locale.ROOT);
             if (choice.accepts(word)) chosen.put(choice.name(), word);
         }
         return chosen;
     }
 
-    /** For {@code /give}: only what is like an item of Minecraft. */
-    void givePlain(CommandSender sender, List<Player> targets, String itemWord, String amountWord) {
-        String id = id(itemWord);
-        if (!this.items.isPlain(id) && this.items.create(id).isPresent()) {
-            this.messages.send(sender, "give.special", NAMESPACE + id);
+    /** @param words the item, its variant and the amount; only the item is needed */
+    void give(CommandSender sender, List<Player> targets, List<String> words) {
+        Map<String, String> chosen = chosen(words);
+        int next = 1 + chosen.size();
+        if (words.size() > next + 1) {
+            this.messages.send(sender, "give.usage", names(", "));
             return;
         }
-        hand(sender, targets, find(itemWord, Map.of()), amountWord);
+        hand(sender, targets, find(words.getFirst(), chosen), words.size() > next ? words.get(next) : "1");
     }
 
     /** Checks item and amount and tells the sender what came of it. */
@@ -159,30 +164,28 @@ final class GiveSubcommand implements RootPart {
 
     @Override
     public List<LiteralArgumentBuilder<CommandSourceStack>> nodes(Nodes nodes) {
-        return List.of(addItems(nodes.literal(NAME, PERMISSION), nodes, ""));
+        return List.of(addItems(
+                nodes.literal(NAME, PERMISSION), nodes, "", receiver(nodes).build()));
     }
 
-    /** All of our items with their variants below {@code parent}. */
-    <T extends ArgumentBuilder<CommandSourceStack, T>> T addItems(T parent, Nodes nodes, String namespace) {
+    /** All of our items with their variants below {@code parent}, and {@code last} behind each. */
+    <T extends ArgumentBuilder<CommandSourceStack, T>> T addItems(
+            T parent, Nodes nodes, String namespace, CommandNode<CommandSourceStack> last) {
         for (String id : this.items.ids()) {
-            parent.then(addChoices(
-                    nodes.literal(namespace + id),
-                    nodes,
-                    this.items.choices(id),
-                    receiver(nodes).build()));
+            parent.then(addChoices(nodes.literal(namespace + id), nodes, this.items.choices(id), last));
         }
         return parent;
     }
 
-    /** The next thing to choose, one after that, or the receiver. */
+    /** The next thing to choose, one after that, or {@code last}. */
     static LiteralArgumentBuilder<CommandSourceStack> addChoices(
             LiteralArgumentBuilder<CommandSourceStack> parent,
             Nodes nodes,
             List<ExtraItems.Choice> choices,
-            CommandNode<CommandSourceStack> receiver) {
+            CommandNode<CommandSourceStack> last) {
         // From the last choice to the first; the nodes are shared, or their number would multiply. By name, because
         // Brigadier merges nodes of the same name, and shared ones would become their own children
-        Map<String, CommandNode<CommandSourceStack>> next = new LinkedHashMap<>(Map.of(receiver.getName(), receiver));
+        Map<String, CommandNode<CommandSourceStack>> next = new LinkedHashMap<>(Map.of(last.getName(), last));
         for (ExtraItems.Choice choice : choices.reversed()) {
             Map<String, CommandNode<CommandSourceStack>> longer = new LinkedHashMap<>(next);
             if (choice.isNumber()) {
@@ -204,25 +207,16 @@ final class GiveSubcommand implements RootPart {
 
     /** Who gets how many. */
     static RequiredArgumentBuilder<CommandSourceStack, ?> receiver(Nodes nodes) {
-        return nodes.player("spieler").then(nodes.integer("anzahl", 1, MAX_AMOUNT));
+        return nodes.player("spieler").then(amount(nodes));
+    }
+
+    static RequiredArgumentBuilder<CommandSourceStack, ?> amount(Nodes nodes) {
+        return nodes.integer("anzahl", 1, MAX_AMOUNT);
     }
 
     /** Those that can be given now. */
     String names(String separator) {
         return this.items.available().stream().map(id -> NAMESPACE + id).collect(Collectors.joining(separator));
-    }
-
-    /** All plain ones, also those whose feature is off: the command tree is built only once. */
-    List<String> plainIds() {
-        return this.items.plainIds().stream().map(id -> NAMESPACE + id).toList();
-    }
-
-    /** The plain ones that can be given now, like those of Minecraft: {@code cyberente:moon_crystal}. */
-    List<String> plainNames() {
-        return this.items.available().stream()
-                .filter(this.items::isPlain)
-                .map(id -> NAMESPACE + id)
-                .toList();
     }
 
     /** One of ours or an item of Minecraft, both like in {@code /give}. */
