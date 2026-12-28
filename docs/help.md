@@ -9,6 +9,9 @@ dort, solange Geld, Bank oder Netzwerk aus sind.
 - Art der Menüs: als Formular, als Inventar oder im Chat zum Anklicken. Direkt geht es mit
   `/settings menu <dialog|chest|chat>`.
 - Die Wahl gilt für alle Menüs auf diesem Server. Menüs mit Eingabefeldern bleiben Formulare. Den Chat gibt es nur auf Java.
+- Aussehen deines Namens: fertige Farben und Verläufe oder ein eigener Stil mit Tags wie `<gradient:#00e5ff:#69f0ae><bold>`. Zu
+  sehen im Chat, in der Spielerliste und in Meldungen.
+- Bist du in einer Party, steht ein Zeichen neben deinem Namen. Das schaltest du mit „Party am Namen zeigen“ ab.
 
 ## 💰 Geld – `/cyberente help money` (oder `geld`, `coins`)
 
