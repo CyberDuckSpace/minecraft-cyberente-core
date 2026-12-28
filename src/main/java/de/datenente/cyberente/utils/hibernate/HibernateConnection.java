@@ -24,14 +24,13 @@
 package de.datenente.cyberente.utils.hibernate;
 
 import java.sql.SQLNonTransientConnectionException;
-import java.util.HashMap;
 import java.util.LinkedHashSet;
-import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import javax.sql.DataSource;
 import lombok.Getter;
 import org.hibernate.Session;
 import org.hibernate.SessionFactory;
@@ -42,7 +41,6 @@ import org.hibernate.boot.registry.BootstrapServiceRegistry;
 import org.hibernate.boot.registry.BootstrapServiceRegistryBuilder;
 import org.hibernate.boot.registry.StandardServiceRegistry;
 import org.hibernate.boot.registry.StandardServiceRegistryBuilder;
-import org.hibernate.cfg.HikariCPSettings;
 import org.hibernate.cfg.JdbcSettings;
 import org.hibernate.cfg.SchemaToolingSettings;
 import org.hibernate.exception.JDBCConnectionException;
@@ -50,7 +48,7 @@ import org.hibernate.exception.JDBCConnectionException;
 /**
  * Owns the Hibernate {@link SessionFactory} and its lifecycle.
  *
- * <p>Thread-safety: configuration, {@link #reconnect()} and {@link #close()} are synchronized on
+ * <p>Thread-safety: configuration, {@link #connect} and {@link #close()} are synchronized on
  * this instance; the current factory is published through a volatile field so worker threads can
  * open sessions without locking. Once {@link #close()} was called the connection never reconnects.
  *
@@ -60,23 +58,10 @@ import org.hibernate.exception.JDBCConnectionException;
  */
 public class HibernateConnection {
 
-    /** Connections in the pool: the DB executor has 2 threads, plus the watchdog and some headroom. */
-    static final int POOL_SIZE = 4;
-
-    /** Connections HikariCP keeps open while idle. */
-    static final int MIN_IDLE = 1;
-
-    /** The MariaDB JDBC driver, shipped by CyberEnte-Core. */
-    static final String MARIADB_DRIVER = "org.mariadb.jdbc.Driver";
-
-    /** HikariCP integration, shipped by CyberEnte-Core since 3.0.2. */
-    static final String HIKARI_PROVIDER = "org.hibernate.hikaricp.internal.HikariCPConnectionProvider";
-
     @Getter
     final Logger logger;
 
     // guarded by this
-    final Map<String, Object> connectionSettings = new HashMap<>();
     final Set<Class<?>> annotatedClasses = new LinkedHashSet<>();
     StandardServiceRegistry serviceRegistry;
 
@@ -98,53 +83,7 @@ public class HibernateConnection {
         this.classLoader = classLoader;
     }
 
-    public synchronized HibernateConnection addConnectionSettings(
-            final String host,
-            final int port,
-            final String database,
-            final String username,
-            final String password,
-            final boolean debug) {
-        this.connectionSettings.put(
-                JdbcSettings.JAKARTA_JDBC_URL,
-                "jdbc:mariadb://" + host + ":" + port + "/" + database
-                        + "?autoReconnect=true&connectTimeout=5000&socketTimeout=30000&tcpKeepAlive=true");
-        // Named explicitly: without it HikariCP asks DriverManager, which does not see the driver in the
-        // CyberEnte-Core jar (own plugin classloader) and fails with "No suitable driver"
-        this.connectionSettings.put(JdbcSettings.JAKARTA_JDBC_DRIVER, MARIADB_DRIVER);
-        this.connectionSettings.put(JdbcSettings.JAKARTA_JDBC_USER, username);
-        this.connectionSettings.put(JdbcSettings.JAKARTA_JDBC_PASSWORD, password);
-        // Intentional: schema "update" keeps the tables in sync with the entities. Good enough for this
-        // small plugin with two tables; a bigger schema would need real migrations (Flyway/Liquibase).
-        this.connectionSettings.put(SchemaToolingSettings.JAKARTA_HBM2DDL_DATABASE_ACTION, "UPDATE");
-        this.connectionSettings.put(JdbcSettings.ISOLATION, "READ_COMMITTED");
-        // No AUTOCOMMIT: every unit of work runs in an explicit transaction (see fromTransaction).
-        this.connectionSettings.put(JdbcSettings.POOL_SIZE, POOL_SIZE);
-        // HikariCP comes with CyberEnte-Core (all deps are compileOnly); an older Extended without it
-        // keeps Hibernate's built-in pool, so the updater can still bring the new Extended
-        if (hikariAvailable()) {
-            this.connectionSettings.put(JdbcSettings.CONNECTION_PROVIDER, HIKARI_PROVIDER);
-            this.connectionSettings.put(HikariCPSettings.HIKARI_MAX_SIZE, POOL_SIZE);
-            this.connectionSettings.put(HikariCPSettings.HIKARI_MIN_IDLE_SIZE, MIN_IDLE);
-        } else {
-            this.logger.warning("HikariCP not found (CyberEnte-Core too old), using Hibernate's built-in pool.");
-        }
-        this.connectionSettings.put(JdbcSettings.SHOW_SQL, debug);
-        this.connectionSettings.put(JdbcSettings.FORMAT_SQL, debug);
-        return this;
-    }
-
-    /** Whether CyberEnte-Core ships the HikariCP integration next to Hibernate. */
-    static boolean hikariAvailable() {
-        try {
-            Class.forName(HIKARI_PROVIDER, false, SessionFactory.class.getClassLoader());
-            return true;
-        } catch (ClassNotFoundException | LinkageError ex) {
-            return false;
-        }
-    }
-
-    /** Registers an entity. Must be called before the first connect; replayed on every reconnect. */
+    /** Registers an entity. Must be called before the first connect; used again on every reconnect. */
     public synchronized HibernateConnection addAnnotatedClass(final Class<?> annotatedClass) {
         if (annotatedClass != null) {
             this.annotatedClasses.add(annotatedClass);
@@ -153,15 +92,17 @@ public class HibernateConnection {
     }
 
     /**
-     * Tears down the current factory (if any) and builds a fresh one from the registered settings
-     * and entities.
+     * Tears down the current factory (if any) and builds a fresh one on the given connections
+     * from the registered entities.
      *
+     * @param dataSource the shared connections, stays open when this one closes
+     * @param showSql also writes every statement to the log
      * @return true if the new connection answers a test query; false if connecting failed or the
      *     connection was already closed
      */
-    public synchronized boolean reconnect() {
+    public synchronized boolean connect(final DataSource dataSource, final boolean showSql) {
         if (this.closed) {
-            this.logger.fine("Database connection is closed, not reconnecting.");
+            this.logger.fine("Database connection is closed, not connecting.");
             return false;
         }
 
@@ -174,7 +115,12 @@ public class HibernateConnection {
                     .build();
             final StandardServiceRegistryBuilder registryBuilder =
                     new StandardServiceRegistryBuilder(bootstrapRegistry);
-            this.connectionSettings.forEach(registryBuilder::applySetting);
+            registryBuilder.applySetting(JdbcSettings.JAKARTA_NON_JTA_DATASOURCE, dataSource);
+            // Intentional: schema "update" keeps the tables in sync with the entities. Good enough for these
+            // small plugins; a bigger schema would need real migrations (Flyway/Liquibase).
+            registryBuilder.applySetting(SchemaToolingSettings.JAKARTA_HBM2DDL_DATABASE_ACTION, "UPDATE");
+            registryBuilder.applySetting(JdbcSettings.SHOW_SQL, showSql);
+            registryBuilder.applySetting(JdbcSettings.FORMAT_SQL, showSql);
             this.serviceRegistry = registryBuilder.build();
 
             final MetadataSources metadataSources = new MetadataSources(this.serviceRegistry);
@@ -274,7 +220,12 @@ public class HibernateConnection {
         }
     }
 
-    /** Closes the connection for good. Afterwards {@link #reconnect()} is a no-op. */
+    /** Until the next {@link #connect} all work fails with a {@link DatabaseUnavailableException}. */
+    public synchronized void disconnect() {
+        this.shutdownFactory();
+    }
+
+    /** Closes the connection for good. Afterwards {@link #connect} is a no-op. */
     public synchronized void close() {
         this.closed = true;
         this.shutdownFactory();

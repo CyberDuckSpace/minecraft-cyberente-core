@@ -121,6 +121,7 @@ public final class CoreServerTest extends ServerTestPlugin {
                 }));
         new NetworkChecks(this, core).run();
         new PartyChecks(this, core).run();
+        new PoolChecks(this, core).run();
     }
 
     private void switchesFeatures(CyberEnteCore core) throws Exception {
