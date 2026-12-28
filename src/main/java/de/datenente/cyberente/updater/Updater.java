@@ -52,12 +52,12 @@ import org.jspecify.annotations.Nullable;
  *   <li><b>Plugin start</b> ({@link #start()}): with {@code checkOnStart} a check, with {@code checkIntervalMinutes}
  *       above 0 a check every interval. After each automatic check the targets with
  *       {@link UpdateTarget#autoUpdate()} are installed and the console and OPs are told ({@link #runAutomatically}).
- *   <li><b>{@code /cyberente update}</b> ({@link #status}): the entries with something to do from the last check,
+ *   <li><b>{@code /update}</b> ({@link #status}): the entries with something to do from the last check,
  *       or one line "everything up to date" (no new request).
- *   <li><b>{@code /cyberente update check}</b> ({@link #check}): checks now, installs the targets with
+ *   <li><b>{@code /update check}</b> ({@link #check}): checks now, installs the targets with
  *       {@link UpdateTarget#autoUpdate()} like an automatic check and answers like {@link #status}.
- *   <li><b>{@code /cyberente update list [page]}</b> ({@link #list}): every entry of the last check, in pages.
- *   <li><b>{@code /cyberente update install <target|all>}</b> ({@link #install}): checks the chosen targets and
+ *   <li><b>{@code /update list [page]}</b> ({@link #list}): every entry of the last check, in pages.
+ *   <li><b>{@code /update install <target|all>}</b> ({@link #install}): checks the chosen targets and
  *       installs their compatible updates.
  *   <li><b>Join of an OP</b> ({@link #notifyJoin}): available updates and the restart notice.
  * </ul>
@@ -67,10 +67,10 @@ import org.jspecify.annotations.Nullable;
  */
 public final class Updater {
 
-    /** Permission for {@code /cyberente update} and the update notices. */
+    /** Permission for {@code /update} and the update notices. */
     public static final String PERMISSION = "cyberente.update";
 
-    /** {@code /cyberente update install all}. */
+    /** {@code /update install all}. */
     public static final String ALL = "all";
 
     /** Notices on join come after the join messages. */
@@ -210,7 +210,7 @@ public final class Updater {
 
     /**
      * Takes over the last statuses of {@code previous} for the targets with the same key, so a change by command keeps
-     * what the last check found ({@code /cyberente update info}, notices on join). Async only (may read files).
+     * what the last check found ({@code /update info}, notices on join). Async only (may read files).
      */
     public void keepStatuses(Updater previous) {
         this.runs.keepStatuses(previous.runs);
@@ -225,7 +225,7 @@ public final class Updater {
         return this.runs.target(key);
     }
 
-    /** The keys for {@code /cyberente update install <key>}. */
+    /** The keys for {@code /update install <key>}. */
     public List<String> targetKeys() {
         return List.copyOf(this.runs.targets.keySet());
     }
@@ -233,12 +233,12 @@ public final class Updater {
 
     // region Commands
     /**
-     * {@code /cyberente update}: the entries with something to do from the last check (no new request), else one
+     * {@code /update}: the entries with something to do from the last check (no new request), else one
      * line; before the first check a click on {@code check}. With the restart notice. Sender's thread.
      */
     public void status(CommandSender sender) {
         if (!this.enabled) {
-            this.output.now(sender, "updater.off");
+            this.output.now(sender, "updater.is-off");
             return;
         }
         this.output.send(sender, statusLines());
@@ -258,10 +258,10 @@ public final class Updater {
         return lines;
     }
 
-    /** {@code /cyberente update list [page]}: every entry of the last check, one page (no new request). */
+    /** {@code /update list [page]}: every entry of the last check, one page (no new request). */
     public void list(CommandSender sender, int page) {
         if (!this.enabled) {
-            this.output.now(sender, "updater.off");
+            this.output.now(sender, "updater.is-off");
             return;
         }
         // The resource pack reads files for its extra line: async
@@ -283,13 +283,13 @@ public final class Updater {
     }
 
     /**
-     * {@code /cyberente update check}: checks all targets now, then installs what has {@code autoUpdate} (like an
+     * {@code /update check}: checks all targets now, then installs what has {@code autoUpdate} (like an
      * automatic check, missing plugins with {@code installMissing} included) and answers with the entries with
      * something to do (or one line) and what was installed. Targets without {@code autoUpdate} are only reported.
      */
     public void check(CommandSender sender) {
         if (!this.enabled) {
-            this.output.now(sender, "updater.off");
+            this.output.now(sender, "updater.is-off");
             return;
         }
         this.output.now(sender, "updater.checking-auto");
@@ -308,10 +308,10 @@ public final class Updater {
         return lines;
     }
 
-    /** {@code /cyberente update install <key|all>}: checks the chosen targets and installs compatible updates. */
+    /** {@code /update install <key|all>}: checks the chosen targets and installs compatible updates. */
     public void install(CommandSender sender, String key) {
         if (!this.enabled) {
-            this.output.now(sender, "updater.off");
+            this.output.now(sender, "updater.is-off");
             return;
         }
         boolean all = ALL.equalsIgnoreCase(key);

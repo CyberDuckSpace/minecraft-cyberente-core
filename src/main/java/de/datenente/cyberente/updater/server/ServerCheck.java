@@ -30,7 +30,7 @@ import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
 /**
- * What {@code /cyberente update server check} found (ADR-034).
+ * What {@code /update server check} found (ADR-034).
  *
  * @param jar the running launcher jar; {@code null} if it was not found (then only a manual update is possible)
  * @param channels the channels offered ({@code server.preReleases})

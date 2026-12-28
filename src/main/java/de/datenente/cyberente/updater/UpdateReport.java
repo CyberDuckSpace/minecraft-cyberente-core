@@ -23,6 +23,7 @@
  */
 package de.datenente.cyberente.updater;
 
+import de.datenente.cyberente.messages.ChatList;
 import de.datenente.cyberente.restart.AutoRestartSettings;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -36,7 +37,7 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>The chat stays short: the status, the check and the notices only name the entries with something to do (one
  * line each, with a click on {@code install}); everything else is one line or in a hover. The full list comes only
- * on request ({@code /cyberente update list [page]}), in pages.
+ * on request ({@code /update list [page]}), in pages.
  */
 final class UpdateReport {
 
@@ -45,7 +46,7 @@ final class UpdateReport {
 
     static final long MINUTES_PER_HOUR = 60L;
 
-    /** Entries per page of {@code /cyberente update list}. */
+    /** Entries per page of {@code /update list}. */
     static final int PAGE_SIZE = 8;
 
     /**
@@ -65,7 +66,7 @@ final class UpdateReport {
 
     // region Compact status
     /**
-     * {@code /cyberente update} and the answer to {@code check}: the entries with something to do (header and one
+     * {@code /update} and the answer to {@code check}: the entries with something to do (header and one
      * line each) or one line "everything up to date" with the count; the plan is in the hover.
      *
      * @param plan the lines from {@link #plan}
@@ -86,13 +87,18 @@ final class UpdateReport {
         if (pending.isEmpty()) return List.of();
         boolean installable = pending.stream().anyMatch(status -> status.state() == UpdateStatus.State.INSTALLABLE);
         List<MessageLine> lines = new ArrayList<>();
-        lines.add(
+        lines.add(title(
                 installable
                         ? MessageLine.of(
                                 "updater.status.header", pending.size(), plan, CommandLink.installAll(), listLink())
-                        : MessageLine.of("updater.status.header-by-hand", pending.size(), plan, listLink()));
+                        : MessageLine.of("updater.status.header-by-hand", pending.size(), plan, listLink())));
         for (UpdateStatus status : pending) lines.add(status.suggestion());
         return lines;
+    }
+
+    /** As {@link ChatList#title}. */
+    private static MessageLine title(MessageLine title) {
+        return MessageLine.of("chat.title", title);
     }
 
     /** No check since the start: one line with a click on {@code check}. */
@@ -148,7 +154,7 @@ final class UpdateReport {
 
     // endregion
 
-    // region /cyberente update list
+    // region /update list
     /** Number of pages for {@code count} entries, at least one. */
     static int pages(int count) {
         return Math.max(1, (count + PAGE_SIZE - 1) / PAGE_SIZE);
@@ -166,7 +172,7 @@ final class UpdateReport {
         int pages = pages(statuses.size());
         int shown = Math.clamp(page, 1, pages);
         List<MessageLine> lines = new ArrayList<>();
-        lines.add(MessageLine.of("updater.list.header", shown, pages, plan));
+        lines.add(title(MessageLine.of("updater.list.title", plan)));
         int from = (shown - 1) * PAGE_SIZE;
         for (UpdateStatus status : statuses.subList(from, Math.min(from + PAGE_SIZE, statuses.size()))) {
             lines.add(status.row());
@@ -174,17 +180,17 @@ final class UpdateReport {
         }
         if (pages > 1) {
             lines.add(MessageLine.of(
-                    "updater.list.nav",
-                    shown > 1 ? CommandLink.list(shown - 1, "updater.link.previous") : "",
+                    "chat.pages",
+                    shown > 1 ? CommandLink.list(shown - 1, "chat.previous") : MessageLine.of("chat.first"),
                     shown,
                     pages,
-                    shown < pages ? CommandLink.list(shown + 1, "updater.link.next") : ""));
+                    shown < pages ? CommandLink.list(shown + 1, "chat.next") : MessageLine.of("chat.last")));
         }
         return lines;
     }
     // endregion
 
-    // region /cyberente update install
+    // region /update install
     /**
      * Why a target that was just checked is not installed; empty if there is nothing to say. With {@code quiet}
      * ({@code install all}) targets that are simply up to date or manual stay silent.
@@ -221,7 +227,7 @@ final class UpdateReport {
     /** The answer to {@code install}: header, one block per target, the restart notice if one is due. */
     static List<MessageLine> installResult(List<MessageLine> results, List<String> waitingForRestart) {
         List<MessageLine> lines = new ArrayList<>();
-        lines.add(MessageLine.of("updater.install.header"));
+        lines.add(title(MessageLine.of("updater.install.header")));
         if (results.isEmpty()) {
             lines.add(MessageLine.of("updater.install.nothing-all"));
         } else {

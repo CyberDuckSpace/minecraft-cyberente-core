@@ -37,6 +37,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.logging.Logger;
+import java.util.regex.Pattern;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
@@ -57,6 +58,9 @@ public final class Messages {
     private static final int MAX_LISTED_KEYS = 5;
 
     /** A class of the plugin whose jar holds the bundled texts. */
+    private static final Pattern OLD_TOPIC =
+            Pattern.compile("^<gradient:[^>]+><bold>[^<]+</bold></gradient> <dark_gray>\u00BB</dark_gray> ");
+
     private final Class<?> owner;
 
     final Logger logger;
@@ -138,6 +142,8 @@ public final class Messages {
             Map<String, List<String>> custom = new LinkedHashMap<>();
             json.ifPresent(root -> read(root, custom));
             List<String> unknown = new ArrayList<>();
+            boolean outdated =
+                    custom.entrySet().removeIf(entry -> isOldDefault(entry.getValue(), bundled.get(entry.getKey())));
             custom.forEach((key, value) -> {
                 if (bundled.containsKey(key)) merged.put(key, value);
                 else unknown.add(key);
@@ -145,9 +151,21 @@ public final class Messages {
             reportUnknown(unknown);
             // A broken file is left alone (the admin fixes it), a missing or incomplete one is completed
             boolean readable = !exists || json.isPresent();
-            if (readable && !custom.keySet().containsAll(bundled.keySet())) write(merged);
+            if (readable && (outdated || !custom.keySet().containsAll(bundled.keySet()))) write(merged);
         }
         this.texts = Map.copyOf(merged);
+    }
+
+    /**
+     * Up to Core 3.1.5 many texts began with their topic, for example "Lobby \u00BB". The file has all texts, so without
+     * this it would keep them forever.
+     */
+    private static boolean isOldDefault(List<String> custom, @Nullable List<String> bundled) {
+        if (bundled == null || custom.equals(bundled)) return false;
+        return custom.stream()
+                .map(line -> OLD_TOPIC.matcher(line).replaceFirst(""))
+                .toList()
+                .equals(bundled);
     }
 
     /** One short line: texts that moved to another plugin leave many keys behind. */

@@ -59,8 +59,18 @@ public enum MenuStyle {
 
     /** What the player chose; a dialog if he chose nothing or cannot use it on this device. */
     public static MenuStyle of(Player player) {
+        return of(player, DIALOG);
+    }
+
+    /**
+     * What the player chose.
+     *
+     * @param usual for Java players who chose nothing; on Bedrock that is a form
+     */
+    static MenuStyle of(Player player, MenuStyle usual) {
         String id = player.getPersistentDataContainer().get(KEY, PersistentDataType.STRING);
-        MenuStyle saved = id == null ? DIALOG : byId(id).orElse(DIALOG);
+        if (id == null) return usual == DIALOG || BedrockPlayers.hasBedrockClient(player) ? DIALOG : usual;
+        MenuStyle saved = byId(id).orElse(DIALOG);
         return saved.isPossible(player) ? saved : DIALOG;
     }
 

@@ -59,6 +59,9 @@ class MenuStyleTest {
         assertEquals(MenuStyle.DIALOG, MenuStyle.of(player("vanilla", null)));
         assertEquals(MenuStyle.DIALOG, MenuStyle.of(player("vanilla", "from-a-later-version")));
         assertEquals(MenuStyle.CHAT, MenuStyle.of(player("vanilla", "chat")));
+        assertEquals(MenuStyle.CHEST, MenuStyle.of(player("vanilla", null), MenuStyle.CHEST));
+        assertEquals(MenuStyle.DIALOG, MenuStyle.of(player("Geyser", null), MenuStyle.CHEST));
+        assertEquals(MenuStyle.CHAT, MenuStyle.of(player("vanilla", "chat"), MenuStyle.CHEST));
     }
 
     /** A linked account may have chosen the chat on Java. */

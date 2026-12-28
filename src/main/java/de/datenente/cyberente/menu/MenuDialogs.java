@@ -25,6 +25,7 @@ package de.datenente.cyberente.menu;
 
 import com.google.common.collect.MapMaker;
 import de.datenente.cyberente.messages.Messages;
+import de.datenente.cyberente.platform.BedrockPlayers;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import io.papermc.paper.dialog.Dialog;
 import io.papermc.paper.dialog.DialogResponseView;
@@ -34,7 +35,10 @@ import io.papermc.paper.registry.data.dialog.action.DialogAction;
 import io.papermc.paper.registry.data.dialog.body.DialogBody;
 import io.papermc.paper.registry.data.dialog.body.PlainMessageDialogBody;
 import io.papermc.paper.registry.data.dialog.input.DialogInput;
+import io.papermc.paper.registry.data.dialog.type.ConfirmationType;
 import io.papermc.paper.registry.data.dialog.type.DialogType;
+import io.papermc.paper.registry.data.dialog.type.MultiActionType;
+import io.papermc.paper.registry.data.dialog.type.NoticeType;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -43,6 +47,8 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickCallback;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Listener;
@@ -87,6 +93,11 @@ public final class MenuDialogs {
     /** Width of text inputs and sliders in pixels. */
     public static final int INPUT_WIDTH = 300;
 
+    /** Width of a button in a list with one column; the game takes 150. */
+    private static final int WIDE_BUTTON = 240;
+
+    private static final int USUAL_BUTTON = 150;
+
     /** Symbol of a button without an own one, in a chest. */
     static final Material DEFAULT_ICON = Material.PAPER;
 
@@ -99,9 +110,18 @@ public final class MenuDialogs {
     final TaskScheduler scheduler;
     final Messages messages;
 
+    /** The look for players who have not chosen one. */
+    private final MenuStyle usual;
+
     public MenuDialogs(TaskScheduler scheduler, Messages messages) {
+        this(scheduler, messages, MenuStyle.DIALOG);
+    }
+
+    /** @param usual the look for Java players who have not chosen one in {@code /settings} */
+    public MenuDialogs(TaskScheduler scheduler, Messages messages, MenuStyle usual) {
         this.scheduler = scheduler;
         this.messages = messages;
+        this.usual = usual;
     }
 
     /** Handles the clicks in menus shown as chest; to be registered once, by Core. */
@@ -120,7 +140,7 @@ public final class MenuDialogs {
     }
 
     /**
-     * @param icon the item of the button in a chest
+     * @param icon the item of the button in a chest, and the picture in front of its text
      * @param onClick there is only a view if the menu has inputs
      */
     public ActionButton button(Component label, Material icon, BiConsumer<Player, DialogResponseView> onClick) {
@@ -190,7 +210,7 @@ public final class MenuDialogs {
             List<DialogBody> body,
             List<ActionButton> buttons,
             @Nullable ActionButton exit) {
-        MenuStyle style = MenuStyle.of(player);
+        MenuStyle style = MenuStyle.of(player, this.usual);
         if (style == MenuStyle.DIALOG) return false;
         if (buttons.size() > (style == MenuStyle.CHEST ? ChestLayout.MAX_BUTTONS : ChatMenu.MAX_BUTTONS)) return false;
         List<MenuEntry> entries = new ArrayList<>();
@@ -227,7 +247,47 @@ public final class MenuDialogs {
 
     /** Always a dialog, whatever the player chose; for what the other styles cannot show. */
     public void showDialog(Player player, DialogBase base, DialogType type) {
-        Dialog dialog = Dialog.create(builder -> builder.empty().base(base).type(type));
+        boolean bedrock = BedrockPlayers.hasBedrockClient(player);
+        DialogBase styled = DialogBase.create(
+                base.title().colorIfAbsent(NamedTextColor.GOLD).decorate(TextDecoration.BOLD),
+                base.externalTitle(),
+                base.canCloseWithEscape(),
+                base.pause(),
+                base.afterAction(),
+                base.body(),
+                base.inputs());
+        DialogType drawn = drawn(type, bedrock);
+        Dialog dialog = Dialog.create(builder -> builder.empty().base(styled).type(drawn));
         player.showDialog(dialog);
+    }
+
+    /** The same buttons with their pictures. */
+    private DialogType drawn(DialogType type, boolean bedrock) {
+        return switch (type) {
+            case MultiActionType menu -> {
+                boolean list = menu.columns() == 1;
+                List<ActionButton> buttons = menu.actions().stream()
+                        .map(button -> drawn(button, bedrock, list))
+                        .toList();
+                ActionButton exit = menu.exitAction();
+                yield DialogType.multiAction(
+                        buttons, exit == null ? null : drawn(exit, bedrock, false), menu.columns());
+            }
+            case ConfirmationType question ->
+                DialogType.confirmation(
+                        drawn(question.yesButton(), bedrock, false), drawn(question.noButton(), bedrock, false));
+            case NoticeType notice -> DialogType.notice(drawn(notice.action(), bedrock, false));
+            default -> type;
+        };
+    }
+
+    private ActionButton drawn(ActionButton button, boolean bedrock, boolean wide) {
+        Click click = this.clicks.get(button);
+        Material icon = click == null ? DEFAULT_ICON : click.icon();
+        // Only closes the menu
+        if (button.action() == null) icon = Material.BARRIER;
+        int width = wide && button.width() == USUAL_BUTTON ? WIDE_BUTTON : button.width();
+        Component label = icon == DEFAULT_ICON ? button.label() : MenuIcons.label(icon, button.label(), bedrock);
+        return ActionButton.create(label, button.tooltip(), width, button.action());
     }
 }

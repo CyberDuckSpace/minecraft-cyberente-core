@@ -23,6 +23,7 @@
  */
 package de.datenente.cyberente.network;
 
+import de.datenente.cyberente.messages.ChatList;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.names.PlayerNames;
 import java.util.List;
@@ -52,16 +53,16 @@ final class ServerList {
             this.messages.send(receiver, "network.unavailable");
             return;
         }
-        this.messages.send(receiver, "network.list.header");
+        receiver.sendMessage(new ChatList(this.messages).title(this.messages.text("network.list.header")));
         this.network.servers().forEach(server -> receiver.sendMessage(row(server)));
     }
 
     private Component row(NetworkServer server) {
-        if (!server.online()) return this.messages.text("network.list.offline", server.name());
+        if (!server.online()) return this.messages.text("network.list.offline", ServerNames.shown(server.name()));
         boolean here = server.name().equals(this.network.serverName());
         return this.messages.text(
                 here ? "network.list.here" : "network.list.online",
-                server.name(),
+                ServerNames.shown(server.name()),
                 server.onlinePlayers(),
                 server.maxPlayers(),
                 names(server));

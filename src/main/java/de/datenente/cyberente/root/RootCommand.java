@@ -28,6 +28,7 @@ import de.datenente.cyberente.commands.brigadier.Nodes;
 import de.datenente.cyberente.commands.brigadier.TreeCommand;
 import de.datenente.cyberente.items.ExtraItems;
 import de.datenente.cyberente.menu.TextPage;
+import de.datenente.cyberente.messages.ChatList;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.platform.BedrockPlayers;
 import de.datenente.cyberente.restart.ServerRestart;
@@ -38,6 +39,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
+import lombok.Getter;
+import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.event.HoverEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
@@ -54,6 +58,14 @@ public final class RootCommand extends Command implements TreeCommand {
 
     private final Messages messages;
     private final List<RootPart> parts = new CopyOnWriteArrayList<>();
+    /** {@code /update}. */
+    @Getter
+    private final Command updateCommand;
+
+    /** {@code /item}, which extends that of Minecraft. */
+    @Getter
+    private final List<Command> itemCommands;
+
     /** Answers without a subcommand; until a plugin brings one the core lists the parts. */
     private volatile @Nullable RootPart start;
 
@@ -72,9 +84,13 @@ public final class RootCommand extends Command implements TreeCommand {
                 List.of("ce"));
         this.setPermission(PERMISSION);
         this.messages = messages;
-        this.parts.add(new UpdateSubcommand(updater, messages, page, bedrockPlayers));
+        RootPart update = new UpdateSubcommand(updater, messages, page, bedrockPlayers);
+        this.parts.add(update);
         this.parts.add(new RestartSubcommand(restart, messages));
-        this.parts.add(new GiveSubcommand(items, scheduler, messages));
+        this.updateCommand = new ShortCommand(update, update.entries().getFirst());
+        GiveSubcommand give = new GiveSubcommand(items, scheduler, messages);
+        this.parts.add(give);
+        this.itemCommands = List.of(new ItemCommand(give, messages), new GiveCommand(give, messages));
         this.parts.add(new VersionSubcommand(
                 VersionSubcommand::running, Bukkit.getName() + " " + Bukkit.getMinecraftVersion(), messages));
     }
@@ -117,10 +133,13 @@ public final class RootCommand extends Command implements TreeCommand {
     }
 
     private void list(CommandSender sender) {
-        this.messages.send(sender, "root.header");
+        ChatList list = new ChatList(this.messages);
+        sender.sendMessage(list.title(this.messages.text("root.header")));
         for (RootPart.Entry entry : entries()) {
             if (sender.hasPermission(entry.permission())) {
-                this.messages.send(sender, "root.command", entry.name(), entry.description());
+                sender.sendMessage(list.row(this.messages.text("root.command", entry.name(), entry.description()))
+                        .hoverEvent(HoverEvent.showText(this.messages.text("menu.chat.hover")))
+                        .clickEvent(ClickEvent.suggestCommand("/" + entry.name() + " ")));
             }
         }
     }

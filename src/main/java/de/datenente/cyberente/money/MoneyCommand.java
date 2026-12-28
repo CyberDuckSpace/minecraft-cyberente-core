@@ -26,6 +26,7 @@ package de.datenente.cyberente.money;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import de.datenente.cyberente.commands.brigadier.Nodes;
 import de.datenente.cyberente.commands.brigadier.TreeCommand;
+import de.datenente.cyberente.messages.ChatList;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.names.PlayerNames;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
@@ -107,7 +108,7 @@ final class MoneyCommand extends Command implements TreeCommand {
                 "money",
                 messages.raw("command.money.description"),
                 messages.raw("command.money.usage"),
-                List.of("geld", "coins"));
+                List.of("coins"));
         this.setPermission(PERMISSION);
         this.logger = logger;
         this.money = money;
@@ -195,7 +196,7 @@ final class MoneyCommand extends Command implements TreeCommand {
             this.messages.send(sender, "money.top.empty");
             return;
         }
-        this.messages.send(sender, "money.top.header");
+        sender.sendMessage(new ChatList(this.messages).title(this.messages.text("money.top.header")));
         int place = 1;
         for (Account account : accounts) {
             this.messages.send(sender, "money.top.entry", place++, name(account), this.money.format(account.balance()));

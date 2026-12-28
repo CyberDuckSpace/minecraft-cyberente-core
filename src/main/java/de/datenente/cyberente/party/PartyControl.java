@@ -23,8 +23,10 @@
  */
 package de.datenente.cyberente.party;
 
+import de.datenente.cyberente.messages.ChatList;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.names.PlayerNames;
+import de.datenente.cyberente.network.ServerNames;
 import de.datenente.cyberente.platform.BedrockPlayers;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import java.util.Comparator;
@@ -219,7 +221,9 @@ final class PartyControl {
             this.messages.send(player, PartyProblem.NO_PARTY.messageKey());
             return;
         }
-        this.messages.send(player, "party.list.header", party.get().members().size(), PartyRules.MAX_MEMBERS);
+        player.sendMessage(new ChatList(this.messages)
+                .title(this.messages.text(
+                        "party.list.header", party.get().members().size(), PartyRules.MAX_MEMBERS)));
         describe(party.get()).forEach(player::sendMessage);
     }
 
@@ -236,7 +240,7 @@ final class PartyControl {
         Component role = this.messages.text(member.role().messageKey());
         return this.whereabouts
                 .serverOf(member.id())
-                .map(server -> this.messages.text("party.list.online", name, role, server))
+                .map(server -> this.messages.text("party.list.online", name, role, ServerNames.shown(server)))
                 .orElseGet(() -> this.messages.text("party.list.offline", name, role));
     }
     // endregion

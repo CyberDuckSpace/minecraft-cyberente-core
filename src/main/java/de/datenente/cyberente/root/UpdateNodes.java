@@ -54,7 +54,7 @@ import io.papermc.paper.command.brigadier.CommandSourceStack;
 import java.util.ArrayList;
 import java.util.List;
 
-/** The command tree of {@code /cyberente update}, with the values it suggests. */
+/** The command tree of {@code /update}, with the values it suggests. */
 final class UpdateNodes {
 
     /** Highest page number the tab completion accepts for {@code list}; a page beyond the last shows the last. */

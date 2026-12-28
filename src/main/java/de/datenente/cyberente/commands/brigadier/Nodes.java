@@ -47,6 +47,7 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
+import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -95,6 +96,16 @@ public final class Nodes {
     /** A player name; Bedrock shows a player picker. Only parsed, the command resolves the name itself. */
     public RequiredArgumentBuilder<CommandSourceStack, PlayerSelectorArgumentResolver> player(String name) {
         return Commands.argument(name, ArgumentTypes.player()).executes(this::run);
+    }
+
+    /** Names of players or a selector like {@code @a}. Only parsed, the command resolves them itself. */
+    public RequiredArgumentBuilder<CommandSourceStack, PlayerSelectorArgumentResolver> players(String name) {
+        return Commands.argument(name, ArgumentTypes.players()).executes(this::run);
+    }
+
+    /** An item of Minecraft like in {@code /give}. Only parsed, the command reads the word itself. */
+    public RequiredArgumentBuilder<CommandSourceStack, ItemStack> item(String name) {
+        return Commands.argument(name, ArgumentTypes.itemStack()).executes(this::run);
     }
 
     /** A whole number in a range; the client checks the range while typing. */

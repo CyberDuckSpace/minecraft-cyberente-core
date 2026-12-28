@@ -31,6 +31,7 @@ import de.datenente.cyberente.inventories.InventoryAccess;
 import de.datenente.cyberente.inventories.ItemContainer;
 import de.datenente.cyberente.inventories.LogEntry;
 import de.datenente.cyberente.invsee.InvseeWindow.Target;
+import de.datenente.cyberente.messages.ChatList;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import de.datenente.cyberente.utils.PlayerLookup;
@@ -42,6 +43,7 @@ import java.util.OptionalInt;
 import java.util.UUID;
 import java.util.function.Consumer;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
@@ -163,10 +165,14 @@ public final class InvseeCommand extends Command implements TreeCommand {
                     } else if (entries.isEmpty()) {
                         this.messages.send(viewer, "invsee.log.empty", target.name());
                     } else {
-                        this.messages.send(viewer, "invsee.log.header", target.name(), page);
+                        viewer.sendMessage(new ChatList(this.messages)
+                                .title(this.messages.text("invsee.log.header", target.name(), page)));
                         entries.stream().limit(LOG_PAGE_SIZE).forEach(entry -> this.showEntry(viewer, entry));
                         if (entries.size() > LOG_PAGE_SIZE) {
-                            this.messages.send(viewer, "invsee.log.more", target.name(), page + 1);
+                            viewer.sendMessage(this.messages
+                                    .text("invsee.log.more", target.name(), page + 1)
+                                    .clickEvent(
+                                            ClickEvent.runCommand("/invsee " + target.name() + " log " + (page + 1))));
                         }
                     }
                 });

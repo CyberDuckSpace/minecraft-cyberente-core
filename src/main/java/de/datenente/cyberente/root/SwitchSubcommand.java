@@ -27,6 +27,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import de.datenente.cyberente.commands.brigadier.Nodes;
 import de.datenente.cyberente.core.CoreConfig;
 import de.datenente.cyberente.core.CoreFeature;
+import de.datenente.cyberente.messages.ChatList;
 import de.datenente.cyberente.messages.Messages;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import java.util.List;
@@ -95,16 +96,17 @@ public final class SwitchSubcommand implements RootPart {
     }
 
     private void list(CommandSender sender) {
-        this.messages.send(sender, "core.feature.header");
+        ChatList list = new ChatList(this.messages);
+        sender.sendMessage(list.title(this.messages.text("core.feature.header")));
         for (CoreFeature feature : CoreFeature.values()) {
             boolean on = this.config.isEnabled(feature);
             String command = "/cyberente " + (on ? DISABLE : ENABLE) + " " + feature.id();
-            sender.sendMessage(this.messages
+            sender.sendMessage(list.row(this.messages
                     .text(
                             on ? "core.feature.on" : "core.feature.off",
                             this.messages.text(feature.messageKey()),
                             command)
-                    .clickEvent(ClickEvent.runCommand(command)));
+                    .clickEvent(ClickEvent.runCommand(command))));
         }
     }
 

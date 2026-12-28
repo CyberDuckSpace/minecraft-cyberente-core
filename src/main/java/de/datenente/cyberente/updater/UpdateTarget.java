@@ -36,7 +36,7 @@ public interface UpdateTarget {
     /** Name for messages and logs, e.g. {@code ViaVersion}. */
     String name();
 
-    /** Name for {@code /cyberente update install <key>}: lower case, no spaces. */
+    /** Name for {@code /update install <key>}: lower case, no spaces. */
     default String key() {
         return name().toLowerCase(Locale.ROOT);
     }
@@ -72,7 +72,7 @@ public interface UpdateTarget {
         return name();
     }
 
-    /** Names of the files whose replaced copies go into the backup folder (for {@code /cyberente update info}). */
+    /** Names of the files whose replaced copies go into the backup folder (for {@code /update info}). */
     default List<String> backupFiles() {
         return List.of();
     }

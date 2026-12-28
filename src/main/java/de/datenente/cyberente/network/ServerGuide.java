@@ -27,7 +27,6 @@ import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.npc.NpcLook;
 import de.datenente.cyberente.npc.NpcRole;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 import java.util.concurrent.ThreadLocalRandom;
 import net.kyori.adventure.text.Component;
@@ -56,7 +55,8 @@ final class ServerGuide implements NpcRole {
 
     @Override
     public NpcLook look(String server) {
-        return new NpcLook(this.messages.text("network.npc.title", displayName(server)), status(server), color(server));
+        return new NpcLook(
+                this.messages.text("network.npc.title", ServerNames.shown(server)), status(server), color(server));
     }
 
     private Component status(String server) {
@@ -69,7 +69,7 @@ final class ServerGuide implements NpcRole {
     @Override
     public Optional<Component> greeting(Player player, String server) {
         if (!this.network.canSwitch() || !this.network.isReady()) return Optional.empty();
-        String name = displayName(server);
+        String name = ServerNames.shown(server);
         if (online(server).isEmpty()) {
             return Optional.of(this.messages.text("network.npc.greeting-offline", name, player.getName()));
         }
@@ -93,10 +93,5 @@ final class ServerGuide implements NpcRole {
 
     static Color color(String server) {
         return COLORS.get(Math.floorMod(server.hashCode(), COLORS.size()));
-    }
-
-    /** Names in the config are lower case. */
-    static String displayName(String server) {
-        return server.isEmpty() ? server : server.substring(0, 1).toUpperCase(Locale.ROOT) + server.substring(1);
     }
 }
