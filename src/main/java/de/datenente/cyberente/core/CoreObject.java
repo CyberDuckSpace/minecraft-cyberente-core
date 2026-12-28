@@ -58,12 +58,22 @@ public class CoreObject {
 
     // Money as an item, /money withdraw; items that exist can be paid in either way
     private Switch coins = new Switch();
+    // Own whitelist in the shared database, /cyberente whitelist; without the database only OPs get in
+    private Whitelist whitelist = new Whitelist();
 
     /** {@code "party"}, {@code "friends"}, {@code "names"}, {@code "blindness"}, {@code "npc"} and {@code "coins"}: what an admin switches on with {@code /cyberente enable}. */
     @Getter
     @Setter
     public static class Switch {
         private boolean enabled = false;
+    }
+
+    /** {@code "whitelist"}. */
+    @Getter
+    @Setter
+    public static class Whitelist extends Switch {
+        // One list for all servers of the shared database; false = this server has its own
+        private boolean shared = true;
     }
 
     /** {@code "money"}. An amount of 0 switches that way of earning off. */

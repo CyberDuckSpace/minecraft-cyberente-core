@@ -1,7 +1,7 @@
 # ❓ Hilfe für Spieler
 
 Dieselben Texte wie `/cyberente help <thema>` im Spiel (`src/main/resources/storage/help.json`). Themen und Zeilen fehlen
-dort, solange Geld, Bank, Geld als Item, Netzwerk, Party, Freunde, das Aussehen der Namen oder die Blindheit beim Reisen aus sind.
+dort, solange Geld, Bank, Geld als Item, Netzwerk, Party, Freunde, Whitelist, das Aussehen der Namen oder die Blindheit beim Reisen aus sind.
 
 ## ⚙️ Einstellungen – `/cyberente help settings` (oder `einstellungen`)
 
@@ -66,6 +66,16 @@ dort, solange Geld, Bank, Geld als Item, Netzwerk, Party, Freunde, das Aussehen 
   `/npc skin <aussehen>` ein anderes Aussehen. Ohne Text und mit `default` ist er wieder wie üblich.
 - `/npc list` zeigt alle NPCs, ein Klick bringt dich hin. `/npc remove` entfernt den, den du ansiehst, sonst den nächsten, auf den du
   in 30 Sekunden rechts klickst.
+
+## 📋 Whitelist (nur OPs) – `/cyberente help whitelist`
+
+- `/cyberente whitelist` zeigt, wer auf den Server darf. Die Liste gilt für alle verbundenen Server, außer ein Server hat seine
+  eigene.
+- `/cyberente whitelist add <spieler>` und `remove <spieler>` gehen auch für Spieler, die noch nie hier waren. Namen von Bedrock
+  beginnen mit einem Punkt.
+- Wer entfernt wird und gerade spielt, muss gehen. OPs kommen immer herein.
+- `/cyberente whitelist on` und `off` schalten sie an und aus. Beim ersten Mal kommen die Spieler von `/whitelist` dazu, danach
+  sind beide getrennt.
 
 ## 🔄 Updates und Neustart (nur OPs) – `/cyberente help update` (oder `updates`)
 

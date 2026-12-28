@@ -53,8 +53,11 @@ class PlayerNamesTest {
     private static final NameStyle RED = new NameStyle("<red>");
 
     private Optional<Party> party = Optional.empty();
-    private final PlayerNames names =
-            new PlayerNames(Messages.bundled(Logger.getLogger(PlayerNamesTest.class.getName())), player -> this.party);
+    private boolean hidden;
+    private final PlayerNames names = new PlayerNames(
+            Messages.bundled(Logger.getLogger(PlayerNamesTest.class.getName())),
+            player -> this.hidden,
+            player -> this.party);
     private final Player lea = mock(Player.class);
 
     PlayerNamesTest() {
@@ -85,6 +88,17 @@ class PlayerNamesTest {
         assertEquals(Optional.of(NamedTextColor.RED), this.names.teamColor(LEA));
         this.names.forget(LEA);
         assertEquals(Component.text("Lea"), this.names.of(this.lea));
+    }
+
+    /** Lists show him as offline, and there names have no style. */
+    @Test
+    void theStyleDoesNotGiveAwayHiddenPlayers() {
+        this.names.remember(this.lea, new NameChoice(RED, true));
+        this.hidden = true;
+        assertEquals(Component.text("Lea"), this.names.of(LEA, "Lea"));
+        assertEquals(RED.on("Lea"), this.names.of(this.lea), "his own lines stay as they are");
+        this.hidden = false;
+        assertEquals(RED.on("Lea"), this.names.of(LEA, "Lea"));
     }
 
     @Test

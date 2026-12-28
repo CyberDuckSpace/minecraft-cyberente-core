@@ -60,6 +60,17 @@ class CoreConfigTest {
     }
 
     @Test
+    void theWhitelistIsSharedUnlessTheServerWantsItsOwn(@TempDir Path folder) throws IOException {
+        assertTrue(new CoreConfig(LOGGER, folder, folder.resolveSibling("CyberEnte")).isWhitelistShared());
+        Files.writeString(
+                folder.resolve(CoreConfig.FILE_NAME),
+                "{\"configVersion\": 1, \"whitelist\": {\"enabled\": true, \"shared\": false}}");
+        CoreConfig config = new CoreConfig(LOGGER, folder, folder.resolveSibling("CyberEnte"));
+        assertTrue(config.isEnabled(CoreFeature.WHITELIST));
+        assertFalse(config.isWhitelistShared());
+    }
+
+    @Test
     void restartIsTakenFromCyberEnteOnce(@TempDir Path plugins) throws IOException {
         Path own = Files.createDirectory(plugins.resolve("CyberEnte-Core"));
         Path cyberEnte = Files.createDirectory(plugins.resolve("CyberEnte"));

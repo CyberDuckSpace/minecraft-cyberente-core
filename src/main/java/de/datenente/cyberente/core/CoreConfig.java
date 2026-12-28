@@ -90,6 +90,7 @@ public final class CoreConfig extends BoundedConfig<CoreObject> {
         if (config.getBlindness() == null) config.setBlindness(new CoreObject.Switch());
         if (config.getNpc() == null) config.setNpc(new CoreObject.Switch());
         if (config.getCoins() == null) config.setCoins(new CoreObject.Switch());
+        if (config.getWhitelist() == null) config.setWhitelist(new CoreObject.Whitelist());
         this.save();
     }
 
@@ -132,6 +133,11 @@ public final class CoreConfig extends BoundedConfig<CoreObject> {
     public synchronized void setEnabled(CoreFeature feature, boolean enabled) {
         feature.in(this.getStorage()).setEnabled(enabled);
         this.save();
+    }
+
+    /** Whether all servers of the shared database have one whitelist. */
+    public boolean isWhitelistShared() {
+        return this.getStorage().getWhitelist().isShared();
     }
 
     public boolean isMoneyEnabled() {
