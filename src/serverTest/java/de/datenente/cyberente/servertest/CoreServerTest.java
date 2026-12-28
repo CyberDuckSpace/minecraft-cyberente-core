@@ -116,6 +116,7 @@ public final class CoreServerTest extends ServerTestPlugin {
                     return true;
                 }));
         new NetworkChecks(this, core).run();
+        new PoolChecks(this, core).run();
     }
 
     private void extendsItem() throws Exception {

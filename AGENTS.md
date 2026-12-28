@@ -11,6 +11,7 @@ Wie alles zusammenhängt, zeigt die [Architektur](https://github.com/keksgauner/
 - **Dateien** liegen in `plugins/CyberEnte-Core/`; `CoreFolder` holt sie einmal aus `plugins/CyberEnte/`. Schlüssel bleiben im
   Namespace `cyberente`, sonst gehen Inventare verloren.
 - **`/cyberente`** gehört Core (`root`), mit `update` und `restart`. Andere Plugins ergänzen Unterbefehle.
-- **Datenbank:** `openFor` für Daten dieses Servers, `openShared` für Daten aller Server.
+- **Datenbank:** `openFor` für Daten dieses Servers, `openShared` für Daten aller Server. Alle teilen sich einen Pool
+  (`DatabasePool`, ADR-068), nur Core schließt ihn. Kein Plugin öffnet eigene Verbindungen.
 - **Prüfen:** `./gradlew build` und `./gradlew serverTest -PtestDatabase=<host:port>` (leere Datenbank `cyberente`, `root`,
   Passwort `servertest`).
