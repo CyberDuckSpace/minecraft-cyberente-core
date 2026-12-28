@@ -89,6 +89,7 @@ public final class CoreServerTest extends ServerTestPlugin {
         check("money is on", () -> isTrue(core.getMoney().isPresent(), "no money"));
         new SettingsChecks(this, core).run();
         new NameChecks(this, core).run();
+        new NpcChecks(this, core).run();
         if (!DATABASE) {
             check("money without a database", () -> MoneyChecks.failsWithoutDatabase(core));
             check("parties without a database", () -> PartyChecks.failsWithoutDatabase(core));
