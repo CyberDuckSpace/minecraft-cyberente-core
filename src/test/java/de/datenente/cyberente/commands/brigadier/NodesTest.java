@@ -32,7 +32,11 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.suggestion.Suggestion;
+import com.mojang.brigadier.suggestion.Suggestions;
+import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import com.mojang.brigadier.tree.LiteralCommandNode;
+import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
@@ -84,6 +88,25 @@ class NodesTest {
         assertEquals("red", run("av red"));
         assertEquals("red", run("execute run vehicle red"));
         assertEquals("red", run("execute run av red"));
+    }
+
+    /** The commands look for the name, {@code @a} would find nobody. */
+    @Test
+    void onlyNamesAreSuggestedForAPlayer() {
+        SuggestionsBuilder typed = new SuggestionsBuilder("vehicle ", 8);
+        Suggestions online = new SuggestionsBuilder("vehicle ", 8)
+                .suggest("@a")
+                .suggest("@p")
+                .suggest("Anna")
+                .build();
+        assertEquals(List.of("Anna", "Ben"), texts(Nodes.names(typed, online, List.of("Anna", "Ben"))));
+        SuggestionsBuilder begun = new SuggestionsBuilder("vehicle b", 8);
+        assertEquals(List.of("Ben"), texts(Nodes.names(begun, online, List.of("Anna", "Ben"))));
+        assertEquals(List.of(), texts(Nodes.names(new SuggestionsBuilder("vehicle @", 8), online, List.of())));
+    }
+
+    private static List<String> texts(Suggestions suggestions) {
+        return suggestions.getList().stream().map(Suggestion::getText).toList();
     }
 
     @Test
