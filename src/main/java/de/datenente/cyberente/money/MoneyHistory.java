@@ -53,29 +53,32 @@ final class MoneyHistory {
         this.transactions = new MoneyTransactions(database);
     }
 
-    /** @param wanted from 1; one that does not exist becomes the nearest */
-    CompletableFuture<HistoryPage> page(UUID player, int wanted) {
-        return this.transactions.run("read the bookings of " + player, session -> read(session, player, wanted));
+    /**
+     * @param wanted from 1; one that does not exist becomes the nearest
+     * @param size bookings on a page
+     */
+    CompletableFuture<HistoryPage> page(UUID player, int wanted, int size) {
+        return this.transactions.run("read the bookings of " + player, session -> read(session, player, wanted, size));
     }
 
-    private static HistoryPage read(Session session, UUID player, int wanted) {
+    private static HistoryPage read(Session session, UUID player, int wanted, int size) {
         String id = player.toString();
         long count = session.createNativeQuery(COUNT, Long.class)
                 .setParameter("player", id)
                 .getSingleResult();
-        int pages = HistoryPage.pages(count);
+        int pages = HistoryPage.pages(count, size);
         int number = HistoryPage.nearest(wanted, pages);
         if (count == 0) return new HistoryPage(List.of(), number, pages);
-        List<SQLMoneyBooking> rows = rows(session, id, (number - 1L) * HistoryPage.SIZE);
+        List<SQLMoneyBooking> rows = rows(session, id, (number - 1L) * size, size);
         Map<String, String> names = names(session, id, rows);
         return new HistoryPage(rows.stream().map(row -> entry(id, row, names)).toList(), number, pages);
     }
 
-    private static List<SQLMoneyBooking> rows(Session session, String player, long first) {
+    private static List<SQLMoneyBooking> rows(Session session, String player, long first, int size) {
         List<Long> ids = session.createNativeQuery(IDS, Long.class)
                 .setParameter("player", player)
-                .setParameter("last", first + HistoryPage.SIZE)
-                .setParameter("size", HistoryPage.SIZE)
+                .setParameter("last", first + size)
+                .setParameter("size", size)
                 .setParameter("first", first)
                 .getResultList();
         return session.createSelectionQuery(

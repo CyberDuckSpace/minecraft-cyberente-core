@@ -170,6 +170,21 @@ public record UpdateStatus(
         return isNotice() && state() != State.READY;
     }
 
+    /** The same for a button; the state and the source are in the {@link #hint}. */
+    MessageLine label() {
+        if (!state().isNotice())
+            return MessageLine.of("updater.menu.current", this.target.name(), this.installed.text());
+        String key = this.target.missing() ? "updater.menu.missing" : "updater.menu.update";
+        return MessageLine.of(key, this.target.name(), this.installed.text(), available());
+    }
+
+    MessageLine hint() {
+        return MessageLine.of(
+                "updater.menu.hint",
+                MessageLine.of(stateKey()),
+                this.target.source().describe());
+    }
+
     /**
      * One line of the compact output: name, installed version, the version on offer and a click on
      * {@code install} (or "by hand"); source, full state and the info command in the hover.

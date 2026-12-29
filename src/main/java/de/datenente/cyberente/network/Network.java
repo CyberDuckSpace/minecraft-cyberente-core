@@ -137,7 +137,7 @@ public final class Network {
                 messages,
                 new SwitchEffect(scheduler),
                 (player, server) -> this.onSwitch.accept(player, server));
-        this.menu = new ServerMenu(this, menus, messages);
+        this.menu = new ServerMenu(this, menus, names, messages);
         if (settings.enabled()) warnAboutSettings(sharedDatabase);
     }
 
@@ -309,6 +309,11 @@ public final class Network {
     /** The menu with all servers. On the player's thread. */
     public void openMenu(Player player) {
         this.menu.open(player);
+    }
+
+    /** The menu with all servers and their players. On the player's thread. */
+    void openList(Player player) {
+        this.menu.openList(player);
     }
 
     /** Opens the menu, for a menu of another plugin; hidden while switching is off. */

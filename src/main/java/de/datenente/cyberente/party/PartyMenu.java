@@ -142,18 +142,26 @@ final class PartyMenu {
         else submenu(player, "party.menu.invite", List.of(), buttons, this::open);
     }
 
-    private void openMembers(Player player) {
-        List<MenuEntry> buttons = this.book.of(player.getUniqueId()).stream()
-                .flatMap(party -> party.members().stream())
-                .filter(member -> !member.id().equals(player.getUniqueId()))
-                .map(member -> button("party.menu.name", Material.PLAYER_HEAD, name(member), clicker -> {
+    /** {@code /party list}: everybody with role and server. */
+    void openMembers(Player player) {
+        if (!this.control.isReady(player)) return;
+        Optional<Party> party = this.book.of(player.getUniqueId());
+        if (party.isEmpty()) {
+            this.messages.send(player, PartyProblem.NO_PARTY.messageKey());
+            return;
+        }
+        List<MenuEntry> buttons = PartyControl.leaderFirst(party.get()).stream()
+                .map(member -> guarded(this.control.describe(member), Material.PLAYER_HEAD, clicker -> {
                     this.openMember(clicker, member.id());
                 }))
                 .toList();
-        if (buttons.isEmpty()) this.messages.send(player, "party.menu.alone");
-        else submenu(player, "party.menu.members", List.of(), buttons, this::open);
+        Component title = this.messages.text("party.list.header", buttons.size(), PartyRules.MAX_MEMBERS);
+        this.menus.show(
+                player,
+                Menu.list(title).oneColumn().buttons(buttons).back(this::open).build());
     }
 
+    /** What the player may do with a member; for all others the main menu. */
     private void openMember(Player player, UUID id) {
         UUID actor = player.getUniqueId();
         Optional<Party> found = this.book.of(actor);
@@ -177,7 +185,7 @@ final class PartyMenu {
         if (PartyRules.kick(party, actor, id).isEmpty()) {
             buttons.add(member("party.menu.kick", Material.BARRIER, name, this.actions::kick));
         }
-        if (buttons.isEmpty()) this.messages.send(player, PartyProblem.ONLY_LEADER.messageKey());
+        if (buttons.isEmpty()) this.open(player);
         else
             submenu(
                     player,
@@ -207,7 +215,7 @@ final class PartyMenu {
             boolean on = party.get().has(setting);
             Component label = this.messages.text(
                     on ? "party.menu.setting-on" : "party.menu.setting-off", this.messages.text(setting.messageKey()));
-            buttons.add(MenuEntry.of(
+            buttons.add(guarded(
                     label,
                     on ? Material.LIME_DYE : Material.GRAY_DYE,
                     clicker -> this.control.afterwards(
@@ -247,6 +255,14 @@ final class PartyMenu {
     }
 
     private MenuEntry button(String key, Material icon, Object value, Consumer<Player> onClick) {
-        return MenuEntry.of(this.messages.text(key, value), icon, onClick);
+        return guarded(this.messages.text(key, value), icon, onClick);
+    }
+
+    /** The menu may be older than the rights of the player. */
+    private MenuEntry guarded(Component label, Material icon, Consumer<Player> onClick) {
+        return MenuEntry.of(label, icon, clicker -> {
+            if (clicker.hasPermission(Parties.PERMISSION)) onClick.accept(clicker);
+            else this.messages.send(clicker, "common.no-permission");
+        });
     }
 }

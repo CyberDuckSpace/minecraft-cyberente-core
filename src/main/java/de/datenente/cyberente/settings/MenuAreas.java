@@ -30,6 +30,7 @@ import de.datenente.cyberente.preferences.SettingStore;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Predicate;
 import org.bukkit.entity.Player;
 
 /**
@@ -45,7 +46,7 @@ import org.bukkit.entity.Player;
 public final class MenuAreas {
 
     /** An area with what else can be set there. */
-    record Entry(PluginTab plugin, MenuArea area, List<PlayerSetting> settings) {}
+    record Entry(PluginTab plugin, MenuArea area, Predicate<Player> shown, List<PlayerSetting> settings) {}
 
     private final List<Entry> entries = new CopyOnWriteArrayList<>();
     private final SettingStore store;
@@ -56,9 +57,14 @@ public final class MenuAreas {
 
     /** @return the same area, for {@link de.datenente.cyberente.menu.Menus#in} */
     public MenuArea add(PluginTab plugin, MenuArea area) {
+        return add(plugin, area, player -> true);
+    }
+
+    /** @param shown who has menus there; the others do not see the area in their settings */
+    public MenuArea add(PluginTab plugin, MenuArea area, Predicate<Player> shown) {
         if (find(area.id()).isPresent()) throw new IllegalArgumentException("There already is an area " + area.id());
         this.store.add(area.setting());
-        this.entries.add(new Entry(plugin, area, new CopyOnWriteArrayList<>()));
+        this.entries.add(new Entry(plugin, area, shown, new CopyOnWriteArrayList<>()));
         return area;
     }
 
@@ -98,12 +104,18 @@ public final class MenuAreas {
                 .findFirst();
     }
 
-    /** The plugins with areas. */
-    List<PluginTab> plugins() {
-        return this.entries.stream()
+    /** The areas the player has menus in. */
+    List<Entry> shownTo(Player player) {
+        return this.entries.stream().filter(entry -> entry.shown().test(player)).toList();
+    }
+
+    /** The plugins with areas for the player. */
+    List<PluginTab> plugins(Player player) {
+        List<Entry> shown = shownTo(player);
+        return shown.stream()
                 .map(entry -> entry.plugin().id())
                 .distinct()
-                .map(id -> this.entries.stream()
+                .map(id -> shown.stream()
                         .map(Entry::plugin)
                         .filter(plugin -> plugin.id().equals(id))
                         .findFirst()
@@ -111,7 +123,9 @@ public final class MenuAreas {
                 .toList();
     }
 
-    List<Entry> of(PluginTab plugin) {
-        return this.entries.stream().filter(entry -> entry.plugin().is(plugin)).toList();
+    List<Entry> of(PluginTab plugin, Player player) {
+        return shownTo(player).stream()
+                .filter(entry -> entry.plugin().is(plugin))
+                .toList();
     }
 }

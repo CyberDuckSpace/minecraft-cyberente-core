@@ -59,7 +59,8 @@ final class ServerCommand extends Command implements TreeCommand {
         if (!this.testPermission(sender)) return true;
         String action = args.length >= 1 ? args[0].toLowerCase(Locale.ROOT) : "";
         if (action.equals(LIST) || (action.isEmpty() && !canOpenMenu(sender))) {
-            this.list.show(sender);
+            if (sender instanceof Player player) this.network.openList(player);
+            else this.list.show(sender);
         } else if (!(sender instanceof Player player)) {
             this.messages.send(sender, "common.player-only");
         } else if (action.isEmpty()) {

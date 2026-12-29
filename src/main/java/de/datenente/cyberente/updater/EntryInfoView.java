@@ -60,25 +60,28 @@ final class EntryInfoView {
         return this.messages.text("updater.info.header", info.settings().name());
     }
 
-    /** Source, versions, last check and backups. */
+    /** Source, versions, notes, last check and backups. */
     List<Component> facts(EntryInfo info) {
         EntrySettings settings = info.settings();
         Instant lastCheck = info.lastCheck();
-        return List.of(
-                this.messages.text(
-                        "updater.info.source",
-                        settings.source(),
-                        settings.group().section()),
-                this.messages.text(
-                        "updater.info.versions",
-                        info.installed(),
-                        info.available(),
-                        this.messages.text(
-                                info.state().key(), info.state().values().toArray())),
+        List<Component> facts = new ArrayList<>();
+        facts.add(this.messages.text(
+                "updater.info.source", settings.source(), settings.group().section()));
+        facts.add(this.messages.text("updater.info.versions", info.installed(), info.available(), text(info.state())));
+        info.notes().forEach(note -> facts.add(text(note)));
+        facts.add(
                 lastCheck == null
                         ? this.messages.text("updater.info.never-checked")
-                        : this.messages.text("updater.info.checked-at", TIME.format(lastCheck)),
-                backups(info));
+                        : this.messages.text("updater.info.checked-at", TIME.format(lastCheck)));
+        facts.add(backups(info));
+        return facts;
+    }
+
+    private Component text(MessageLine line) {
+        Object[] values = line.values().stream()
+                .map(value -> value instanceof MessageLine nested ? text(nested) : value)
+                .toArray();
+        return this.messages.text(line.key(), values);
     }
 
     /** A heading and a line for each; empty without switches. */

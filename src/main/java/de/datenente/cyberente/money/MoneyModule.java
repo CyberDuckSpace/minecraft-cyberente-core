@@ -127,12 +127,15 @@ public final class MoneyModule implements Listener {
         PayCommand pay = new PayCommand(this.service, answers, this::tell, this.messages);
         MoneySettings settings = this.service.getSettings();
         HistoryView view = new HistoryView(settings, new BookingTexts(this.names, this.messages), this.messages);
-        HistoryCommand history = new HistoryCommand(this.history, settings, answers, this.names, view, this.messages);
+        HistoryMenu historyMenu = new HistoryMenu(
+                this.history, settings, answers, this.names, view, this.scheduler, this.menus, this.messages);
+        HistoryCommand history =
+                new HistoryCommand(this.history, settings, answers, this.names, view, historyMenu, this.messages);
         CoinAdmin admin = new CoinAdmin(plugin.getLogger(), this.service, answers, this.messages);
         List<Command> all = new ArrayList<>(List.of(
                 new CoinsCommand(this.service, answers, this.names, pay, history, admin, coinMenu, this.messages),
                 pay));
-        BankMenu bank = new BankMenu(this.service, this.scheduler, this.menus, history, coinMenu, this.messages);
+        BankMenu bank = new BankMenu(this.service, this.scheduler, this.menus, historyMenu, coinMenu, this.messages);
         // Also without a bank: the NPCs then say so
         npcs.register(new BankNpc(bank, this.messages));
         if (settings.bank()) all.add(new BankCommand(bank, this.messages));

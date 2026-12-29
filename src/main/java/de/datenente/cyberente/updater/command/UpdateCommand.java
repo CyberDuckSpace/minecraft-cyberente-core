@@ -26,11 +26,12 @@ package de.datenente.cyberente.updater.command;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import de.datenente.cyberente.commands.brigadier.Nodes;
 import de.datenente.cyberente.commands.brigadier.TreeCommand;
+import de.datenente.cyberente.menu.MenuPlace;
 import de.datenente.cyberente.menu.Menus;
 import de.datenente.cyberente.messages.ChatList;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.restart.ServerRestart;
-import de.datenente.cyberente.updater.EntryInfoMenu;
+import de.datenente.cyberente.updater.UpdateMenu;
 import de.datenente.cyberente.updater.Updater;
 import de.datenente.cyberente.updater.UpdaterModule;
 import de.datenente.cyberente.updater.server.ServerCommands;
@@ -40,16 +41,18 @@ import java.util.Locale;
 import java.util.Optional;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 
 /**
  * {@code /update} (permission {@code cyberente.update}). The words after {@code update}:
  *
  * <ul>
- *   <li>none: the entries with something to do from the last check, else one line ({@link Updater#status})
+ *   <li>none: the entries with something to do from the last check, else one line; a menu for
+ *       players ({@link UpdateMenu}), lines for the console ({@link Updater#status})
  *   <li>{@code help}: every update subcommand the sender may use ({@link #showHelp})
  *   <li>{@code check}: check now, install what has {@code autoUpdate} and show what is left ({@link Updater#check})
- *   <li>{@code list [page]}: every entry of the last check, in pages ({@link Updater#list})
+ *   <li>{@code list [page]}: every entry of the last check, in pages; also a menu for players ({@link Updater#list})
  *   <li>{@code info <entry>}: switches, source, versions of the last check and backups of one entry
  *       ({@link UpdaterModule#info}); with the manage permission the switches are buttons
  *   <li>{@code install <target>}: install the update of one target ({@link Updater#install})
@@ -104,7 +107,7 @@ public final class UpdateCommand extends Command implements TreeCommand {
 
     final UpdaterModule updater;
     final Messages messages;
-    private final EntryInfoMenu infoMenu;
+    private final UpdateMenu menu;
     final UpdateSwitchCommands switches;
     final UpdateNodes nodes;
 
@@ -113,7 +116,7 @@ public final class UpdateCommand extends Command implements TreeCommand {
         this.setPermission(Updater.PERMISSION);
         this.updater = updater;
         this.messages = messages;
-        this.infoMenu = new EntryInfoMenu(menus, messages);
+        this.menu = new UpdateMenu(updater, menus, messages);
         this.switches = new UpdateSwitchCommands(updater, messages, this::showUsage);
         this.nodes = new UpdateNodes(updater);
     }
@@ -127,7 +130,8 @@ public final class UpdateCommand extends Command implements TreeCommand {
 
     private void run(CommandSender sender, List<String> words) {
         if (words.isEmpty()) {
-            this.updater.updater().status(sender);
+            if (sender instanceof Player player) this.menu.open(player, UpdateMenu.Tab.UPDATES, new MenuPlace());
+            else this.updater.updater().status(sender);
             return;
         }
         String action = words.getFirst().toLowerCase(Locale.ROOT);
@@ -167,7 +171,7 @@ public final class UpdateCommand extends Command implements TreeCommand {
     /** {@code list [page]}; a page that is no number shows the help. */
     void list(CommandSender sender, List<String> words) {
         if (words.size() == 1) {
-            this.updater.updater().list(sender, 1);
+            list(sender, 1);
             return;
         }
         Optional<Integer> page = words.size() == 2 ? page(words.get(1)) : Optional.empty();
@@ -175,7 +179,12 @@ public final class UpdateCommand extends Command implements TreeCommand {
             showUsage(sender);
             return;
         }
-        this.updater.updater().list(sender, page.get());
+        list(sender, page.get());
+    }
+
+    private void list(CommandSender sender, int page) {
+        if (sender instanceof Player player) this.menu.open(player, UpdateMenu.Tab.ALL, MenuPlace.onPage(page));
+        else this.updater.updater().list(sender, page);
     }
 
     /** A page number from 1; empty for anything else. */
@@ -221,14 +230,7 @@ public final class UpdateCommand extends Command implements TreeCommand {
             this.updater.server().info(sender, sender.hasPermission(UpdaterModule.MANAGE_PERMISSION));
             return;
         }
-        this.updater.info(sender, entry, info -> {
-            if (info.isEmpty()) {
-                this.messages.send(
-                        sender, "updater.manage.unknown-entry", entry, String.join(", ", this.updater.entryKeys()));
-                return;
-            }
-            this.infoMenu.show(sender, info.get());
-        });
+        this.menu.info(sender, entry, null);
     }
 
     /** A wrong or incomplete subcommand: the help, headed "how to use it". */

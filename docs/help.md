@@ -25,8 +25,8 @@ dort, solange Geld, Bank, Geld als Item, Netzwerk, Party, Whitelist oder das Aus
 ## 💰 Geld – `/cyberente help money` (oder `geld`, `coins`)
 
 - `/coins` zeigt dein Geld. Große Beträge sind gekürzt: 1,5k sind 1.500, 2M sind 2.000.000.
-- `/coins history` zeigt, woher dein Geld kam und wohin es ging, das Neueste zuerst. Weiter zurück geht es mit
-  `/coins history 2`.
+- `/coins history` zeigt, woher dein Geld kam und wohin es ging, das Neueste zuerst. Ein Klick auf eine
+  Buchung zeigt Uhrzeit, Server und Kontostand.
 - `/coins pay <spieler> <betrag>` oder kurz `/pay` gibt einem Spieler davon, auch wenn er offline ist.
 - Geld bekommst du zum Start, jeden Tag beim Betreten und für aktive Spielzeit.
 - Mit einer Bank hat jeder Server eigenes Geld. `/bank` oder ein Klick auf die Bank-Figur öffnet sie: auf einem Server
@@ -37,7 +37,7 @@ dort, solange Geld, Bank, Geld als Item, Netzwerk, Party, Whitelist oder das Aus
 ## 🌐 Server wechseln – `/cyberente help server` (oder `netzwerk`)
 
 - `/server` zeigt alle Server. Ein Klick bringt dich hin, auch über das Schnellmenü oder eine Figur in der Welt.
-- `/server tp <name>` wechselt direkt, `/server list` zeigt, wer wo spielt.
+- `/server tp <name>` wechselt direkt, `/server list` zeigt, wer wo spielt, ein Klick bringt dich hin.
 - Der Chat kommt auf allen Servern an. Inventar, Homes und Welten hat jeder Server für sich.
 
 ## 🎉 Party – `/cyberente help party`
@@ -45,7 +45,8 @@ dort, solange Geld, Bank, Geld als Item, Netzwerk, Party, Whitelist oder das Aus
 - `/party` (kurz `/p`) öffnet das Menü. `/party invite <spieler>` lädt jemanden ein, auch von einem anderen Server. Bis zu
   8 Spieler passen hinein.
 - Eine Einladung gilt 60 Sekunden: anklicken oder `/party accept` und `/party deny`.
-- `/pc <text>` schreibt nur an deine Party. `/party list` zeigt, wer dabei ist und wo.
+- `/pc <text>` schreibt nur an deine Party. `/party list` zeigt, wer dabei ist und wo; der Leiter
+  verwaltet dort die Mitglieder.
 - Wechselt der Leiter den Server, kommen alle auf seinem Server mit. `/party follow` schaltet das für dich aus und wieder an.
 - Der Leiter macht mit `/party promote` Co-Leiter und übergibt mit `/party transfer` die Leitung. Co-Leiter laden ein, werfen
   mit `/party kick` hinaus und ändern `/party settings`.
@@ -80,12 +81,11 @@ dort, solange Geld, Bank, Geld als Item, Netzwerk, Party, Whitelist oder das Aus
 - Beim Start und danach alle 8 Stunden (`checkOnStart` und `checkIntervalMinutes` in `updater.json`, 0 = nicht regelmäßig)
   prüft das Plugin, ob es neue Versionen gibt: CyberEnte mit Core und Space (GitHub), weitere Plugins aus `updater.json` (Modrinth/GitHub/direkter Link) und das Resource Pack. OPs bekommen
   beim Join einen Hinweis – nur die Einträge mit Update, je eine Zeile.
-- `/update` zeigt nur die Einträge mit Update aus der letzten Prüfung, je eine Zeile mit **[installieren]**
-  zum Anklicken (Hover: Quelle und Zustand; Bedrock: der Befehl zum Abtippen). Ist alles aktuell, kommt nur eine Zeile
-  mit der Anzahl (Hover: wann geprüft wird). `/update list [seite]` zeigt alle Einträge mit Version, Quelle
-  und Zustand, seitenweise zum Blättern. `/update help` listet alle Update-Befehle, die du benutzen darfst.
+- `/update` öffnet ein Menü mit dem, was es seit der letzten Prüfung zu tun gibt, `/update list` mit allen Einträgen. Ein Klick auf
+  einen Eintrag zeigt Quelle, Zustand, Backups und Schalter, dort installierst du auch das Update. Wie das Menü aussieht, wählst du
+  in `/settings`, die Konsole bekommt Text. `/update help` listet alle Update-Befehle, die du benutzen darfst.
 - `/update check` prüft jetzt, installiert danach wie die automatische Prüfung alles mit
-  `autoUpdate: true` und zeigt wie `/update`, was noch offen ist; automatisch Installiertes steht in einer
+  `autoUpdate: true` und schreibt in den Chat, was noch offen ist; automatisch Installiertes steht in einer
   Zeile (Details im Hover).
 - `/update info <eintrag>` zeigt für einen Eintrag alle Schalter, die Quelle, installierte und verfügbare
   Version der letzten Prüfung und die Backups. Mit Schalter-Recht schaltest du die Schalter dort um.

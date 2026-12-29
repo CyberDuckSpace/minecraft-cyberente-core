@@ -25,6 +25,7 @@ package de.datenente.cyberente.updater;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -35,6 +36,8 @@ import org.jspecify.annotations.Nullable;
  * @param installed the installed version ({@code -} if unknown or not installed)
  * @param available the version on offer at the last check ({@code -} if none or not checked)
  * @param state the state of the entry, as in the overview of {@code check}
+ * @param installable whether {@code /update install} would install it
+ * @param notes more about it, for example the SHA-1 of the resource pack
  * @param backups the copies of its files in the backup folder
  * @param backupRetention {@code backupRetentionDays}; zero = never deleted
  * @param lastCheck when the updater checked last; {@code null} = never
@@ -44,6 +47,8 @@ public record EntryInfo(
         String installed,
         String available,
         MessageLine state,
+        boolean installable,
+        List<MessageLine> notes,
         Backups.Summary backups,
         Duration backupRetention,
         @Nullable Instant lastCheck) {}
