@@ -67,7 +67,7 @@ final class HistoryChecks {
     }
 
     private static Command command(CyberEnteCore core) {
-        return core.getCommands().stream()
+        return core.getCyberEnteCommands().stream()
                 .filter(command -> command.getName().equals("coins"))
                 .findFirst()
                 .orElseThrow();

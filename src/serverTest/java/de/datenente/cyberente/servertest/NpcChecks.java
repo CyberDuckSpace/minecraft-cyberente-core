@@ -200,7 +200,17 @@ final class NpcChecks {
 
     private void findsTheLostOne() throws Exception {
         load(new Location(this.world, 4000.5, 100, 4000.5));
-        CoreServerTest.eventually(() -> list().contains("steht nicht mehr da [entfernen]"), "not shown as gone");
+        CoreServerTest.eventually(() -> list().contains("steht nicht mehr da"), "not shown as gone");
+        FakePlayer reader = newPlayer();
+        MenuStyle.CHEST.save(reader.player());
+        execute(reader, "list");
+        this.ran.clear();
+        this.test.onRegion(this.place, () -> {
+            reader.clickItem("steht nicht mehr da");
+            return true;
+        });
+        CoreServerTest.eventually(() -> this.ran.equals(List.of("npc remove 7")), "ran " + this.ran);
+        this.ran.clear();
         this.test.onServer(() ->
                 this.test.getServer().dispatchCommand(this.test.getServer().getConsoleSender(), "npc remove 7"));
         CoreServerTest.isTrue(!list().contains("4000"), list());
@@ -264,24 +274,25 @@ final class NpcChecks {
     }
 
     /** Like Core 3.1.6 has placed them. */
-    private Mannequin spawnMarked(String mark, String job) throws Exception {
-        load(this.place);
+    private Mannequin spawnMarked(String mark, String job, Location where) throws Exception {
+        load(where);
         return this.test.onRegion(
-                this.place,
-                () -> this.world.spawn(this.place, Mannequin.class, npc -> {
+                where,
+                () -> this.world.spawn(where, Mannequin.class, npc -> {
                     npc.getPersistentDataContainer()
                             .set(new NamespacedKey("cyberente", mark), PersistentDataType.STRING, job);
                     npc.getPersistentDataContainer()
                             .set(
                                     new NamespacedKey("cyberente", "network_npc_place"),
                                     PersistentDataType.LIST.doubles(),
-                                    List.of(this.place.x(), this.place.y(), this.place.z()));
+                                    List.of(where.x(), where.y(), where.z()));
                 }));
     }
 
     private void takesOldOnes() throws Exception {
-        Mannequin server = spawnMarked("network_server", "space");
-        Mannequin bank = spawnMarked("bank_npc", "bank");
+        // Not in the same place: nobody could tell which one is looked at
+        Mannequin server = spawnMarked("network_server", "space", this.place);
+        Mannequin bank = spawnMarked("bank_npc", "bank", this.place.clone().add(3, 0, 0));
         CoreServerTest.isTrue(list().contains("server space") && list().contains("Bank \u00b7 bank \u00b7"), list());
         CoreServerTest.eventually(() -> nameOf(server).contains("Space"), "the server has no name");
         CoreServerTest.isTrue(
@@ -379,7 +390,7 @@ final class NpcChecks {
         };
         this.clicks.clear();
         this.core.getNpcs().register(kind);
-        Mannequin npc = spawnMarked("some_plugin", "nova");
+        Mannequin npc = spawnMarked("some_plugin", "nova", this.place);
         Mannequin standIn = this.test.onRegion(this.place, () -> {
             this.core.getNpcs().adopt(npc, kind);
             return this.world.spawn(

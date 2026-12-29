@@ -169,6 +169,7 @@ final class FakePlayer implements InvocationHandler {
             case "getTopInventory", "getInventory" -> this.chest;
             case "getPlayer" -> this.player;
             case "convertSlot" -> args[0];
+            case "getItem" -> this.chest == null ? null : this.chest.getItem((int) args[0]);
             default -> throw new UnsupportedOperationException(method.toString());
         });
     }
