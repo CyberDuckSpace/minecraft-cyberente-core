@@ -37,7 +37,7 @@ dort, solange Geld, Bank, Geld als Item, Netzwerk, Party, Whitelist oder das Aus
 ## 🌐 Server wechseln – `/cyberente help server` (oder `netzwerk`)
 
 - `/server` zeigt alle Server. Ein Klick bringt dich hin, auch über das Schnellmenü oder eine Figur in der Welt.
-- `/server tp <name>` wechselt direkt, `/server list` zeigt, wer wo spielt.
+- `/server tp <name>` wechselt direkt, `/server list` zeigt, wer wo spielt, ein Klick bringt dich hin.
 - Der Chat kommt auf allen Servern an. Inventar, Homes und Welten hat jeder Server für sich.
 
 ## 🎉 Party – `/cyberente help party`
