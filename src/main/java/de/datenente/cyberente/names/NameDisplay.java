@@ -28,6 +28,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.entity.Player;
 import org.bukkit.scoreboard.Team;
 import org.jspecify.annotations.Nullable;
@@ -61,11 +62,19 @@ final class NameDisplay {
         UUID id = player.getUniqueId();
         Optional<Team> otherTeam =
                 this.teams == null ? Optional.empty() : this.teams.update(player, this.names.teamColor(id));
-        Shown now = this.names.isSpecial(id) ? special(player, otherTeam) : USUAL;
+        Shown now = this.names.isSpecial(id) ? special(player, otherTeam) : plain(player, otherTeam);
         Shown before = this.shown.put(id, now);
         if (now.equals(before == null ? USUAL : before)) return;
         player.displayName(now.inChat());
         player.playerListName(now.inList());
+    }
+
+    /** The color above the head comes from a team, which would color the name in the tab list as well. */
+    private Shown plain(Player player, Optional<Team> otherTeam) {
+        boolean colored = this.names.teamColor(player.getUniqueId()).isPresent();
+        return this.teams != null && colored && otherTeam.isEmpty()
+                ? new Shown(null, Component.text(player.getName(), NamedTextColor.WHITE))
+                : USUAL;
     }
 
     private Shown special(Player player, Optional<Team> otherTeam) {

@@ -27,6 +27,7 @@
         "Die Wahl gilt auf allen Servern als Standard für alle Menüs. Menüs mit Eingabefeldern sind immer ein Formular oder das Fenster der Mod. Den Chat gibt es nur auf Java.",
         "Unter <white>Einzelne Bereiche</white> wählst du für jeden Bereich etwas Eigenes, zum Beispiel Party und Freunde als Inventar.",
         { "feature": "names", "text": "Aussehen deines Namens: fertige Farben und Verläufe oder ein eigener Stil mit Tags wie <white>\\<gradient:#00e5ff:#69f0ae>\\<bold></white>. Zu sehen im Chat, in der Spielerliste und in Meldungen." },
+        { "feature": "names", "text": "<white>Farbe über deinem Kopf</white>: extra einzustellen, dort gehen nur einfache Farben. Ohne eigene Wahl passt sie zum Namen." },
         { "feature": "names", "text": "Bist du in einer Party, steht ein Zeichen neben deinem Namen. Das schaltest du mit <white>Party am Namen zeigen</white> ab." }
       ]
     },

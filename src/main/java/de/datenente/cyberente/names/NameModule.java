@@ -45,6 +45,9 @@ public final class NameModule {
     private final NameListener listener;
     private final NameSettings settings;
 
+    /** Without them the name above the head has no color. */
+    private final boolean hasTeams;
+
     public NameModule(
             PlayerNames names,
             ServerPlatform platform,
@@ -54,7 +57,8 @@ public final class NameModule {
             Messages messages) {
         this.store = store;
         this.scheduler = scheduler;
-        this.display = new NameDisplay(names, platform.supportsScoreboards() ? new NameTeams() : null);
+        this.hasTeams = platform.supportsScoreboards();
+        this.display = new NameDisplay(names, this.hasTeams ? new NameTeams() : null);
         this.listener = new NameListener(names, this.display);
         this.settings = new NameSettings(store, names, this.display, menus, messages);
     }
@@ -64,8 +68,10 @@ public final class NameModule {
         // The core starts before the worlds, scoreboards are there with the first tick
         this.scheduler.runGlobal(this.display::clearTeams);
         this.store.add(NameChoice.STYLE, this.settings::update);
+        this.store.add(NameChoice.HEAD_COLOR, this.settings::update);
         this.store.add(NameChoice.PARTY, this.settings::update);
         playerSettings.add(this.settings.style());
+        if (this.hasTeams) playerSettings.add(this.settings.headColor());
         if (parties) playerSettings.add(this.settings.party());
         Bukkit.getPluginManager().registerEvents(this.listener, plugin);
         this.scheduler.runGlobalTimer(handle -> updateAll(), UPDATE_TICKS, UPDATE_TICKS);

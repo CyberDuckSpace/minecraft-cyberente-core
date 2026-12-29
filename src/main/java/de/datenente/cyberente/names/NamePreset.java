@@ -23,8 +23,10 @@
  */
 package de.datenente.cyberente.names;
 
+import java.util.Optional;
 import lombok.AccessLevel;
 import lombok.Getter;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Material;
 
 /** The ready styles in {@code /settings}, in display order. */
@@ -55,5 +57,11 @@ enum NamePreset {
         this.messageKey = messageKey;
         this.style = new NameStyle(tags);
         this.icon = icon;
+    }
+
+    /** Its only color; empty for gradients, which Minecraft does not have above the head. */
+    Optional<NamedTextColor> color() {
+        String tags = this.style.tags();
+        return Optional.ofNullable(NamedTextColor.NAMES.value(tags.substring(1, tags.length() - 1)));
     }
 }

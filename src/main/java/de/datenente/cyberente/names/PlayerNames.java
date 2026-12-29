@@ -122,9 +122,11 @@ public final class PlayerNames {
     void remember(Player player, NameChoice choice) {
         String name = player.getName();
         NameStyle style = choice.style();
-        Known entry = style == null
-                ? new Known(choice, Component.text(name), Optional.empty())
-                : new Known(choice, style.on(name), style.teamColor(name));
+        Optional<NamedTextColor> styleColor = style == null ? Optional.empty() : style.teamColor(name);
+        Known entry = new Known(
+                choice,
+                style == null ? Component.text(name) : style.on(name),
+                Optional.ofNullable(choice.headColor()).or(() -> styleColor));
         this.known.put(player.getUniqueId(), entry);
     }
 

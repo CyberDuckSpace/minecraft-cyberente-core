@@ -212,4 +212,18 @@ class PartyRulesTest {
         assertEquals(Set.of(PartySetting.DAMAGE), PartySetting.fromText("DAMAGE,FROM_THE_FUTURE"));
         assertEquals(PartyRole.MEMBER, PartyRole.parse("FROM_THE_FUTURE"));
     }
+
+    @Test
+    void membersDriveTheVehiclesOfEachOtherUnlessTheyAreOnlyPassengers() {
+        PartyMember one = this.party.members().getFirst();
+        PartyMember other = this.party.members().getLast();
+        assertTrue(this.party.mayDrive(one.id(), other.id()));
+        assertFalse(this.party.mayDrive(UUID.randomUUID(), other.id()));
+        Party passengers = new Party(
+                this.party.id(),
+                this.party.members(),
+                PartySetting.with(this.party.settings(), PartySetting.PASSENGERS, true));
+        assertFalse(passengers.mayDrive(one.id(), other.id()));
+        assertTrue(passengers.mayDrive(one.id(), one.id()));
+    }
 }
