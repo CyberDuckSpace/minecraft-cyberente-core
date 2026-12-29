@@ -34,7 +34,6 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
-import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -67,7 +66,7 @@ final class ChestMenu implements InventoryHolder {
         this.staysOpen = page.staysOpen();
         this.exit = exit;
         ChestLayout layout = ChestLayout.of(page.buttons().size());
-        this.inventory = Bukkit.createInventory(this, layout.size(), page.title());
+        this.inventory = OwnWindow.create(this, layout.size(), page.title());
         fill();
         if (!page.texts().isEmpty()) {
             this.inventory.setItem(ChestLayout.INFO, InfoItem.of(page.title(), page.texts()));

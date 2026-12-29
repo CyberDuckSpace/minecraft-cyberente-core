@@ -24,6 +24,7 @@ menus.show(player, Menu.list(messages.text(TITLE))
 | `MenuEntry` | Ein Knopf: Text, Symbol, Hinweis (`withHint`), „gewählt“ (`withChosen`), „geht gerade nicht“ (`withLocked`) und was der Klick tut |
 | `MenuInput`, `MenuAnswers` | Eingaben (Text, Auswahl, Zahl) und was der Spieler eingetragen hat |
 | `MenuPlace` | Seite und Suche eines Spielers in einer Liste |
+| `OwnWindow` | Inventar mit echten Items, das die Mod [in ihrem Stil](#inventare-im-stil-der-mod) zeichnet |
 | `SlotPictures`, `SlotPicture` | i-Symbol und Bilder für leere Plätze in Inventaren mit echten Items |
 
 **Das macht Core von selbst,** das Plugin beschreibt nur seine Knöpfe:
@@ -84,6 +85,14 @@ core.getSlotPictures().open(player, inventory, List.of(
 - `Wanted` nur für Plätze, die etwas Bestimmtes erwarten, nicht im Lager. Mehrere Bilder wechseln sich ab. Blass sind sie nur mit einem blassen Bild aus dem
   Resource-Pack, das Spiel selbst kann Items nicht durchsichtig zeigen.
 - Eigene Listener für Klicks und Schließen sehen nur echte Items, außer bei `EventPriority.LOWEST`. Sonst vorher `SlotPictures.isPicture(item)` fragen.
+
+### Inventare im Stil der Mod
+
+Inventare unserer Plugins öffnet man mit `OwnWindow.create(holder, plätze, titel)` statt `Bukkit.createInventory(…)`. Das Java-Addon zeichnet sie dann wie
+seine eigenen Fenster, auch Menüs als „Inventar“. Plätze, Klicks und Items bleiben gleich.
+
+- Erkannt werden sie an einer unsichtbaren Marke im Titel (`insertion`, mit Version). Ohne Mod, mit alter Mod und auf Bedrock sieht alles aus wie eine Truhe.
+- Graue Glasscheiben ohne Namen oder ohne Tooltip gelten als Füllung, die Mod lässt sie weg.
 
 ## Bereiche in `/settings`
 
