@@ -37,13 +37,15 @@ import org.jspecify.annotations.Nullable;
  * @param hint more about it, for example when the mouse is over it; null for nothing
  * @param onClick runs on the player's thread; null if the button only closes the menu
  * @param chosen whether it is the one of several that counts now; the core marks it
+ * @param locked whether it cannot be used now; the core marks it and drops the clicks
  */
 public record MenuEntry(
         Component label,
         MenuIcon icon,
         @Nullable Component hint,
         @Nullable BiConsumer<Player, MenuAnswers> onClick,
-        boolean chosen) {
+        boolean chosen,
+        boolean locked) {
 
     /** Symbol of a button without an own one, in a chest. */
     static final Material DEFAULT_ICON = Material.PAPER;
@@ -53,7 +55,7 @@ public record MenuEntry(
             MenuIcon icon,
             @Nullable Component hint,
             @Nullable BiConsumer<Player, MenuAnswers> onClick) {
-        this(label, icon, hint, onClick, false);
+        this(label, icon, hint, onClick, false, false);
     }
 
     public static MenuEntry of(Component label, Material icon, Consumer<Player> onClick) {
@@ -76,16 +78,31 @@ public record MenuEntry(
     }
 
     public MenuEntry withHint(@Nullable Component text) {
-        return new MenuEntry(this.label, this.icon, text, this.onClick, this.chosen);
+        return new MenuEntry(this.label, this.icon, text, this.onClick, this.chosen, this.locked);
     }
 
     /** Marked if {@code chosen}. */
     public MenuEntry withChosen(boolean chosen) {
-        return new MenuEntry(this.label, this.icon, this.hint, this.onClick, chosen);
+        return new MenuEntry(this.label, this.icon, this.hint, this.onClick, chosen, this.locked);
+    }
+
+    /** Shown, but not usable now. The hint should say why. */
+    public MenuEntry withLocked(boolean locked) {
+        return new MenuEntry(this.label, this.icon, this.hint, this.onClick, this.chosen, locked);
     }
 
     MenuEntry withLabel(Component text) {
-        return new MenuEntry(text, this.icon, this.hint, this.onClick, this.chosen);
+        return new MenuEntry(text, this.icon, this.hint, this.onClick, this.chosen, this.locked);
+    }
+
+    MenuEntry withClick(Consumer<Player> click) {
+        return new MenuEntry(
+                this.label, this.icon, this.hint, (player, answers) -> click.accept(player), this.chosen, this.locked);
+    }
+
+    /** A button without an item of its own has no picture, except in a chest. */
+    boolean hasPicture() {
+        return this.icon.type() != DEFAULT_ICON || this.icon.like() != null;
     }
 
     boolean onlyCloses() {

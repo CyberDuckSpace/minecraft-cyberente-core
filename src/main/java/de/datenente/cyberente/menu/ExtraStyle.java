@@ -31,7 +31,7 @@ import org.bukkit.entity.Player;
  * A style only one {@link MenuArea} has, for example the hotbar of vehicles. The core offers it in {@code /settings} and
  * saves the choice; what it does is up to the plugin, which asks {@link MenuArea#styleOf}.
  *
- * @param id lower case letters, digits, {@code -} and {@code _}; different from those of {@link MenuStyle}
+ * @param id lower case letters, digits, {@code -} and {@code _}; different from those of the core
  * @param possible who can use it; everyone else gets the standard, also if he chose it on another device
  */
 public record ExtraStyle(String id, Component name, MenuIcon icon, Predicate<Player> possible) implements AreaStyle {

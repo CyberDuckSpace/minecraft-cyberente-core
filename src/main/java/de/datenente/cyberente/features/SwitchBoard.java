@@ -93,7 +93,7 @@ public final class SwitchBoard {
     private <S extends Enum<S> & Switch<S>> void show(Player player, View<S> view, @Nullable Component news) {
         // The window may be older than his rights
         if (!player.hasPermission(view.list().permission())) {
-            player.closeDialog();
+            this.menus.closeWindow(player);
             this.messages.send(player, "common.no-permission");
             return;
         }

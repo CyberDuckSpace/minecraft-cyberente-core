@@ -27,6 +27,7 @@ import de.datenente.cyberente.menu.Menu;
 import de.datenente.cyberente.menu.MenuEntry;
 import de.datenente.cyberente.menu.MenuStyle;
 import de.datenente.cyberente.menu.Menus;
+import de.datenente.cyberente.menu.ModStyle;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.preferences.SettingStore;
 import net.kyori.adventure.text.Component;
@@ -67,7 +68,10 @@ final class MenuStyleSetting {
                 .back(clicker -> back.run());
         menu.button(MenuEntry.of(
                         this.messages.text(
-                                "settings.standard", name(MenuStyle.setting().standard())),
+                                "settings.standard",
+                                ModStyle.isPossible(player)
+                                        ? ModStyle.STYLE.name()
+                                        : name(MenuStyle.setting().standard())),
                         Material.PAPER,
                         clicker -> {
                             this.store.reset(clicker, MenuStyle.setting());
@@ -93,6 +97,21 @@ final class MenuStyleSetting {
         }
         this.store.choose(player, MenuStyle.setting(), style);
         this.messages.send(player, StyleLook.of(style).savedKey());
+        return true;
+    }
+
+    /**
+     * Back to the standard, which is the window of our mod for everyone who has it.
+     *
+     * @return false if he does not; he was told so
+     */
+    boolean saveMod(Player player) {
+        if (!ModStyle.isPossible(player)) {
+            this.messages.send(player, "settings.menus.no-mod");
+            return false;
+        }
+        this.store.reset(player, MenuStyle.setting());
+        this.messages.send(player, "settings.menus.saved-mod");
         return true;
     }
 

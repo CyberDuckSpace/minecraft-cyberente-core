@@ -38,6 +38,7 @@ import de.datenente.cyberente.items.ItemListSender;
 import de.datenente.cyberente.menu.MenuArea;
 import de.datenente.cyberente.menu.MenuIcon;
 import de.datenente.cyberente.menu.Menus;
+import de.datenente.cyberente.menu.ModWindows;
 import de.datenente.cyberente.menu.PluginTab;
 import de.datenente.cyberente.menu.SlotPictures;
 import de.datenente.cyberente.messages.Messages;
@@ -223,6 +224,7 @@ public final class CyberEnteCore extends JavaPlugin {
         listen(this.resourcePackPlayers);
         this.menus = new Menus(this.taskScheduler, this.messages);
         listen(Menus.chestClicks());
+        new ModWindows(this, this.taskScheduler).start();
         this.slotPictures = new SlotPictures(this.taskScheduler);
         listen(this.slotPictures);
         this.pluginTab = new PluginTab("core", this.messages.text("plugin.core"), MenuIcon.of(Material.NETHER_STAR));

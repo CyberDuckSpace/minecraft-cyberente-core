@@ -56,6 +56,8 @@ class ChatMenuTest {
                 List.of(),
                 List.of(),
                 buttons,
+                1,
+                1,
                 null,
                 null,
                 next,

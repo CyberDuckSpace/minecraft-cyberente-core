@@ -142,6 +142,15 @@ public final class PlayerSettings {
     }
 
     /**
+     * Shows all menus without a choice of their own in the window of our mod and tells the player. On his thread.
+     *
+     * @return false if he does not have the mod, he is told so
+     */
+    boolean useMod(Player player) {
+        return this.menuStyle.saveMod(player);
+    }
+
+    /**
      * Saves how the player sees all menus without a choice of their own and tells him. On the player's thread.
      *
      * @return false if he cannot use that style, he is told so

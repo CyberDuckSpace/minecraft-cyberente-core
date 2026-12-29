@@ -23,24 +23,37 @@
  */
 package de.datenente.cyberente.servertest;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import de.datenente.cyberente.core.CyberEnteCore;
 import de.datenente.cyberente.menu.Menu;
 import de.datenente.cyberente.menu.MenuEntry;
+import de.datenente.cyberente.menu.MenuIcon;
 import de.datenente.cyberente.menu.MenuInput;
 import de.datenente.cyberente.menu.MenuPlace;
 import de.datenente.cyberente.menu.MenuStyle;
 import de.datenente.cyberente.menu.Menus;
 import de.datenente.cyberente.menu.SlotPicture;
 import de.datenente.cyberente.menu.SlotPictures;
+import io.papermc.paper.datacomponent.DataComponentTypes;
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
 import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.ItemStack;
 
 /** The same menus in all styles, with a player without a client. */
 final class MenuChecks {
 
+    /** The version of the messages both sides know now. */
+    private static final String MOD = "cyberente:menu/1";
+
+    private static final String MOD_ANSWERS = "cyberente:menu_answer/1";
     private static final Component TITLE = Component.text("Test");
     private static final List<Component> TEXTS = List.of(Component.text("Info"));
 
@@ -62,6 +75,9 @@ final class MenuChecks {
         this.test.check("a menu that stays open is a dialog of the game", this::staysOpen);
         this.test.check("a long list has pages in every style", this::turnsPages);
         this.test.check("a list has tabs and marks what is chosen", this::marksTheChosen);
+        this.test.check("a locked button does nothing", this::locks);
+        this.test.check("the mod shows menus in its window", this::showsInTheMod);
+        this.test.check("another version of the mod gets a dialog", this::keepsOtherMods);
         this.test.check("pictures of slots make room for items", this::showsSlotPictures);
         this.test.check("a menu without buttons is a message", this::saysThatItIsEmpty);
     }
@@ -185,6 +201,63 @@ final class MenuChecks {
             CoreServerTest.isTrue(seen.contains("\u2714 Wahl") && seen.contains("\u2714 Reiter"), seen);
             CoreServerTest.isTrue(!seen.contains("\u2714 Andere"), seen);
         }
+    }
+
+    private void locks() throws Exception {
+        Menu menu = Menu.list(TITLE).button(button("Tor").withLocked(true)).build();
+        int before = this.clicks.get();
+        FakePlayer chest = show(MenuStyle.CHEST, menu);
+        CoreServerTest.isTrue(chest.chest().contains("\u26BF Tor"), chest.chest());
+        clickItem(chest, "Tor");
+        TimeUnit.MILLISECONDS.sleep(500);
+        CoreServerTest.isTrue(this.clicks.get() == before, "it worked");
+        CoreServerTest.isTrue(chest.chest().contains("Tor"), "the menu is gone");
+    }
+
+    private FakePlayer withMod(String channel, Menu menu) throws Exception {
+        FakePlayer player = new FakePlayer(this.test);
+        player.listenTo(channel);
+        this.test.onServer(() -> {
+            this.menus.show(player.player(), menu);
+            return true;
+        });
+        return player;
+    }
+
+    private void showsInTheMod() throws Exception {
+        ItemStack own = ItemStack.of(Material.PAPER);
+        own.setData(DataComponentTypes.ITEM_MODEL, Key.key("cyberente:ufo"));
+        Menu menu = Menu.list(TITLE)
+                .button(button("Tor"))
+                .button(MenuEntry.of(TITLE, MenuIcon.of(own), player -> {}))
+                .build();
+        FakePlayer player = withMod(MOD, menu);
+        JsonObject open = JsonParser.parseString(player.modMessage()).getAsJsonObject();
+        CoreServerTest.isTrue(
+                player.dialogs() == 0 && open.get("type").getAsString().equals("open"), "" + open);
+        JsonObject icon =
+                open.getAsJsonArray("buttons").get(1).getAsJsonObject().getAsJsonObject("icon");
+        ItemStack sent = ItemStack.deserializeBytes(
+                Base64.getDecoder().decode(icon.get("data").getAsString()));
+        CoreServerTest.isTrue(own.equals(sent), "another picture: " + sent);
+
+        int before = this.clicks.get();
+        String click = "{\"type\":\"click\",\"button\":0,\"menu\":" + open.get("menu") + "}";
+        for (int i = 0; i < 2; i++) {
+            this.test
+                    .getServer()
+                    .getMessenger()
+                    .dispatchIncomingMessage(player.player(), MOD_ANSWERS, click.getBytes(StandardCharsets.UTF_8));
+        }
+        clicked(before);
+        CoreServerTest.eventually(() -> player.modMessage().contains("close"), "the window is still open");
+        CoreServerTest.isTrue(this.clicks.get() == before + 1, "worked twice");
+    }
+
+    private void keepsOtherMods() throws Exception {
+        Menu menu = Menu.list(TITLE).button(button("Tor")).build();
+        FakePlayer player = withMod("cyberente:menu/999", menu);
+        CoreServerTest.isTrue(player.dialogs() == 1 && player.modMessage().isEmpty(), player.modMessage());
     }
 
     private void showsSlotPictures() throws Exception {

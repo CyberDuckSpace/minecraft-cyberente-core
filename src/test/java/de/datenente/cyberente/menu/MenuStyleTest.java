@@ -25,12 +25,16 @@ package de.datenente.cyberente.menu;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import java.util.Set;
 import java.util.UUID;
+import net.kyori.adventure.text.Component;
+import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.junit.jupiter.api.Test;
@@ -71,6 +75,38 @@ class MenuStyleTest {
         assertEquals(MenuStyle.DIALOG, MenuStyle.of(bedrock));
         assertFalse(MenuStyle.CHAT.isPossible(bedrock));
         assertEquals(MenuStyle.CHEST, MenuStyle.of(player("Geyser", "chest")));
+    }
+
+    @Test
+    void theWindowOfTheModIsTheStandardOfWhoeverHasIt() {
+        assertEquals(ModStyle.STYLE, MenuStyle.standardOf(withChannel(player("fabric", null), ModWindows.CHANNEL)));
+        assertEquals(MenuStyle.DIALOG, MenuStyle.standardOf(player("fabric", null)));
+        assertEquals(MenuStyle.CHEST, MenuStyle.standardOf(withChannel(player("fabric", "chest"), ModWindows.CHANNEL)));
+        assertEquals(
+                MenuStyle.DIALOG,
+                MenuStyle.standardOf(withChannel(player("fabric", null), "cyberente:menu/2")),
+                "another version of the mod");
+        assertFalse(ModStyle.isPossible(withChannel(player("Geyser", null), ModWindows.CHANNEL)));
+    }
+
+    @Test
+    void anAreaCanHaveTheWindowOfTheMod() {
+        MenuArea area = new MenuArea("test", Component.text("Test"), MenuIcon.of(Material.STONE));
+        Player player = player("fabric", "mod");
+        assertEquals(MenuStyle.DIALOG, area.menuStyleOf(player, MenuStyle.DIALOG), "the mod is gone");
+        assertFalse(area.styles(player).contains(ModStyle.STYLE));
+        withChannel(player, ModWindows.CHANNEL);
+        assertEquals(ModStyle.STYLE, area.menuStyleOf(player, MenuStyle.DIALOG));
+        assertEquals(ModStyle.STYLE, area.styles(player).getFirst());
+        ExtraStyle taken = new ExtraStyle(ModStyle.ID, Component.text("Test"), MenuIcon.of(Material.STONE));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> new MenuArea("test", Component.text("Test"), MenuIcon.of(Material.STONE), taken));
+    }
+
+    private static Player withChannel(Player player, String channel) {
+        when(player.getListeningPluginChannels()).thenReturn(Set.of(channel));
+        return player;
     }
 
     @Test

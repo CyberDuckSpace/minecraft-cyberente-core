@@ -25,6 +25,7 @@ package de.datenente.cyberente.menu;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
@@ -33,6 +34,7 @@ import org.jetbrains.annotations.Nullable;
 /**
  * The part of a {@link Menu} a player sees at once, with everything the core adds. A style only has to draw it.
  *
+ * @param number of the page, from 1
  * @param previous turns back; null on the first page
  * @param search null if there is none
  * @param next null on the last page
@@ -45,6 +47,8 @@ record MenuPage(
         List<MenuInput> inputs,
         List<MenuEntry> tabs,
         List<MenuEntry> buttons,
+        int number,
+        int pages,
         @Nullable MenuEntry previous,
         @Nullable MenuEntry search,
         @Nullable MenuEntry next,
@@ -60,6 +64,25 @@ record MenuPage(
         return Stream.of(this.previous, this.search, this.next)
                 .filter(button -> button != null)
                 .toList();
+    }
+
+    /** The same page with other tabs and buttons, for a style that marks them in their text. */
+    MenuPage with(UnaryOperator<MenuEntry> change) {
+        return new MenuPage(
+                this.kind,
+                this.title,
+                this.texts,
+                this.inputs,
+                this.tabs.stream().map(change).toList(),
+                this.buttons.stream().map(change).toList(),
+                this.number,
+                this.pages,
+                this.previous,
+                this.search,
+                this.next,
+                this.exit,
+                this.columns,
+                this.staysOpen);
     }
 
     // region Rules
