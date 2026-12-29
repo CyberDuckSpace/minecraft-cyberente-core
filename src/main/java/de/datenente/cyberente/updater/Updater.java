@@ -233,7 +233,7 @@ public final class Updater {
 
     // region Commands
     /**
-     * {@code /update}: the entries with something to do from the last check (no new request), else one
+     * {@code /update} in the console (players get a {@link UpdateMenu}): the entries with something to do from the last check (no new request), else one
      * line; before the first check a click on {@code check}. With the restart notice. Sender's thread.
      */
     public void status(CommandSender sender) {
@@ -258,7 +258,7 @@ public final class Updater {
         return lines;
     }
 
-    /** {@code /update list [page]}: every entry of the last check, one page (no new request). */
+    /** {@code /update list [page]} in the console: every entry of the last check, one page (no new request). */
     public void list(CommandSender sender, int page) {
         if (!this.enabled) {
             this.output.now(sender, "updater.is-off");

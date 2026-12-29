@@ -1,0 +1,5 @@
+{
+  "offers": {"hours": 48, "fee": 2.5, "open": true},
+  "items": [{"item": "stone", "price": 5}],
+  "prices": [100, 200]
+}

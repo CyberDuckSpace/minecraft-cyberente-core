@@ -34,6 +34,7 @@ import de.datenente.cyberente.restart.RestartMode;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Map;
 import java.util.logging.Logger;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -52,11 +53,29 @@ class CoreConfigTest {
     @Test
     void featuresAreOffUntilSwitchedOn(@TempDir Path folder) {
         CoreConfig config = new CoreConfig(LOGGER, folder, folder.resolveSibling("CyberEnte"));
-        for (CoreFeature feature : CoreFeature.values()) assertFalse(config.isEnabled(feature), feature.id());
+        for (CoreFeature feature : CoreFeature.values()) {
+            assertFalse(config.isEnabled(feature), feature.id());
+        }
         config.setEnabled(CoreFeature.PARTY, true);
         CoreConfig again = new CoreConfig(LOGGER, folder, folder.resolveSibling("CyberEnte"));
         assertTrue(again.isEnabled(CoreFeature.PARTY));
         assertFalse(again.isEnabled(CoreFeature.NAMES));
+    }
+
+    @Test
+    void switchesOfCyberEnteStayUntilItHasThem(@TempDir Path folder) throws IOException {
+        Path cyberEnte = folder.resolveSibling("CyberEnte");
+        assertTrue(new CoreConfig(LOGGER, folder, cyberEnte).movedSwitches().isEmpty(), "a new server has none");
+        Files.writeString(
+                folder.resolve(CoreConfig.FILE_NAME),
+                "{\"configVersion\": 1, \"friends\": {\"enabled\": true}, \"blindness\": {\"enabled\": false}}");
+        // The core may start more than once before CyberEnte is updated
+        new CoreConfig(LOGGER, folder, cyberEnte);
+        CoreConfig config = new CoreConfig(LOGGER, folder, cyberEnte);
+        assertEquals(Map.of("friends", true, "blindness", false), config.movedSwitches());
+        config.forgetMovedSwitches();
+        assertTrue(new CoreConfig(LOGGER, folder, cyberEnte).movedSwitches().isEmpty());
+        assertFalse(Files.readString(folder.resolve(CoreConfig.FILE_NAME)).contains("friends"));
     }
 
     @Test

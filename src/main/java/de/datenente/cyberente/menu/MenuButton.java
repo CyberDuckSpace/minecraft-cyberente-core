@@ -41,7 +41,7 @@ public record MenuButton(
         Component label, String permission, BooleanSupplier shown, Material icon, Consumer<Player> onClick) {
 
     public MenuButton(Component label, String permission, BooleanSupplier shown, Consumer<Player> onClick) {
-        this(label, permission, shown, MenuDialogs.DEFAULT_ICON, onClick);
+        this(label, permission, shown, MenuEntry.DEFAULT_ICON, onClick);
     }
 
     /** A button that is always there. */

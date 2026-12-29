@@ -25,6 +25,7 @@ package de.datenente.cyberente.core;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.jspecify.annotations.Nullable;
 
 /** {@code plugins/CyberEnte-Core/config.json}. Gson keeps the defaults for missing keys. */
 @Getter
@@ -44,24 +45,22 @@ public class CoreObject {
     // Playing together, /party; needs the database
     private Switch party = new Switch();
 
-    // Friends on all servers, /friend; needs the database
-    private Switch friends = new Switch();
+    // Switches that moved to CyberEnte with their features. Never used here, kept until CyberEnte has taken them
+    private @Nullable Switch friends;
+    private @Nullable Switch blindness;
 
     // Own style of the name and the mark for a party, both in /settings; false = all names are plain
     private Switch names = new Switch();
-
-    // Blind for a moment when travelling; each player can switch it off in /settings
-    private Switch blindness = new Switch();
 
     // /npc and NPCs that run commands; NPCs that stand already work either way
     private Switch npc = new Switch();
 
     // Money as an item, /money withdraw; items that exist can be paid in either way
     private Switch coins = new Switch();
-    // Own whitelist in the shared database, /cyberente whitelist; without the database only OPs get in
+    // Own whitelist in the shared database, /whitelist; without the database only OPs get in
     private Whitelist whitelist = new Whitelist();
 
-    /** {@code "party"}, {@code "friends"}, {@code "names"}, {@code "blindness"}, {@code "npc"} and {@code "coins"}: what an admin switches on with {@code /cyberente enable}. */
+    /** {@code "party"}, {@code "names"}, {@code "npc"} and {@code "coins"}: what an admin switches on with {@code /core features}. */
     @Getter
     @Setter
     public static class Switch {

@@ -23,10 +23,13 @@
  */
 package de.datenente.cyberente.servertest;
 
+import de.datenente.cyberente.commands.brigadier.BrigadierCommands;
 import de.datenente.cyberente.core.CoreFeature;
 import de.datenente.cyberente.core.CyberEnteCore;
+import de.datenente.cyberente.menu.MenuStyle;
 import de.datenente.cyberente.utils.serialization.NbtInventory;
 import de.datenente.cyberente.utils.worlds.CustomWorldCreator;
+import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -49,7 +52,7 @@ public final class CoreServerTest extends ServerTestPlugin {
     @Override
     public void onEnable() {
         getPlugin(CyberEnteCore.class).getExtraItems().addPlain("test", () -> true, () -> ItemStack.of(Material.STONE));
-        getPlugin(CyberEnteCore.class).getSummonables().add("test", () -> true, place -> {});
+        registerCommandsOfCyberEnte(getPlugin(CyberEnteCore.class));
         super.onEnable();
     }
 
@@ -64,29 +67,19 @@ public final class CoreServerTest extends ServerTestPlugin {
                     return true;
                 }));
         check("the updater is there", () -> isTrue(core.getUpdaterModule() != null, "no updater"));
-        for (String line : List.of(
-                "cyberente",
-                "cyberente update",
-                "cyberente update help",
-                "update",
-                "update help",
-                "update list 1",
-                "item",
-                "cyberente restart cancel")) {
+        for (String line : List.of("core", "core features", "core version", "update", "update help", "update list 1")) {
             check("/" + line + " works without CyberEnte", () -> command(line));
         }
         check("features are listed and switched", () -> switchesFeatures(core));
-        check("/item has our items and those of Minecraft", this::extendsItem);
+        check("the window switches features", () -> switchesInTheWindow(core));
+        check("/item is only that of Minecraft", () -> {
+            List<String> words = suggestions("item ");
+            isTrue(words == null || !words.contains("cyberente:test"), "only " + words);
+        });
         check(
                 "/give has our items and those of Minecraft",
                 () -> suggests("give @a ", "cyberente:test", "minecraft:diamond"));
-        check(
-                "/summon has our things and those of Minecraft",
-                () -> suggests("summon ", "cyberente:test", "minecraft:cow"));
-        check("/summon and /give of Minecraft work", () -> {
-            isTrue(command("summon minecraft:cow 0 100 0"), "no cow");
-            isTrue(command("give @a cyberente:test 2"), "/give does not know our item");
-        });
+        check("/give works", () -> isTrue(command("give @a cyberente:test 2"), "it does not know our item"));
         check("the files are in the own folder", CoreServerTest::hasMoved);
         check("texts are there", () -> isTrue(core.getMessages() != null, "no texts"));
         check("items of the NBT API are read", CoreServerTest::readsOldItems);
@@ -104,7 +97,6 @@ public final class CoreServerTest extends ServerTestPlugin {
             check("money as an item without a database", () -> CoinChecks.failsWithoutDatabase(this, core));
             check("the history without a database", () -> HistoryChecks.failsWithoutDatabase(this, core));
             check("parties without a database", () -> PartyChecks.failsWithoutDatabase(core));
-            check("friends without a database", () -> FriendChecks.failsWithoutDatabase(this, core));
             check("whitelist: without a database only OPs get in", () -> WhitelistChecks.failsWithoutDatabase(this));
             check("the network is off", () -> {
                 isTrue(!core.getNetwork().isEnabled(), "network is on");
@@ -135,33 +127,55 @@ public final class CoreServerTest extends ServerTestPlugin {
                     MoneyChecks.booksThroughVault(core);
                     return true;
                 }));
+        new SettingStoreChecks(this, core).run();
         new NetworkChecks(this, core).run();
         new PartyChecks(this, core).run();
-        new FriendChecks(this, core).run();
         new WhitelistChecks(this, core).run();
         new PoolChecks(this, core).run();
     }
 
     private void switchesFeatures(CyberEnteCore core) throws Exception {
-        command("cyberente enable");
-        command("cyberente disable names");
-        isTrue(!core.getCoreConfig().isEnabled(CoreFeature.NAMES), "still on");
+        command("core features");
+        command("core features disable names");
+        eventually(() -> !core.getCoreConfig().isEnabled(CoreFeature.NAMES), "still on");
         isTrue(core.getCoreConfig().isEnabled(CoreFeature.PARTY), "switched the other one");
-        command("cyberente enable names");
-        isTrue(core.getCoreConfig().isEnabled(CoreFeature.NAMES), "still off");
+        command("core features enable names");
+        eventually(() -> core.getCoreConfig().isEnabled(CoreFeature.NAMES), "still off");
     }
 
-    private void extendsItem() throws Exception {
-        suggests("item ", "cyberente:test", "minecraft:diamond");
-        // Folia has no /item of its own
-        if (getServer().getCommandMap().getCommand("minecraft:item") != null) suggests("item ", "replace", "modify");
-        command("item cyberente:test");
-        command("item minecraft:diamond");
+    /** The core waits for a restart, and the window says so. */
+    private void switchesInTheWindow(CyberEnteCore core) throws Exception {
+        FakePlayer player = new FakePlayer(this);
+        onServer(() -> {
+            MenuStyle.setting().saveHere(player.player(), MenuStyle.CHEST);
+            return core.getRootCommand().execute(player.player(), "core", new String[] {"features"});
+        });
+        isTrue(player.chest().contains("names: an"), player.chest());
+        for (String state : List.of("names: aus nach Neustart", "names: an")) {
+            onServer(() -> {
+                player.clickItem("names");
+                return true;
+            });
+            eventually(() -> player.chest().contains(state + "\n"), "not " + state + ": " + player.chest());
+        }
+        isTrue(core.getCoreConfig().isEnabled(CoreFeature.NAMES), "not switched back");
+    }
+
+    /** CyberEnte does it, which is not there. */
+    private void registerCommandsOfCyberEnte(CyberEnteCore core) {
+        getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> {
+            BrigadierCommands.register(event.registrar(), core.getCyberEnteCommands());
+            BrigadierCommands.extend(event.registrar(), core.getGiveCommand());
+        });
+    }
+
+    private List<String> suggestions(String line) throws Exception {
+        return onServer(
+                () -> getServer().getCommandMap().tabComplete(getServer().getConsoleSender(), line));
     }
 
     private void suggests(String line, String... expected) throws Exception {
-        List<String> words = onServer(
-                () -> getServer().getCommandMap().tabComplete(getServer().getConsoleSender(), line));
+        List<String> words = suggestions(line);
         isTrue(words != null && words.containsAll(List.of(expected)), "only " + words);
     }
 

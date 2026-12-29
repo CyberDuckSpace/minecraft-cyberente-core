@@ -31,12 +31,13 @@ import java.util.UUID;
 /**
  * The whitelist at one moment.
  *
+ * @param switched whether somebody has ever switched it on or off; until then the server decides itself
  * @param players who is on it, by name
  * @param removed who was on it once
  */
-record Snapshot(boolean enabled, List<Person> players, Set<UUID> removed) {
+record Snapshot(boolean enabled, boolean switched, List<Person> players, Set<UUID> removed) {
 
-    static final Snapshot EMPTY = new Snapshot(false, List.of(), Set.of());
+    static final Snapshot EMPTY = new Snapshot(false, false, List.of(), Set.of());
 
     /** Players who are here although somebody took them off the list. Whoever was never on it may stay until he leaves. */
     boolean mustLeave(UUID player) {

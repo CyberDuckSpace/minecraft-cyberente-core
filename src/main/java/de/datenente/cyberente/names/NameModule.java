@@ -23,9 +23,10 @@
  */
 package de.datenente.cyberente.names;
 
-import de.datenente.cyberente.menu.MenuDialogs;
+import de.datenente.cyberente.menu.Menus;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.platform.ServerPlatform;
+import de.datenente.cyberente.preferences.SettingStore;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import de.datenente.cyberente.settings.PlayerSettings;
 import org.bukkit.Bukkit;
@@ -39,6 +40,7 @@ public final class NameModule {
     private static final long UPDATE_TICKS = 20L;
 
     private final TaskScheduler scheduler;
+    private final SettingStore store;
     private final NameDisplay display;
     private final NameListener listener;
     private final NameSettings settings;
@@ -47,18 +49,22 @@ public final class NameModule {
             PlayerNames names,
             ServerPlatform platform,
             TaskScheduler scheduler,
-            MenuDialogs dialogs,
+            SettingStore store,
+            Menus menus,
             Messages messages) {
+        this.store = store;
         this.scheduler = scheduler;
         this.display = new NameDisplay(names, platform.supportsScoreboards() ? new NameTeams() : null);
         this.listener = new NameListener(names, this.display);
-        this.settings = new NameSettings(names, this.display, dialogs, messages);
+        this.settings = new NameSettings(store, names, this.display, menus, messages);
     }
 
     /** @param parties whether there are parties a player can hide */
     public void start(Plugin plugin, PlayerSettings playerSettings, boolean parties) {
         // The core starts before the worlds, scoreboards are there with the first tick
         this.scheduler.runGlobal(this.display::clearTeams);
+        this.store.add(NameChoice.STYLE, this.settings::update);
+        this.store.add(NameChoice.PARTY, this.settings::update);
         playerSettings.add(this.settings.style());
         if (parties) playerSettings.add(this.settings.party());
         Bukkit.getPluginManager().registerEvents(this.listener, plugin);

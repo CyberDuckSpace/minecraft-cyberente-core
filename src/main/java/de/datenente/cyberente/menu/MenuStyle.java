@@ -24,6 +24,7 @@
 package de.datenente.cyberente.menu;
 
 import de.datenente.cyberente.platform.BedrockPlayers;
+import de.datenente.cyberente.preferences.Setting;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
@@ -32,8 +33,8 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.persistence.PersistentDataType;
 
-/** How a player sees the menus. Saved with the player, on his thread. */
-public enum MenuStyle {
+/** How a player sees the menus; an area of them can have its own ({@link MenuArea}). On his thread. */
+public enum MenuStyle implements AreaStyle {
     /** A window with buttons, on Bedrock a form. */
     DIALOG,
     /** A chest with an item per button. Menus with text fields stay dialogs. */
@@ -41,8 +42,20 @@ public enum MenuStyle {
     /** A list in the chat with a line to click per button. Menus with text fields stay dialogs. Only on Java. */
     CHAT;
 
-    private static final NamespacedKey KEY = new NamespacedKey("cyberente", "menu_style");
+    /** Up to Core 4.3. */
+    private static final NamespacedKey OLD_KEY = new NamespacedKey("cyberente", "menu_style");
 
+    private static final Setting<MenuStyle> SETTING = Setting.of("menu_style", DIALOG, MenuStyle::id, MenuStyle::byId)
+            .takenFrom(player -> Optional.ofNullable(
+                            player.getPersistentDataContainer().get(OLD_KEY, PersistentDataType.STRING))
+                    .flatMap(MenuStyle::byId));
+
+    /** The choice for all menus without an area of their own; not set until the player chooses. */
+    public static Setting<MenuStyle> setting() {
+        return SETTING;
+    }
+
+    @Override
     public String id() {
         return name().toLowerCase(Locale.ROOT);
     }
@@ -57,7 +70,10 @@ public enum MenuStyle {
                 .findFirst();
     }
 
-    /** What the player chose; a dialog if he chose nothing or cannot use it on this device. */
+    /**
+     * What the player chose; a dialog if he chose nothing or cannot use it on this device. {@link #standardOf} also
+     * knows the window of our mod.
+     */
     public static MenuStyle of(Player player) {
         return of(player, DIALOG);
     }
@@ -68,19 +84,37 @@ public enum MenuStyle {
      * @param usual for Java players who chose nothing; on Bedrock that is a form
      */
     static MenuStyle of(Player player, MenuStyle usual) {
-        String id = player.getPersistentDataContainer().get(KEY, PersistentDataType.STRING);
-        if (id == null) return usual == DIALOG || BedrockPlayers.hasBedrockClient(player) ? DIALOG : usual;
-        MenuStyle saved = byId(id).orElse(DIALOG);
-        return saved.isPossible(player) ? saved : DIALOG;
+        Optional<MenuStyle> chosen = SETTING.chosen(player);
+        if (chosen.isEmpty()) return usual == DIALOG || BedrockPlayers.hasBedrockClient(player) ? DIALOG : usual;
+        return chosen.filter(style -> style.isPossible(player)).orElse(DIALOG);
+    }
+
+    /**
+     * What counts for all menus without an area of their own: the choice of the player, else the window of our mod if
+     * he has it, else a dialog.
+     */
+    public static AreaStyle standardOf(Player player) {
+        return standardOf(player, DIALOG);
+    }
+
+    static AreaStyle standardOf(Player player, MenuStyle usual) {
+        return SETTING.chosen(player).isEmpty() && ModStyle.isPossible(player) ? ModStyle.STYLE : of(player, usual);
     }
 
     /** Bedrock cannot click in the chat. */
+    @Override
     public boolean isPossible(Player player) {
         return this != CHAT || !BedrockPlayers.hasBedrockClient(player);
     }
 
+    /**
+     * Only on this server until the next join.
+     *
+     * @deprecated {@code PlayerSettings#setMenuStyle} saves it for all servers
+     */
+    @Deprecated
     public void save(Player player) {
-        player.getPersistentDataContainer().set(KEY, PersistentDataType.STRING, id());
+        SETTING.saveHere(player, this);
     }
 
     /** The one after this that the player can use, to switch through all of them. */

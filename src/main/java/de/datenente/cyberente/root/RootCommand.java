@@ -26,84 +26,62 @@ package de.datenente.cyberente.root;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import de.datenente.cyberente.commands.brigadier.Nodes;
 import de.datenente.cyberente.commands.brigadier.TreeCommand;
-import de.datenente.cyberente.items.ExtraItems;
-import de.datenente.cyberente.menu.TextPage;
 import de.datenente.cyberente.messages.ChatList;
 import de.datenente.cyberente.messages.Messages;
-import de.datenente.cyberente.platform.BedrockPlayers;
-import de.datenente.cyberente.restart.ServerRestart;
-import de.datenente.cyberente.scheduler.TaskScheduler;
-import de.datenente.cyberente.updater.UpdaterModule;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
-import lombok.Getter;
+import java.util.stream.Collectors;
+import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
-import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.jetbrains.annotations.NotNull;
 import org.jspecify.annotations.Nullable;
 
 /**
- * {@code /cyberente}: the core brings {@code update}, {@code restart}, {@code give} and {@code version}, so they are there before the other plugins are
- * installed. Those add their parts, CyberEnte the help.
+ * The main command of a plugin: {@code /core}, {@code /cyberente} and {@code /space}. All have {@link FeaturesSubcommand} and
+ * {@link VersionSubcommand}, a plugin adds its own parts. Without a subcommand it lists them.
  */
 public final class RootCommand extends Command implements TreeCommand {
 
-    public static final String PERMISSION = "cyberente.help";
-
+    private final Component title;
     private final Messages messages;
     private final List<RootPart> parts = new CopyOnWriteArrayList<>();
-    /** {@code /update}. */
-    @Getter
-    private final Command updateCommand;
 
-    /** {@code /item}, which extends that of Minecraft. */
-    @Getter
-    private final List<Command> itemCommands;
-
-    /** Answers without a subcommand; until a plugin brings one the core lists the parts. */
+    /** Answers without a subcommand, if the plugin has something better than the list. */
     private volatile @Nullable RootPart start;
 
+    /**
+     * @param title name of the plugin, above the list
+     * @param messages with the texts of the core
+     */
     public RootCommand(
-            UpdaterModule updater,
-            ServerRestart restart,
-            TextPage page,
-            BedrockPlayers bedrockPlayers,
-            ExtraItems items,
-            TaskScheduler scheduler,
+            String name,
+            List<String> aliases,
+            String permission,
+            String description,
+            Component title,
             Messages messages) {
-        super(
-                "cyberente",
-                messages.raw("command.cyberente.description"),
-                messages.raw("command.cyberente.usage"),
-                List.of("ce"));
-        this.setPermission(PERMISSION);
+        super(name, description, "/" + name, aliases);
+        this.setPermission(permission);
+        this.title = title;
         this.messages = messages;
-        RootPart update = new UpdateSubcommand(updater, messages, page, bedrockPlayers);
-        this.parts.add(update);
-        this.parts.add(new RestartSubcommand(restart, messages));
-        this.updateCommand = new ShortCommand(update, update.entries().getFirst());
-        GiveSubcommand give = new GiveSubcommand(items, scheduler, messages);
-        this.parts.add(give);
-        this.itemCommands = List.of(new ItemCommand(give, messages), new GiveCommand(give, messages));
-        this.parts.add(new VersionSubcommand(
-                VersionSubcommand::running, Bukkit.getName() + " " + Bukkit.getMinecraftVersion(), messages));
     }
 
-    /** Only in the {@code onEnable} of a plugin: the command tree is built afterwards. */
-    public void add(RootPart part) {
+    /** Only in {@code onEnable}: the command tree is built afterwards. */
+    public RootCommand add(RootPart part) {
         this.parts.add(part);
+        return this;
     }
 
-    /** Like {@link #add}, for the part that also answers {@code /cyberente} alone. */
-    public void addStart(RootPart part) {
-        this.parts.addFirst(part);
+    /** Adds the part that also answers without a subcommand. */
+    public RootCommand addStart(RootPart part) {
         this.start = part;
+        return add(part);
     }
 
     /** For the list of commands. */
@@ -123,7 +101,7 @@ public final class RootCommand extends Command implements TreeCommand {
         }
         Optional<RootPart> part = find(args[0]);
         if (part.isPresent()) part.get().execute(sender, args);
-        else this.messages.send(sender, "common.usage", this.getUsage());
+        else this.messages.send(sender, "common.usage", usage());
         return true;
     }
 
@@ -132,9 +110,14 @@ public final class RootCommand extends Command implements TreeCommand {
         return this.parts.stream().filter(part -> part.names().contains(name)).findFirst();
     }
 
+    private String usage() {
+        return "/" + this.getName() + " "
+                + this.parts.stream().map(part -> part.names().getFirst()).collect(Collectors.joining("|"));
+    }
+
     private void list(CommandSender sender) {
         ChatList list = new ChatList(this.messages);
-        sender.sendMessage(list.title(this.messages.text("root.header")));
+        sender.sendMessage(list.title(this.messages.text("root.title", this.title)));
         for (RootPart.Entry entry : entries()) {
             if (sender.hasPermission(entry.permission())) {
                 sender.sendMessage(list.row(this.messages.text("root.command", entry.name(), entry.description()))

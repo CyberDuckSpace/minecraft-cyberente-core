@@ -29,64 +29,43 @@ import de.datenente.cyberente.utils.TimeFormat;
 import java.util.ArrayList;
 import java.util.List;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.event.ClickEvent;
-import net.kyori.adventure.text.event.HoverEvent;
 
-/** A page of the whitelist in the chat. */
+/** What the whitelist looks like in words. */
 final class WhitelistView {
-
-    private static final String COMMAND = "/cyberente whitelist ";
 
     private final boolean shared;
     private final Messages messages;
-    private final ChatList list;
 
     /** @param shared whether all servers have one list */
     WhitelistView(boolean shared, Messages messages) {
         this.shared = shared;
         this.messages = messages;
-        this.list = new ChatList(messages);
     }
 
-    /** @param clicks false for Bedrock and the console: what is on hover stands in the line */
-    List<Component> lines(WhitelistPage page, boolean clicks) {
+    /** For the console, which has no menus and enough room, and for an empty list. */
+    List<Component> lines(boolean enabled, List<WhitelistRow> rows) {
         List<Component> lines = new ArrayList<>();
-        lines.add(this.list.title(this.messages.text("whitelist.list.title")));
-        lines.add(this.messages.text(
-                "whitelist.list.state",
-                this.messages.text(page.enabled() ? "common.on" : "common.off"),
-                this.messages.text(this.shared ? "whitelist.list.shared" : "whitelist.list.own"),
-                page.total()));
-        if (page.rows().isEmpty()) lines.add(this.messages.text("whitelist.list.empty"));
-        for (WhitelistRow row : page.rows()) lines.add(clicks ? clickRow(row) : plainRow(row));
-        if (page.pages() > 1) {
+        lines.add(new ChatList(this.messages).title(this.messages.text("whitelist.list.title")));
+        lines.add(state(enabled, rows.size()));
+        if (rows.isEmpty()) lines.add(this.messages.text("whitelist.list.empty"));
+        for (WhitelistRow row : rows) {
             lines.add(
-                    clicks
-                            ? this.list.pages(page.number(), page.pages(), WhitelistView::open)
-                            : this.list.typedPages(page.number(), page.pages(), WhitelistView::open));
+                    this.messages.text("whitelist.list.row-plain", row.player().name(), origin(row)));
         }
         return lines;
     }
 
-    private static String open(int page) {
-        return COMMAND + "list " + page;
+    /** On or off, for which servers, and how many players. */
+    Component state(boolean enabled, int players) {
+        return this.messages.text(
+                "whitelist.list.state",
+                this.messages.text(enabled ? "common.on" : "common.off"),
+                this.messages.text(this.shared ? "whitelist.list.shared" : "whitelist.list.own"),
+                players);
     }
 
-    private Component clickRow(WhitelistRow row) {
-        String name = row.player().name();
-        Component button = this.messages
-                .text("whitelist.list.remove")
-                .hoverEvent(HoverEvent.showText(this.messages.text("menu.chat.hover")))
-                .clickEvent(ClickEvent.suggestCommand(COMMAND + "remove " + name));
-        Component shown = Component.text(name).hoverEvent(HoverEvent.showText(origin(row)));
-        return this.list.row(this.messages.text("whitelist.list.row", shown, button));
-    }
-
-    private Component plainRow(WhitelistRow row) {
-        return this.messages.text("whitelist.list.row-plain", row.player().name(), origin(row));
-    }
-
-    private Component origin(WhitelistRow row) {
+    /** Since when a player is on it, and by whom. */
+    Component origin(WhitelistRow row) {
         String key = EntrySource.MINECRAFT.name().equals(row.source())
                 ? "whitelist.list.from-minecraft"
                 : "whitelist.list.added";

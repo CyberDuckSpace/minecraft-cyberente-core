@@ -27,10 +27,12 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import de.datenente.cyberente.commands.brigadier.Nodes;
 import de.datenente.cyberente.commands.brigadier.TreeCommand;
 import de.datenente.cyberente.menu.MenuStyle;
+import de.datenente.cyberente.menu.ModStyle;
 import de.datenente.cyberente.messages.Messages;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -40,6 +42,8 @@ import org.jetbrains.annotations.NotNull;
 public final class SettingsCommand extends Command implements TreeCommand {
 
     private static final String MENU = "menu";
+    private static final List<String> STYLES =
+            Stream.concat(MenuStyle.ids().stream(), Stream.of(ModStyle.ID)).toList();
 
     private final PlayerSettings settings;
     private final Messages messages;
@@ -76,6 +80,10 @@ public final class SettingsCommand extends Command implements TreeCommand {
             this.settings.chooseMenuStyle(player);
             return true;
         }
+        if (args[1].equalsIgnoreCase(ModStyle.ID)) {
+            if (this.settings.useMod(player)) this.settings.open(player);
+            return true;
+        }
         Optional<MenuStyle> style = MenuStyle.byId(args[1]);
         if (style.isEmpty()) this.messages.send(player, "common.usage", this.getUsage());
         else if (this.settings.setMenuStyle(player, style.get())) this.settings.open(player);
@@ -84,6 +92,6 @@ public final class SettingsCommand extends Command implements TreeCommand {
 
     @Override
     public void arguments(LiteralArgumentBuilder<CommandSourceStack> root, Nodes nodes) {
-        root.then(nodes.choices(nodes.literal(MENU), MenuStyle.ids(), null));
+        root.then(nodes.choices(nodes.literal(MENU), STYLES, null));
     }
 }

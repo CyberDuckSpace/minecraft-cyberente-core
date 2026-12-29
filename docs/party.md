@@ -3,7 +3,7 @@
 Spieler tun sich zusammen, auch wenn sie auf verschiedenen Servern sind. Gespeichert wird in der gemeinsamen Datenbank
 (`network.database` in `config.json`, leer = die eigene). Ohne Verbindung zu anderen Servern geht alles auf dem einen Server.
 
-Anfangs aus. Einschalten mit `/cyberente enable party` (Permission `cyberente.features`) oder `"party": {"enabled": true}` in
+Anfangs aus. Einschalten mit `/core features enable party` (Permission `cyberente.features`) oder `"party": {"enabled": true}` in
 `config.json`, dann neu starten. Solange sie aus ist, gibt es keine Befehle und keine Tabellen.
 
 ## Befehle
@@ -19,7 +19,7 @@ Permission für alles: `cyberente.party` (Standard: jeder).
 | `/party kick <mitglied>` | Leiter, Co-Leiter | wirft hinaus, Co-Leiter nur einfache Mitglieder |
 | `/party promote`, `demote <mitglied>` | Leiter | macht zum Co-Leiter und zurück |
 | `/party transfer <mitglied>` | Leiter | übergibt die Leitung und bleibt Co-Leiter |
-| `/party list` | alle | Mitglieder mit Rolle und Server |
+| `/party list` | alle | Menü der Mitglieder mit Rolle und Server; ein Klick zeigt, was man mit dem Mitglied tun darf, sonst das Menü der Party |
 | `/party chat <text>`, `/pc <text>` | alle | schreibt nur an die Party |
 | `/party follow [on\|off]` | alle | beim Serverwechsel des Leiters mitkommen |
 | `/party settings [<einstellung> on\|off]` | Leiter, Co-Leiter | Einstellungen |

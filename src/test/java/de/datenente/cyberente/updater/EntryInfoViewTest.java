@@ -25,18 +25,14 @@ package de.datenente.cyberente.updater;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import de.datenente.cyberente.messages.Messages;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
-import java.util.Optional;
 import java.util.logging.Logger;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.event.ClickEvent;
-import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.junit.jupiter.api.Test;
 
@@ -59,6 +55,9 @@ class EntryInfoViewTest {
                 "5.1.0",
                 "5.2.0",
                 MessageLine.of("updater.state.installable"),
+                true,
+                List.of(MessageLine.of(
+                        "updater.pack.sha1", "1", "aa", "2", "bb", MessageLine.of("updater.pack.sha1-other-version"))),
                 new Backups.Summary(2, "ViaVersion-5.0.0.jar", Instant.parse("2026-12-10T10:00:00Z")),
                 Duration.ofDays(7),
                 null);
@@ -69,65 +68,49 @@ class EntryInfoViewTest {
     }
 
     @Test
-    void toggleCommandsFlipOnOffSwitches() {
+    void eachSwitchHasItsCommand() {
         List<EntrySettings.Switch> switches = PLUGIN.switches();
-        assertEquals(Optional.of("update notify viaversion off"), EntryInfoView.toggleCommand(PLUGIN, switches.get(0)));
-        assertEquals(
-                Optional.of("update installmissing viaversion on"),
-                EntryInfoView.toggleCommand(PLUGIN, switches.get(1)));
-        // lists and switches only in the file have no toggle
-        assertEquals(Optional.empty(), EntryInfoView.toggleCommand(PLUGIN, switches.get(2)));
-        assertEquals(Optional.empty(), EntryInfoView.toggleCommand(PLUGIN, switches.get(3)));
+        assertEquals("update notify viaversion off", EntryInfoMenu.command(PLUGIN, switches.get(0), "off"));
+        assertEquals("update installmissing viaversion on", EntryInfoMenu.command(PLUGIN, switches.get(1), "on"));
+        assertTrue(EntryInfoMenu.hasCommand(switches.get(2)));
+        assertFalse(EntryInfoMenu.hasCommand(switches.get(3)), "only in the file");
     }
 
     @Test
-    void linesShowEverythingAndAreClickableOnlyWithManage() {
+    void aKindOfPreReleasesIsAddedAndTakenAway() {
+        assertEquals("beta,rc", EntryInfoMenu.flipped(List.of("beta"), "rc"));
+        assertEquals("rc", EntryInfoMenu.flipped(List.of("beta", "rc"), "beta"));
+        assertEquals("none", EntryInfoMenu.flipped(List.of("beta"), "beta"));
+    }
+
+    @Test
+    void theConsoleReadsEverything() {
         EntryInfoView view = new EntryInfoView(Messages.bundled(Logger.getLogger("test")));
-        List<Component> clickable = view.lines(info(), EntryInfoView.Style.CHAT_MANAGE);
         String text = String.join(
-                "\n", clickable.stream().map(EntryInfoViewTest::plain).toList());
-        assertTrue(text.contains("ViaVersion"), text);
-        assertTrue(text.contains("modrinth viaversion"), text);
-        assertTrue(text.contains("5.1.0") && text.contains("5.2.0"), text);
-        assertTrue(text.contains("installierbar"), text);
-        assertTrue(text.contains("ViaVersion-5.0.0.jar"), text);
-        assertTrue(text.contains("7 Tage"), text);
-        Component notify = clickable.stream()
-                .filter(line -> plain(line).contains("notify"))
-                .findFirst()
-                .orElseThrow();
-        ClickEvent click = notify.clickEvent();
-        assertEquals(ClickEvent.Action.RUN_COMMAND, click.action());
-        Component preReleases = clickable.stream()
-                .filter(line -> plain(line).contains("preReleases"))
-                .findFirst()
-                .orElseThrow();
-        assertEquals(ClickEvent.Action.SUGGEST_COMMAND, preReleases.clickEvent().action());
-        // without the manage permission: only text
-        assertTrue(view.lines(info(), EntryInfoView.Style.FORM).stream().allMatch(line -> line.clickEvent() == null));
-        assertNull(view.lines(info(), EntryInfoView.Style.FORM).get(5).clickEvent());
-        // Bedrock buttons: one per on/off switch with a command
-        assertEquals(
-                List.of("update notify viaversion off", "update installmissing viaversion on"),
-                view.actions(info()).stream().map(EntryInfoView.Action::command).toList());
+                "\n", view.lines(info()).stream().map(EntryInfoViewTest::plain).toList());
+        for (String part : List.of(
+                "ViaVersion",
+                "modrinth viaversion",
+                "5.1.0",
+                "5.2.0",
+                "installierbar",
+                "andere Version",
+                "noch keine",
+                "ViaVersion-5.0.0.jar",
+                "7 Tage",
+                "notify an",
+                "installMissing aus",
+                "preReleases beta",
+                "requireChecksum an")) {
+            assertTrue(text.contains(part), part + " is not in " + text);
+        }
     }
 
+    /** A menu shows those with a button only once. */
     @Test
-    void inTheChatTheLastCheckIsInTheHoverOfTheVersions() {
+    void withoutSwitchesThereIsNoHeading() {
         EntryInfoView view = new EntryInfoView(Messages.bundled(Logger.getLogger("test")));
-        List<Component> chat = view.lines(info(), EntryInfoView.Style.CHAT);
-        List<Component> form = view.lines(info(), EntryInfoView.Style.FORM);
-        assertEquals(form.size() - 1, chat.size());
-        // Bedrock form (no hover): every line on its own
-        assertTrue(form.stream().anyMatch(line -> plain(line).contains("noch keine")));
-        String text =
-                String.join("\n", chat.stream().map(EntryInfoViewTest::plain).toList());
-        assertFalse(text.contains("noch keine"), text);
-        Component versions = chat.stream()
-                .filter(line -> plain(line).contains("5.2.0"))
-                .findFirst()
-                .orElseThrow();
-        HoverEvent<?> hover = versions.hoverEvent();
-        assertTrue(plain((Component) hover.value()).contains("noch keine"));
+        assertEquals(List.of(), view.switches(List.of()));
+        assertEquals(5, view.facts(info()).size());
     }
 }

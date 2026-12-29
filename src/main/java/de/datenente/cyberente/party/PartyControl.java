@@ -23,13 +23,11 @@
  */
 package de.datenente.cyberente.party;
 
-import de.datenente.cyberente.messages.ChatList;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.names.PlayerNames;
 import de.datenente.cyberente.network.Person;
 import de.datenente.cyberente.network.ServerNames;
 import de.datenente.cyberente.network.Whereabouts;
-import de.datenente.cyberente.platform.BedrockPlayers;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import java.util.Comparator;
 import java.util.List;
@@ -37,7 +35,6 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.event.ClickEvent;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
 
@@ -59,9 +56,9 @@ final class PartyControl {
         List<Component> of(Player player);
     }
 
-    /** Asks a player who cannot click on chat. */
+    /** Asks whether the player wants to join although he loses something. */
     @FunctionalInterface
-    interface ConfirmDialog {
+    interface Question {
         void open(Player player, List<Component> warnings, String inviter);
     }
 
@@ -75,7 +72,6 @@ final class PartyControl {
     private final PartyActions actions;
     private final Whereabouts whereabouts;
     private final Warnings warnings;
-    private final BedrockPlayers bedrockPlayers;
     private final TaskScheduler scheduler;
     private final PlayerNames names;
     private final Messages messages;
@@ -86,7 +82,6 @@ final class PartyControl {
             PartyActions actions,
             Whereabouts whereabouts,
             Warnings warnings,
-            BedrockPlayers bedrockPlayers,
             TaskScheduler scheduler,
             PlayerNames names,
             Messages messages) {
@@ -95,7 +90,6 @@ final class PartyControl {
         this.actions = actions;
         this.whereabouts = whereabouts;
         this.warnings = warnings;
-        this.bedrockPlayers = bedrockPlayers;
         this.scheduler = scheduler;
         this.names = names;
         this.messages = messages;
@@ -123,7 +117,7 @@ final class PartyControl {
      *
      * @param inviter null for the newest invitation
      */
-    void accept(Player player, @Nullable String inviter, boolean confirmed, ConfirmDialog dialog) {
+    void accept(Player player, @Nullable String inviter, boolean confirmed, Question question) {
         Optional<PartyInvite> invite = findInvite(player, inviter);
         if (invite.isEmpty()) return;
         boolean inParty = this.book
@@ -141,13 +135,8 @@ final class PartyControl {
                     player,
                     name,
                     this.actions.accept(Person.of(player), invite.get().party()));
-        } else if (this.bedrockPlayers.isBedrock(player)) {
-            dialog.open(player, losses, name);
         } else {
-            losses.forEach(player::sendMessage);
-            player.sendMessage(this.messages
-                    .text("party.button.accept-anyway")
-                    .clickEvent(ClickEvent.runCommand("/party accept " + name + " " + PartyCommand.CONFIRM)));
+            question.open(player, losses, name);
         }
     }
 
@@ -216,28 +205,19 @@ final class PartyControl {
     // endregion
 
     // region List
-    void list(Player player) {
-        if (!isReady(player)) return;
-        Optional<Party> party = this.book.of(player.getUniqueId());
-        if (party.isEmpty()) {
-            this.messages.send(player, PartyProblem.NO_PARTY.messageKey());
-            return;
-        }
-        player.sendMessage(new ChatList(this.messages)
-                .title(this.messages.text(
-                        "party.list.header", party.get().members().size(), PartyRules.MAX_MEMBERS)));
-        describe(party.get()).forEach(player::sendMessage);
+    /** A line per member. */
+    List<Component> describe(Party party) {
+        return leaderFirst(party).stream().map(this::describe).toList();
     }
 
-    /** A line per member, the leader first. */
-    List<Component> describe(Party party) {
+    static List<PartyMember> leaderFirst(Party party) {
         return party.members().stream()
                 .sorted(Comparator.comparing(PartyMember::role))
-                .map(this::describe)
                 .toList();
     }
 
-    private Component describe(PartyMember member) {
+    /** Name, role and server. */
+    Component describe(PartyMember member) {
         Component name = this.names.of(member.id(), member.name());
         Component role = this.messages.text(member.role().messageKey());
         return this.whereabouts

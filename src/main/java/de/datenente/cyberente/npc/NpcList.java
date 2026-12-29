@@ -23,72 +23,77 @@
  */
 package de.datenente.cyberente.npc;
 
+import de.datenente.cyberente.menu.Menu;
+import de.datenente.cyberente.menu.MenuEntry;
+import de.datenente.cyberente.menu.Menus;
 import de.datenente.cyberente.messages.ChatList;
 import de.datenente.cyberente.messages.Messages;
-import de.datenente.cyberente.platform.BedrockPlayers;
 import java.util.List;
 import java.util.Map;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.event.ClickEvent;
-import net.kyori.adventure.text.event.HoverEvent;
+import org.bukkit.Material;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
-/** {@code /npc list}: all NPCs of this server, also those in chunks that are not loaded. */
+/** {@code /npc list}: all NPCs of this server, also those in chunks that are not loaded. For players a menu. */
 final class NpcList {
-
-    static final int PAGE_SIZE = 8;
 
     private final NpcsFile file;
     private final PlacedNpcs npcs;
     private final PlacedRole role;
+    private final Menus menus;
     private final Messages messages;
-    private final ChatList list;
 
-    NpcList(NpcsFile file, PlacedNpcs npcs, PlacedRole role, Messages messages) {
+    NpcList(NpcsFile file, PlacedNpcs npcs, PlacedRole role, Menus menus, Messages messages) {
         this.file = file;
         this.npcs = npcs;
         this.role = role;
+        this.menus = menus;
         this.messages = messages;
-        this.list = new ChatList(messages);
     }
 
-    /** @param page from 1; one that does not exist becomes the nearest */
-    void show(CommandSender receiver, int page) {
+    /** On the thread of the receiver. */
+    void show(CommandSender receiver) {
         List<Map.Entry<String, SavedNpc>> all = this.file.all();
-        if (all.isEmpty()) {
-            this.messages.send(receiver, "npc.list.empty");
-            return;
-        }
-        int pages = Math.ceilDiv(all.size(), PAGE_SIZE);
-        int shown = Math.clamp(page, 1, pages);
-        receiver.sendMessage(this.list.title(this.messages.text("npc.list.title", all.size())));
-        all.stream()
-                .skip((long) (shown - 1) * PAGE_SIZE)
-                .limit(PAGE_SIZE)
-                .forEach(entry -> receiver.sendMessage(row(receiver, entry.getKey(), entry.getValue())));
-        if (pages > 1) receiver.sendMessage(this.list.pages(shown, pages, number -> "/npc list " + number));
+        if (all.isEmpty()) this.messages.send(receiver, "npc.list.empty");
+        else if (receiver instanceof Player player) open(player, all);
+        else print(receiver, all);
     }
 
-    private Component row(CommandSender receiver, String id, SavedNpc npc) {
-        boolean gone = this.npcs.isMissing(id) || npc.place().location().isEmpty();
-        String command = gone ? "/npc remove " + npc.number() : "/npc tp " + npc.number();
+    private void open(Player player, List<Map.Entry<String, SavedNpc>> all) {
+        Menu.Builder menu = Menu.list(this.messages.text("npc.list.title", all.size()))
+                .oneColumn()
+                .searchable();
+        for (Map.Entry<String, SavedNpc> entry : all) menu.button(button(entry.getKey(), entry.getValue()));
+        this.menus.show(player, menu.build());
+    }
+
+    /** Leads to the NPC, or removes it from the list if it is gone. The command checks what is possible. */
+    private MenuEntry button(String id, SavedNpc npc) {
+        boolean gone = isGone(id, npc);
+        String command = (gone ? "npc remove " : "npc tp ") + npc.number();
+        return MenuEntry.of(
+                        row(id, npc),
+                        gone ? Material.BARRIER : Material.PLAYER_HEAD,
+                        clicker -> clicker.performCommand(command))
+                .withHint(this.messages.text(gone ? "npc.list.remove-hover" : "npc.list.hover"));
+    }
+
+    private void print(CommandSender receiver, List<Map.Entry<String, SavedNpc>> all) {
+        receiver.sendMessage(new ChatList(this.messages).title(this.messages.text("npc.list.title", all.size())));
+        for (Map.Entry<String, SavedNpc> entry : all) receiver.sendMessage(row(entry.getKey(), entry.getValue()));
+    }
+
+    private boolean isGone(String id, SavedNpc npc) {
+        return this.npcs.isMissing(id) || npc.place().location().isEmpty();
+    }
+
+    private Component row(String id, SavedNpc npc) {
         Component row = this.messages.text(
                 "npc.list.row", npc.number(), this.role.look(npc).name(), job(npc), place(npc.place()));
-        boolean noClicks = !(receiver instanceof Player player) || BedrockPlayers.hasBedrockClient(player);
-        if (gone) {
-            String key = this.npcs.isMissing(id) ? "npc.list.missing" : "npc.list.no-world";
-            Component remove = this.messages.text("npc.list.remove");
-            Component action = noClicks ? Component.text(command) : clickable(remove, "npc.list.remove-hover", command);
-            return row.appendSpace().append(this.messages.text(key, action));
-        }
-        if (noClicks) return row.appendSpace().append(this.messages.text("npc.list.typed", command));
-        return this.list.row(clickable(row, "npc.list.hover", command));
-    }
-
-    private Component clickable(Component text, String hoverKey, String command) {
-        return text.hoverEvent(HoverEvent.showText(this.messages.text(hoverKey)))
-                .clickEvent(ClickEvent.runCommand(command));
+        if (!isGone(id, npc)) return row;
+        String key = this.npcs.isMissing(id) ? "npc.list.gone" : "npc.list.world-gone";
+        return row.appendSpace().append(this.messages.text(key));
     }
 
     private Component job(SavedNpc npc) {

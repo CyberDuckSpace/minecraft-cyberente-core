@@ -1,6 +1,19 @@
 {
   "topics": [
     {
+      "name": "core",
+      "group": "team",
+      "commands": ["core features", "core version"],
+      "aliases": ["schalter"],
+      "permission": "cyberente.features",
+      "title": "Funktionen schalten",
+      "lines": [
+        "<yellow>/core features</yellow>, <yellow>/cyberente features</yellow> und <yellow>/space features</yellow> öffnen dasselbe Fenster, jedes beim eigenen Plugin. Oben wechselst du zwischen den Plugins.",
+        "Anklicken schaltet um. Beim Drüberfahren steht, was die Funktion tut und ob sie erst nach einem Neustart wirkt.",
+        "Direkt geht es mit <yellow>/core features enable \\<funktion></yellow> und <yellow>disable</yellow>, genauso bei den anderen beiden."
+      ]
+    },
+    {
       "name": "settings",
       "group": "general",
       "commands": ["settings"],
@@ -10,10 +23,11 @@
       "lines": [
         "<yellow>/settings</yellow> zeigt, was du für dich einstellen kannst.",
         "Art der Menüs: als Formular, als Inventar oder im Chat zum Anklicken. Direkt geht es mit <yellow>/settings menu \\<dialog|chest|chat></yellow>.",
-        "Die Wahl gilt für alle Menüs auf diesem Server. Menüs mit Eingabefeldern bleiben Formulare. Den Chat gibt es nur auf Java.",
+        "Hast du das CyberEnte Java-Addon, ist der Standard ein eigenes Fenster der Mod. Zurück dahin: <yellow>/settings menu mod</yellow>.",
+        "Die Wahl gilt auf allen Servern als Standard für alle Menüs. Menüs mit Eingabefeldern sind immer ein Formular oder das Fenster der Mod. Den Chat gibt es nur auf Java.",
+        "Unter <white>Einzelne Bereiche</white> wählst du für jeden Bereich etwas Eigenes, zum Beispiel Party und Freunde als Inventar.",
         { "feature": "names", "text": "Aussehen deines Namens: fertige Farben und Verläufe oder ein eigener Stil mit Tags wie <white>\\<gradient:#00e5ff:#69f0ae>\\<bold></white>. Zu sehen im Chat, in der Spielerliste und in Meldungen." },
-        { "feature": "names", "text": "Bist du in einer Party, steht ein Zeichen neben deinem Namen. Das schaltest du mit <white>Party am Namen zeigen</white> ab." },
-        { "feature": "blindness", "text": "Beim Teleportieren und beim Reisen mit einem Raumschiff wird es kurz dunkel. Das schaltest du mit <white>Kurz blind beim Reisen</white> ab." }
+        { "feature": "names", "text": "Bist du in einer Party, steht ein Zeichen neben deinem Namen. Das schaltest du mit <white>Party am Namen zeigen</white> ab." }
       ]
     },
     {
@@ -25,7 +39,7 @@
       "title": "Geld",
       "lines": [
         "<yellow>/coins</yellow> zeigt dein Geld. Große Beträge sind gekürzt: 1,5k sind 1.500, 2M sind 2.000.000.",
-        "<yellow>/coins history</yellow> zeigt, woher dein Geld kam und wohin es ging, das Neueste zuerst. Weiter zurück geht es mit <yellow>/coins history 2</yellow>.",
+        "<yellow>/coins history</yellow> zeigt, woher dein Geld kam und wohin es ging, das Neueste zuerst. Ein Klick auf eine Buchung zeigt Uhrzeit, Server und Kontostand.",
         "<yellow>/coins pay \\<spieler> \\<betrag></yellow> oder kurz <yellow>/pay</yellow> gibt einem Spieler davon, auch wenn er offline ist.",
         "Geld bekommst du zum Start, jeden Tag beim Betreten und für aktive Spielzeit.",
         { "feature": "bank", "text": "Mit einer Bank hat jeder Server eigenes Geld. <yellow>/bank</yellow> oder ein Klick auf die Bank-Figur öffnet sie: auf einem Server einzahlen, auf dem anderen abheben." },
@@ -41,7 +55,7 @@
       "title": "Server wechseln",
       "lines": [
         "<yellow>/server</yellow> zeigt alle Server. Ein Klick bringt dich hin, auch über das Schnellmenü oder eine Figur in der Welt.",
-        "<yellow>/server tp \\<name></yellow> wechselt direkt, <yellow>/server list</yellow> zeigt, wer wo spielt.",
+        "<yellow>/server tp \\<name></yellow> wechselt direkt, <yellow>/server list</yellow> zeigt, wer wo spielt, ein Klick bringt dich hin.",
         "Der Chat kommt auf allen Servern an. Inventar, Homes und Welten hat jeder Server für sich."
       ]
     },
@@ -55,26 +69,10 @@
       "lines": [
         "<yellow>/party</yellow> (kurz <yellow>/p</yellow>) öffnet das Menü. <yellow>/party invite \\<spieler></yellow> lädt jemanden ein, auch von einem anderen Server. Bis zu 8 Spieler passen hinein.",
         "Eine Einladung gilt 60 Sekunden: anklicken oder <yellow>/party accept</yellow> und <yellow>/party deny</yellow>.",
-        "<yellow>/pc \\<text></yellow> schreibt nur an deine Party. <yellow>/party list</yellow> zeigt, wer dabei ist und wo.",
+        "<yellow>/pc \\<text></yellow> schreibt nur an deine Party. <yellow>/party list</yellow> zeigt, wer dabei ist und wo; der Leiter verwaltet dort die Mitglieder.",
         "Wechselt der Leiter den Server, kommen alle auf seinem Server mit. <yellow>/party follow</yellow> schaltet das für dich aus und wieder an.",
         "Der Leiter macht mit <yellow>/party promote</yellow> Co-Leiter und übergibt mit <yellow>/party transfer</yellow> die Leitung. Co-Leiter laden ein, werfen mit <yellow>/party kick</yellow> hinaus und ändern <yellow>/party settings</yellow>.",
         "Mitglieder können sich nicht verletzen, außer es ist eingeschaltet. Wer 30 Minuten offline ist, ist nicht mehr dabei. <yellow>/party leave</yellow> verlässt die Party."
-      ]
-    },
-    {
-      "name": "friends",
-      "group": "network",
-      "commands": ["friend"],
-      "aliases": ["friend", "freunde"],
-      "permission": "cyberente.friends",
-      "title": "Freunde",
-      "lines": [
-        "<yellow>/friend</yellow> öffnet das Menü: wer online ist und auf welchem Server, Anfragen und neue Freunde.",
-        "<yellow>/friend add \\<spieler></yellow> schickt eine Anfrage, auch wenn der Spieler offline oder auf einem anderen Server ist. Mit <yellow>/friend cancel</yellow> ziehst du sie zurück.",
-        "Beantworten: anklicken oder <yellow>/friend accept</yellow> und <yellow>/friend deny</yellow>. Offene Anfragen zeigt <yellow>/friend requests</yellow>, deine Freunde <yellow>/friend list</yellow>.",
-        "<yellow>/friend jump \\<spieler></yellow> bringt dich auf den Server eines Freundes. Direkt zum Spieler geht es dann mit <yellow>/tpa</yellow>.",
-        "In <yellow>/settings</yellow> oder mit <yellow>/friend toggle</yellow> stellst du ein: Anfragen bekommen, nachspringen erlauben, Online-Status zeigen, Meldungen im Chat. Das gilt auf allen Servern.",
-        "<yellow>/friend remove \\<spieler></yellow> beendet eine Freundschaft."
       ]
     },
     {
@@ -94,36 +92,36 @@
     {
       "name": "whitelist",
       "group": "team",
-      "commands": ["cyberente whitelist"],
+      "commands": ["whitelist"],
       "aliases": [],
       "permission": "cyberente.whitelist",
       "title": "Whitelist",
       "lines": [
-        "<yellow>/cyberente whitelist</yellow> zeigt, wer auf den Server darf. Die Liste gilt für alle verbundenen Server, außer ein Server hat seine eigene.",
-        "<yellow>/cyberente whitelist add \\<spieler></yellow> und <yellow>remove \\<spieler></yellow> gehen auch für Spieler, die noch nie hier waren. Namen von Bedrock beginnen mit einem Punkt.",
+        "<yellow>/whitelist</yellow> zeigt, wer auf den Server darf. Ein Klick auf einen Namen nimmt ihn herunter. Die Liste gilt für alle verbundenen Server, außer ein Server hat seine eigene.",
+        "<yellow>/whitelist add \\<spieler></yellow> und <yellow>remove \\<spieler></yellow> gehen auch für Spieler, die noch nie hier waren. Namen von Bedrock beginnen mit einem Punkt.",
         "Wer entfernt wird und gerade spielt, muss gehen. OPs kommen immer herein.",
-        "<yellow>/cyberente whitelist on</yellow> und <yellow>off</yellow> schalten sie an und aus. Beim ersten Mal kommen die Spieler von <yellow>/whitelist</yellow> dazu, danach sind beide getrennt."
+        "<yellow>/whitelist on</yellow> und <yellow>off</yellow> schalten sie an und aus. <yellow>/whitelist reload</yellow> liest sie sofort neu, sonst geht das von selbst alle 5 Sekunden."
       ]
     },
     {
       "name": "update",
       "group": "team",
-      "commands": ["update", "update server", "cyberente restart", "give", "item", "summon"],
+      "commands": ["update", "cyberente restart", "give"],
       "aliases": ["updates"],
       "permission": "cyberente.update",
       "title": "Updates und Neustart",
       "lines": [
         "Bei einer Neuinstallation ist der Updater an, auf bestehenden Servern bleibt die Einstellung. Einschalten mit <yellow>/update enable</yellow> (gilt sofort und wird in <white>updater.json</white> gespeichert) oder <white>enabled</white> in <white>updater.json</white> auf <white>true</white> setzen und neu starten.",
         "Beim Start und danach alle 8 Stunden (<white>checkOnStart</white> und <white>checkIntervalMinutes</white> in <white>updater.json</white>, 0 = nicht regelmäßig) prüft das Plugin, ob es neue Versionen gibt: CyberEnte mit Core und Space (GitHub), weitere Plugins aus <white>updater.json</white> (Modrinth/GitHub/direkter Link) und das Resource Pack. OPs bekommen beim Join einen Hinweis \u2013 nur die Einträge mit Update, je eine Zeile.",
-        "<yellow>/update</yellow> zeigt nur die Einträge mit Update aus der letzten Prüfung, je eine Zeile mit <aqua>[installieren]</aqua> zum Anklicken (Hover: Quelle und Zustand; Bedrock: der Befehl zum Abtippen). Ist alles aktuell, kommt nur eine Zeile mit der Anzahl (Hover: wann geprüft wird). <yellow>/update list [seite]</yellow> zeigt alle Einträge mit Version, Quelle und Zustand, seitenweise zum Blättern. <yellow>/update help</yellow> listet alle Update-Befehle, die du benutzen darfst.",
-        "<yellow>/update check</yellow> prüft jetzt, installiert danach wie die automatische Prüfung alles mit <white>autoUpdate: true</white> und zeigt wie <yellow>/update</yellow>, was noch offen ist; automatisch Installiertes steht in einer Zeile (Details im Hover).",
-        "<yellow>/update info \\<eintrag></yellow> zeigt für einen Eintrag alle Schalter, die Quelle, installierte und verfügbare Version der letzten Prüfung und die Backups. Mit Schalter-Recht schaltest du die Schalter per Klick um (Bedrock: Knöpfe im Formular).",
+        "<yellow>/update</yellow> öffnet ein Menü mit dem, was es seit der letzten Prüfung zu tun gibt, <yellow>/update list</yellow> mit allen Einträgen. Ein Klick auf einen Eintrag zeigt Quelle, Zustand, Backups und Schalter, dort installierst du auch das Update. Wie das Menü aussieht, wählst du in <yellow>/settings</yellow>, die Konsole bekommt Text. <yellow>/update help</yellow> listet alle Update-Befehle, die du benutzen darfst.",
+        "<yellow>/update check</yellow> prüft jetzt, installiert danach wie die automatische Prüfung alles mit <white>autoUpdate: true</white> und schreibt in den Chat, was noch offen ist; automatisch Installiertes steht in einer Zeile (Details im Hover).",
+        "<yellow>/update info \\<eintrag></yellow> zeigt für einen Eintrag alle Schalter, die Quelle, installierte und verfügbare Version der letzten Prüfung und die Backups. Mit Schalter-Recht schaltest du die Schalter dort um.",
         "Installiert wird mit <yellow>/update install \\<ziel|all></yellow> und nur mit Prüfsumme. Automatisch Einträge mit <white>autoUpdate: true</white> (Standard an; <yellow>/update autoupdate \\<eintrag|all> on|off</yellow>). Vorabversionen nur mit den gewählten Arten in <white>preReleases</white> (Standard keine; <yellow>/update prereleases \\<eintrag|all> beta,rc</yellow> bzw. <yellow>none</yellow>; Arten alpha, beta, rc, snapshot, any). Auch eine neue Hauptversion wird installiert, außer mit <white>majorUpdates: false</white> (<yellow>/update majorupdates \\<eintrag|all> on|off</yellow>), dann nur gemeldet. <yellow>/update notify \\<eintrag|all> off</yellow> = Eintrag gar nicht mehr beachten.",
         "Plugins landen in <white>plugins/update</white> und werden beim nächsten Neustart aktiv; die alte Jar liegt dann in <white>plugins/CyberEnte-Core/backup</white>. Backups älter als <white>backupRetentionDays</white> (Standard 7, 0 = nie) löscht der Updater, das jüngste je Datei bleibt.",
         "Fehlt ein Plugin mit <white>installMissing: true</white> (Standard bei CyberEnte, Space, Geyser, Floodgate, ViaVersion und ViaBackwards; <yellow>/update installmissing \\<plugin|all> on|off</yellow>), installiert der Updater es nach denselben Regeln direkt in <white>plugins</white>; die Liste zeigt es als \"nicht installiert\".",
         "Resource Pack: Java-Spieler bekommen das neue Pack beim nächsten Join, die Bedrock-Dateien liegen bei Geyser und brauchen einen Neustart. Lehnt jemand es ab oder lädt es auch beim zweiten Versuch nicht, steht im Chat ein Link dazu.",
         "Server-Software (Paper/Folia, Recht <white>cyberente.update.server</white>), nur per Befehl: <yellow>/update server</yellow> zeigt den neuesten Build der laufenden Minecraft-Version und neuere Versionen. <yellow>/update server install</yellow> installiert den neuesten Build der laufenden Version, <yellow>/update server install \\<version></yellow> wechselt nach einem Hinweis (Welten, Plugins, Backup) und <yellow>confirm</yellow> auf eine neue Minecraft-Version. Die Server-Jar wird unter ihrem Namen ersetzt (die alte liegt in <white>plugins/CyberEnte-Core/backup</white>) und wirkt erst nach dem Neustart. Nur stabile Builds, außer <white>server.preReleases</white> erlaubt beta/alpha (<yellow>/update prereleases server beta</yellow>).",
-        "Bis zum Neustart erinnert dich ein Hinweis beim Join. <yellow>/cyberente restart [sekunden|cancel]</yellow> beendet den Server mit Countdown (Standard 30 Sekunden); das Panel startet ihn danach neu.",
+        "Bis zum Neustart erinnert dich ein Hinweis beim Join. <yellow>/cyberente restart [sekunden|now|cancel]</yellow> beendet den Server mit Countdown (Standard 30 Sekunden) oder mit <yellow>now</yellow> sofort; das Panel startet ihn danach neu.",
         "Automatischer Neustart nach automatischen Installationen (Standard aus): <yellow>/update autorestart empty on|off</yellow> = Neustart, wenn eine Minute niemand online war; <yellow>/update autorestart countdown on|off</yellow> = Neustart mit angekündigtem Countdown (3 Minuten), wenn Spieler online sind. Beide an: leer nach der Minute, sonst Countdown. Nie während einer Installation oder Welt-Aktion; <yellow>/cyberente restart cancel</yellow> bricht ab."
       ]
     }

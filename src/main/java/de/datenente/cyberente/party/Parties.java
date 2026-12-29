@@ -23,20 +23,18 @@
  */
 package de.datenente.cyberente.party;
 
-import de.datenente.cyberente.commands.brigadier.BrigadierCommands;
 import de.datenente.cyberente.hibernate.Databases;
 import de.datenente.cyberente.hibernate.PluginDatabase;
 import de.datenente.cyberente.hibernate.SharedState;
 import de.datenente.cyberente.hibernate.Transactions;
 import de.datenente.cyberente.menu.MenuButton;
-import de.datenente.cyberente.menu.MenuDialogs;
+import de.datenente.cyberente.menu.Menus;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.names.PlayerNames;
 import de.datenente.cyberente.network.Network;
 import de.datenente.cyberente.network.Whereabouts;
 import de.datenente.cyberente.platform.BedrockPlayers;
 import de.datenente.cyberente.scheduler.TaskScheduler;
-import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -100,7 +98,7 @@ public final class Parties {
             Network network,
             TaskScheduler scheduler,
             Messages messages,
-            MenuDialogs dialogs,
+            Menus menus,
             BedrockPlayers bedrockPlayers,
             PlayerNames names) {
         this.plugin = plugin;
@@ -117,8 +115,8 @@ public final class Parties {
         this.state = new SharedState(this.logger, "Parties", database, transactions, link);
         this.actions = new PartyActions(this.state, changes);
         PartyControl control = new PartyControl(
-                this, this.book, this.actions, whereabouts, this::warnings, bedrockPlayers, scheduler, names, messages);
-        this.menu = new PartyMenu(this.book, this.actions, control, whereabouts, network, dialogs, names, messages);
+                this, this.book, this.actions, whereabouts, this::warnings, scheduler, names, messages);
+        this.menu = new PartyMenu(this.book, this.actions, control, whereabouts, network, menus, names, messages);
         this.display = new PartyDisplay(this.book, network, bedrockPlayers, this.menu, scheduler, names, messages);
         this.commands = List.of(
                 new PartyCommand(this.book, this.actions, control, this.menu, whereabouts, messages),
@@ -126,16 +124,10 @@ public final class Parties {
     }
 
     // region Lifecycle
-    /** In {@code onEnable}: Paper only takes commands then. */
     public void start() {
         Bukkit.getPluginManager().registerEvents(new PartyProtection(this.book), this.plugin);
         PartyTravel travel = new PartyTravel(this.network, this.book, this.actions, this.scheduler, this.messages);
         this.network.onSwitch(travel::switched);
-        this.plugin
-                .getLifecycleManager()
-                .registerEventHandler(
-                        LifecycleEvents.COMMANDS,
-                        event -> BrigadierCommands.register(event.registrar(), this.commands));
         this.state.start(this.scheduler, this.network.isEnabled() ? PERIOD : PERIOD_ALONE);
     }
 

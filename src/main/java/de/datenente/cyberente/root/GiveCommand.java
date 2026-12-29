@@ -41,21 +41,17 @@ import org.jetbrains.annotations.NotNull;
  * {@code /give <targets> cyberente:<id> [variant] [amount]} in addition to the items of Minecraft. Register it with
  * {@code BrigadierCommands#extend}, otherwise those would be gone.
  */
-final class GiveCommand extends Command implements TreeCommand {
+public final class GiveCommand extends Command implements TreeCommand {
 
     /** The name Minecraft gives this argument: only then Brigadier merges the two. */
     static final String TARGETS = "targets";
 
-    private final GiveSubcommand give;
+    private final ItemGiver give;
     private final Messages messages;
 
-    GiveCommand(GiveSubcommand give, Messages messages) {
-        super(
-                "give",
-                messages.raw("command.cyberente.give.description"),
-                messages.raw("command.give.usage"),
-                List.of());
-        this.setPermission(GiveSubcommand.PERMISSION);
+    public GiveCommand(ItemGiver give, Messages messages) {
+        super("give", messages.raw("command.give.description"), messages.raw("command.give.usage"), List.of());
+        this.setPermission(ItemGiver.PERMISSION);
         this.give = give;
         this.messages = messages;
     }
@@ -65,7 +61,7 @@ final class GiveCommand extends Command implements TreeCommand {
             @NotNull CommandSender sender, @NotNull String commandLabel, @NotNull String @NotNull [] args) {
         if (!this.testPermission(sender)) return true;
         if (args.length < 2) {
-            this.messages.send(sender, "give.usage", this.give.names(", "));
+            this.messages.send(sender, "common.usage", this.getUsage());
             return true;
         }
         List<Player> targets = targets(sender, args[0]);
@@ -93,9 +89,6 @@ final class GiveCommand extends Command implements TreeCommand {
     @Override
     public void arguments(LiteralArgumentBuilder<CommandSourceStack> root, Nodes nodes) {
         root.then(nodes.acceptOwnIds(this.give.addItems(
-                nodes.players(TARGETS),
-                nodes,
-                GiveSubcommand.NAMESPACE,
-                GiveSubcommand.amount(nodes).build())));
+                nodes.players(TARGETS), nodes, ItemGiver.amount(nodes).build())));
     }
 }

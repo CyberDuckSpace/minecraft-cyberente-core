@@ -35,6 +35,7 @@ import java.util.logging.Logger;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Material;
+import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
 class ChatMenuTest {
@@ -46,6 +47,25 @@ class ChatMenuTest {
         return MenuEntry.of(Component.text(label), Material.PAPER, player -> {});
     }
 
+    private static MenuPage page(
+            List<Component> texts, List<MenuEntry> buttons, @Nullable MenuEntry next, @Nullable MenuEntry exit) {
+        return new MenuPage(
+                Menu.Kind.LIST,
+                Component.text("Shop"),
+                texts,
+                List.of(),
+                List.of(),
+                buttons,
+                1,
+                1,
+                null,
+                null,
+                next,
+                exit,
+                1,
+                false);
+    }
+
     private static long clickable(Component text) {
         long own = text.clickEvent() == null ? 0 : 1;
         return own + text.children().stream().mapToLong(ChatMenuTest::clickable).sum();
@@ -54,20 +74,23 @@ class ChatMenuTest {
     @Test
     void hasALinePerPart() {
         Component text = this.menu.text(
-                Component.text("Shop"),
-                List.of(Component.text("Info")),
-                List.of(entry("Kaufen"), entry("Verkaufen")),
-                entry("Zurück"),
+                page(
+                        List.of(Component.text("Info")),
+                        List.of(entry("Kaufen"), entry("Verkaufen")),
+                        entry("Weiter"),
+                        entry("Zurück")),
                 Viewer.JAVA);
         assertEquals(
-                "\n\u2500\u2500\u2500\u2500 Shop \u2500\u2500\u2500\u2500\nInfo\n\u203A [item/paper@items] Kaufen\n\u203A [item/paper@items] Verkaufen\n\u203A Zurück",
+                "\n\u2500\u2500\u2500\u2500 Shop \u2500\u2500\u2500\u2500\nInfo\n\u203A [item/paper@items] Kaufen\n\u203A [item/paper@items] Verkaufen\n[Weiter]\n\u203A Zurück",
                 PlainTextComponentSerializer.plainText().serialize(text));
-        assertEquals(3, clickable(text));
+        assertEquals(4, clickable(text));
     }
 
     @Test
     void onlyButtonsAreClickable() {
-        Component text = this.menu.text(Component.text("Shop"), List.of(), List.of(entry("Kaufen")), null, Viewer.JAVA);
+        Component text = this.menu.text(
+                page(List.of(), List.of(entry("Kaufen")), null, MenuEntry.closing(Component.text("Schließen"))),
+                Viewer.JAVA);
         assertNull(text.clickEvent());
         assertEquals(1, clickable(text));
     }

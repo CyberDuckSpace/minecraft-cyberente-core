@@ -73,7 +73,7 @@ final class CoinChecks {
         this.database = database;
         this.money = core.getMoney().orElseThrow();
         this.coins = core.getCoins().orElseThrow();
-        this.command = core.getCommands().stream()
+        this.command = core.getCyberEnteCommands().stream()
                 .filter(command -> command.getName().equals("coins"))
                 .findFirst()
                 .orElseThrow();

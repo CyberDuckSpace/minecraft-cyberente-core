@@ -26,10 +26,23 @@ package de.datenente.cyberente.restart;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
+import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.restart.ServerRestart.Step;
+import de.datenente.cyberente.scheduler.TaskHandle;
+import de.datenente.cyberente.scheduler.TaskScheduler;
 import java.util.List;
+import java.util.logging.Logger;
+import org.bukkit.Bukkit;
+import org.bukkit.command.CommandSender;
 import org.junit.jupiter.api.Test;
+import org.mockito.MockedStatic;
 
 class ServerRestartTest {
 
@@ -47,6 +60,26 @@ class ServerRestartTest {
         // announced once, then silent until the work is done
         assertEquals(Step.WAIT_ANNOUNCE, ServerRestart.step(0, true, true));
         assertEquals(Step.WAIT, ServerRestart.step(0, true, false));
+    }
+
+    @Test
+    void nowAlsoEndsARunningCountdown() {
+        TaskScheduler scheduler = mock();
+        TaskHandle countdown = mock();
+        when(scheduler.runGlobalTimer(any(), anyLong(), anyLong())).thenReturn(countdown);
+        Messages messages = mock();
+        ServerRestart restart = new ServerRestart(
+                Logger.getLogger("test"), scheduler, messages, RestartMode.STOP, 30, new CriticalWork());
+        CommandSender admin = mock();
+        restart.start(admin, 60);
+        restart.now(admin);
+        verify(scheduler).runGlobalTimer(any(), anyLong(), anyLong());
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
+            restart.tick(countdown);
+            bukkit.verify(Bukkit::shutdown);
+        }
+        verify(messages).broadcast("restart.now");
+        assertFalse(restart.isRunning());
     }
 
     @Test

@@ -23,10 +23,9 @@
  */
 package de.datenente.cyberente.npc;
 
-import de.datenente.cyberente.commands.brigadier.BrigadierCommands;
+import de.datenente.cyberente.menu.Menus;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.scheduler.TaskScheduler;
-import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
@@ -142,18 +141,13 @@ public final class Npcs {
         Bukkit.getPluginManager().registerEvents(new ClickNpcListener(this.placed, this.clicks::click), this.plugin);
     }
 
-    /** {@code /npc} and the NPCs that run commands. In {@code onEnable}: Paper only takes commands then. */
-    public void startCommands() {
+    /** {@code /npc} and the NPCs that run commands. */
+    public void startCommands(Menus menus) {
         register(new CommandKind(COMMAND_KIND, null, this.messages, Player::performCommand));
         register(new CommandKind(ADMIN_COMMAND_KIND, ADMIN_PERMISSION, this.messages, this::runAsConsole));
-        NpcList list = new NpcList(this.file, this.placed, this.role, this.messages);
+        NpcList list = new NpcList(this.file, this.placed, this.role, menus, this.messages);
         this.commands = List.of(
                 new NpcCommand(this.file, this.kinds, this.placed, this.clicks, list, this.scheduler, this.messages));
-        this.plugin
-                .getLifecycleManager()
-                .registerEventHandler(
-                        LifecycleEvents.COMMANDS,
-                        event -> BrigadierCommands.register(event.registrar(), this.commands));
     }
 
     private void runAsConsole(Player player, String command) {

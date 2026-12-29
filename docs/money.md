@@ -53,7 +53,7 @@ einzahlen, auf dem anderen abheben.
 
 ## Geld als Item
 
-Anfangs aus. Einschalten mit `/cyberente enable coins` (Permission `cyberente.features`) oder `"coins": {"enabled": true}` in
+Anfangs aus. Einschalten mit `/core features enable coins` (Permission `cyberente.features`) oder `"coins": {"enabled": true}` in
 `config.json`, gilt nach einem Neustart.
 
 - **Abheben:** `/coins withdraw` öffnet eine Auswahl, `/coins withdraw 250` geht direkt. Man bekommt ein Item über „250 Space
@@ -81,7 +81,7 @@ Anfangs aus. Einschalten mit `/cyberente enable coins` (Permission `cyberente.fe
 | `/coins history <spieler> [seite]` | | Buchungen eines anderen | `cyberente.money.others` | OP |
 | `/coins admin add\|set\|remove <spieler> <betrag>` | | Geld geben, abziehen, festlegen. Steht mit Namen des Admins im Protokoll | `cyberente.money.manage` | OP |
 | `/coins withdraw [betrag]` | | Hebt Geld [als Item](#geld-als-item) ab (nur mit `coins`) | `cyberente.money.withdraw` | alle |
-| `/give <spieler> cyberente:space_coin <wert> [anzahl]`, `/item …` | | Gibt ein Item mit neuem Geld (nur mit `coins`). Steht mit Namen des Admins im Protokoll | `cyberente.give` | OP |
+| `/give <spieler> cyberente:space_coin <wert> [anzahl]` | | Gibt ein Item mit neuem Geld (nur mit `coins`). Steht mit Namen des Admins im Protokoll | `cyberente.give` | OP |
 | `/coins pay <spieler> <betrag>` | `/pay` | Gibt einem Spieler von deinem Geld, auch wenn er offline ist | `cyberente.pay` | alle |
 | `/bank` | | Öffnet die Bank (nur mit `bank`) | `cyberente.bank` | alle |
 | `/bank deposit\|withdraw <betrag\|all>` | | Zahlt ein oder hebt ab | `cyberente.bank` | alle |
@@ -94,12 +94,14 @@ Ohne Datenbank kommt nur ein Hinweis, gebucht wird nichts.
 
 ## Verlauf
 
-`/coins history` zeigt acht Buchungen je Seite: wie viel dazukam (grün) oder wegging (rot), wofür, mit wem, wie viel danach da war und
-wann. Auf Java stehen Uhrzeit, Server und genauer Kontostand im Hover, geblättert wird mit den Pfeilen; auf Bedrock steht alles in der
-Zeile, dazu der Befehl für die nächste Seite. Der Weg dorthin ist auch der Knopf unter `/coins` und im Menü der Bank.
+`/coins history` ist ein Menü, das Neueste zuerst: wie viel dazukam (grün) oder wegging (rot), wofür, mit wem, wie viel danach da war
+und wann. Uhrzeit, Server und genauer Kontostand stehen im Hover und nach einem Klick auf die Buchung. Der Weg dorthin ist auch der Knopf
+unter `/coins` und im Menü der Bank.
 
-- **Seiten:** Was es nicht gibt, wird die nächstgelegene Seite. Eine Zahl allein ist immer eine Seite; heißt ein Spieler wie eine Zahl, die
-  Seite dazuschreiben: `/coins history 123 1`.
+- **Seiten:** Das Menü blättert in den neuesten 200 Buchungen, „Ältere Buchungen“ am Ende holt die nächsten 200. `/coins history 3` beginnt
+  auf Seite 3, wie viel auf eine passt, hängt von der Art des Menüs ab. Was es nicht gibt, wird die nächstgelegene Seite. Eine Zahl allein ist immer
+  eine Seite; heißt ein Spieler wie eine Zahl, die Seite dazuschreiben: `/coins history 123 1`.
+- **Konsole:** `/coins history <spieler> [seite]` schreibt acht Buchungen je Seite als Text.
 - **Mit Bank** hat jeder Server eigenes Geld: Der Stand danach gilt für den Server, der dabeisteht. Gezeigt werden die Buchungen aller Server.
 - **Gründe** aus dem [Protokoll](#protokoll) stehen auf Deutsch da (`money.history.…` in `messages.json`), unbekannte wie gespeichert. Ein
   Item mit neuem Geld erscheint erst, wenn es jemand einzahlt.

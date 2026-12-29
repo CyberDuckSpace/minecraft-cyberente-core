@@ -40,7 +40,7 @@ import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * The items the plugins add to the game, for {@code /item} and {@code /give}.
+ * The items the plugins add to the game, for {@code /give}.
  */
 public final class ExtraItems {
 

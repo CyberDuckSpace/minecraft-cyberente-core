@@ -26,6 +26,7 @@ package de.datenente.cyberente.core;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import de.datenente.cyberente.configuration.BoundedConfig;
+import de.datenente.cyberente.features.SwitchStore;
 import de.datenente.cyberente.money.MoneySettings;
 import de.datenente.cyberente.network.NetworkSettings;
 import de.datenente.cyberente.network.ServerAddress;
@@ -33,6 +34,8 @@ import de.datenente.cyberente.restart.Countdown;
 import de.datenente.cyberente.restart.RestartMode;
 import de.datenente.cyberente.utils.configuration.JsonFiles;
 import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.logging.Logger;
 import java.util.regex.Pattern;
 
@@ -40,7 +43,7 @@ import java.util.regex.Pattern;
  * {@code plugins/CyberEnte-Core/config.json}: settings of the core. {@code restart} was in the {@code config.json} of CyberEnte
  * before and is taken from there once.
  */
-public final class CoreConfig extends BoundedConfig<CoreObject> {
+public final class CoreConfig extends BoundedConfig<CoreObject> implements SwitchStore<CoreFeature> {
 
     static final String FILE_NAME = "config.json";
 
@@ -86,8 +89,6 @@ public final class CoreConfig extends BoundedConfig<CoreObject> {
         if (config.getMoney() == null) config.setMoney(new CoreObject.Money());
         if (config.getNames() == null) config.setNames(new CoreObject.Switch());
         if (config.getParty() == null) config.setParty(new CoreObject.Switch());
-        if (config.getFriends() == null) config.setFriends(new CoreObject.Switch());
-        if (config.getBlindness() == null) config.setBlindness(new CoreObject.Switch());
         if (config.getNpc() == null) config.setNpc(new CoreObject.Switch());
         if (config.getCoins() == null) config.setCoins(new CoreObject.Switch());
         if (config.getWhitelist() == null) config.setWhitelist(new CoreObject.Whitelist());
@@ -129,11 +130,41 @@ public final class CoreConfig extends BoundedConfig<CoreObject> {
         return feature.in(this.getStorage()).isEnabled();
     }
 
+    @Override
+    public boolean isOn(CoreFeature feature) {
+        return isEnabled(feature);
+    }
+
+    @Override
+    public void set(CoreFeature feature, boolean on) {
+        setEnabled(feature, on);
+    }
+
     /** Saved at once, but only the next start of the server looks at it. */
     public synchronized void setEnabled(CoreFeature feature, boolean enabled) {
         feature.in(this.getStorage()).setEnabled(enabled);
         this.save();
     }
+
+    // region Moved to CyberEnte
+    /** Switches of features that are in CyberEnte now, by their id, as the admin left them; empty once it has taken them. */
+    public Map<String, Boolean> movedSwitches() {
+        CoreObject config = this.getStorage();
+        Map<String, Boolean> moved = new HashMap<>();
+        if (config.getFriends() != null)
+            moved.put("friends", config.getFriends().isEnabled());
+        if (config.getBlindness() != null)
+            moved.put("blindness", config.getBlindness().isEnabled());
+        return moved;
+    }
+
+    /** CyberEnte has saved the {@link #movedSwitches}. */
+    public synchronized void forgetMovedSwitches() {
+        this.getStorage().setFriends(null);
+        this.getStorage().setBlindness(null);
+        this.save();
+    }
+    // endregion
 
     /** Whether all servers of the shared database have one whitelist. */
     public boolean isWhitelistShared() {

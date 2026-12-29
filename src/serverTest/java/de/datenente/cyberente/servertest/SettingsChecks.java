@@ -24,10 +24,15 @@
 package de.datenente.cyberente.servertest;
 
 import de.datenente.cyberente.core.CyberEnteCore;
-import de.datenente.cyberente.menu.MenuDialogs;
+import de.datenente.cyberente.menu.Menu;
+import de.datenente.cyberente.menu.MenuArea;
+import de.datenente.cyberente.menu.MenuEntry;
+import de.datenente.cyberente.menu.MenuIcon;
+import de.datenente.cyberente.menu.MenuInput;
 import de.datenente.cyberente.menu.MenuStyle;
+import de.datenente.cyberente.menu.PluginTab;
+import de.datenente.cyberente.settings.MenuAreas;
 import de.datenente.cyberente.settings.PlayerSetting;
-import io.papermc.paper.registry.data.dialog.input.DialogInput;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -40,7 +45,6 @@ import org.bukkit.command.Command;
 final class SettingsChecks {
 
     private static final String MENUS = "Art der Menüs";
-    private static final String BLINDNESS = "Kurz blind beim Reisen";
 
     private final CoreServerTest test;
     private final CyberEnteCore core;
@@ -65,7 +69,7 @@ final class SettingsChecks {
         this.test.check("the settings change the style of menus", this::changesTheStyle);
         this.test.check("a line in the chat works once", this::clicksOnce);
         this.test.check("other plugins add settings", this::takesOtherSettings);
-        this.test.check("the blindness of travels can be switched off", this::switchesBlindness);
+        this.test.check("an area has its own style and settings", this::changesAnArea);
         this.test.check("a menu with inputs stays a dialog", this::keepsInputs);
         this.test.check("Bedrock gets no menus in the chat", this::keepsBedrockOutOfTheChat);
     }
@@ -146,29 +150,50 @@ final class SettingsChecks {
         CoreServerTest.eventually(() -> player.lastMessage().contains("Schalter: an"), "not switched");
     }
 
-    private void switchesBlindness() throws Exception {
+    private void changesAnArea() throws Exception {
+        MenuAreas areas = this.core.getMenuAreas();
+        PluginTab plugin = new PluginTab("test", Component.text("Testplugin"), MenuIcon.of(Material.STONE));
+        MenuArea area =
+                areas.add(plugin, new MenuArea("test", Component.text("Prüfbereich"), MenuIcon.of(Material.STONE)));
+        areas.addSetting(
+                area,
+                new PlayerSetting(
+                        Component.text("Tasten"),
+                        Material.LEVER,
+                        viewer -> Component.text("eigene"),
+                        viewer -> true,
+                        (viewer, reopen) -> reopen.run()));
+
         FakePlayer player = new FakePlayer(this.test);
         execute(player, "menu", "chat");
-        CoreServerTest.isTrue(player.lastMessage().contains(BLINDNESS + ": an"), player.lastMessage());
-        player.click(player.line(BLINDNESS));
-        CoreServerTest.eventually(() -> player.lastMessage().contains(BLINDNESS + ": aus"), "not switched off");
-        player.click(player.line(BLINDNESS));
-        CoreServerTest.eventually(() -> player.lastMessage().contains(BLINDNESS + ": an"), "not switched on");
+        player.click(player.line("Einzelne Bereiche"));
+        TimeUnit.MILLISECONDS.sleep(500);
+        // Only with areas of the core there are tabs
+        if (!player.lastMessage().contains("Prüfbereich")) player.click(player.line("Testplugin"));
+        CoreServerTest.eventually(
+                () -> player.lastMessage().contains("Prüfbereich: nicht eingestellt"), "no area in the list");
+        player.click(player.line("Prüfbereich"));
+        CoreServerTest.eventually(() -> player.lastMessage().contains("Tasten: eigene"), "no settings of the area");
+        player.click(player.line("Inventar"));
+        CoreServerTest.eventually(() -> player.lastMessage().contains("\u2714 Inventar"), "not chosen");
+        CoreServerTest.isTrue(area.styleOf(player.player()) == MenuStyle.CHEST, "not saved");
+        CoreServerTest.isTrue(MenuStyle.of(player.player()) == MenuStyle.CHAT, "changed the standard");
+        player.click(player.line("Standard"));
+        CoreServerTest.eventually(() -> area.chosen(player.player()).isEmpty(), "not back to the standard");
     }
 
     private void keepsInputs() throws Exception {
         FakePlayer player = new FakePlayer(this.test);
-        MenuDialogs dialogs = this.core.getMenuDialogs();
         this.test.onServer(() -> {
             MenuStyle.CHAT.save(player.player());
-            dialogs.show(
-                    player.player(),
-                    Component.text("Test"),
-                    List.of(),
-                    List.of(DialogInput.text("name", Component.text("Name")).build()),
-                    List.of(dialogs.button(Component.text("Ok"), (clicker, view) -> {})),
-                    1,
-                    null);
+            this.core
+                    .getMenus()
+                    .show(
+                            player.player(),
+                            Menu.list(Component.text("Test"))
+                                    .input(new MenuInput.Text("name", Component.text("Name"), 20))
+                                    .button(MenuEntry.of(Component.text("Ok"), Material.STONE, clicker -> {}))
+                                    .build());
             return true;
         });
         CoreServerTest.isTrue(player.dialogs() == 1 && player.messages() == 0, "not a dialog");

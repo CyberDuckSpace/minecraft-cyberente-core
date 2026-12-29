@@ -38,9 +38,11 @@ import io.papermc.paper.registry.data.dialog.type.DialogType;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalDouble;
+import java.util.stream.Stream;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
 
@@ -58,13 +60,19 @@ final class DialogMenu {
 
     static final int USUAL_BUTTON = 150;
 
+    /** Buttons on a page; the window scrolls. */
+    static final int PAGE = 40;
+
+    /** A longer hint does not fit on a button. */
+    private static final int MAX_BEDROCK_HINT = 90;
+
     private final TaskScheduler scheduler;
 
     DialogMenu(TaskScheduler scheduler) {
         this.scheduler = scheduler;
     }
 
-    void show(Player player, Menu menu) {
+    void show(Player player, MenuPage menu) {
         Viewer viewer = Viewer.of(player);
         DialogBase base = base(menu);
         DialogType type = type(menu, viewer);
@@ -75,8 +83,9 @@ final class DialogMenu {
         return title.colorIfAbsent(NamedTextColor.GOLD).decorate(TextDecoration.BOLD);
     }
 
-    private static DialogBase base(Menu menu) {
-        int width = menu.kind() == Menu.Kind.PAGE ? WIDE : TEXT;
+    private static DialogBase base(MenuPage menu) {
+        boolean page = menu.kind() == Menu.Kind.PAGE || menu.kind() == Menu.Kind.TEXT;
+        int width = page ? WIDE : TEXT;
         DialogBase.Builder base = DialogBase.builder(title(menu.title()))
                 .body(menu.texts().stream()
                         .<DialogBody>map(text -> DialogBody.plainMessage(text, width))
@@ -115,27 +124,37 @@ final class DialogMenu {
                 .toList();
     }
 
-    private DialogType type(Menu menu, Viewer viewer) {
+    private DialogType type(MenuPage menu, Viewer viewer) {
         MenuEntry exit = menu.exit();
         ActionButton way = exit == null ? null : button(menu, exit, viewer, USUAL_BUTTON);
         int width = menu.columns() == 1 ? WIDE_BUTTON : USUAL_BUTTON;
-        List<ActionButton> buttons = menu.buttons().stream()
+        List<ActionButton> buttons = Stream.of(menu.tabs(), menu.buttons(), menu.bar())
+                .flatMap(List::stream)
                 .map(entry -> button(menu, entry, viewer, width))
                 .toList();
         return switch (menu.kind()) {
             case LIST -> DialogType.multiAction(buttons, way, menu.columns());
-            case PAGE -> DialogType.notice(way);
+            case PAGE, TEXT -> DialogType.notice(way);
             case QUESTION -> DialogType.confirmation(buttons.getFirst(), buttons.getLast());
         };
     }
 
-    private ActionButton button(Menu menu, MenuEntry entry, Viewer viewer, int width) {
-        return ActionButton.create(
-                MenuIcons.drawn(entry.icon(), entry.label(), viewer), entry.hint(), width, action(menu, entry));
+    private ActionButton button(MenuPage menu, MenuEntry entry, Viewer viewer, int width) {
+        Component label = MenuIcons.drawn(entry.icon(), entry.label(), viewer);
+        if (viewer == Viewer.BEDROCK) label = withHint(label, entry.hint());
+        return ActionButton.create(label, entry.hint(), width, action(menu, entry));
+    }
+
+    /** There is no mouse to hold over a button of a form, so a short hint is its second line. */
+    private static Component withHint(Component label, @Nullable Component hint) {
+        if (hint == null) return label;
+        String text = PlainTextComponentSerializer.plainText().serialize(hint);
+        if (text.length() > MAX_BEDROCK_HINT || text.indexOf('\n') >= 0) return label;
+        return Component.textOfChildren(label, Component.newline(), hint);
     }
 
     /** @return null if the game closes the window by itself */
-    private @Nullable DialogAction action(Menu menu, MenuEntry entry) {
+    private @Nullable DialogAction action(MenuPage menu, MenuEntry entry) {
         boolean closes = menu.staysOpen() && entry == menu.exit();
         if (entry.onlyCloses() && !closes) return null;
         return DialogAction.customClick(
@@ -149,7 +168,7 @@ final class DialogMenu {
                             },
                             null);
                 },
-                MenuDialogs.clickOptions());
+                Menus.clickOptions());
     }
 
     private record Answers(DialogResponseView view) implements MenuAnswers {

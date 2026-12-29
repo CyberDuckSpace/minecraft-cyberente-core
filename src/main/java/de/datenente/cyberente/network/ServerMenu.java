@@ -23,24 +23,35 @@
  */
 package de.datenente.cyberente.network;
 
-import de.datenente.cyberente.menu.MenuDialogs;
+import de.datenente.cyberente.menu.Menu;
+import de.datenente.cyberente.menu.MenuEntry;
+import de.datenente.cyberente.menu.Menus;
 import de.datenente.cyberente.messages.Messages;
-import io.papermc.paper.registry.data.dialog.ActionButton;
+import de.datenente.cyberente.names.PlayerNames;
+import de.datenente.cyberente.platform.BedrockPlayers;
 import java.util.List;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 
-/** A dialog with a button for every other server. */
+/** The servers as buttons: the others to switch, or all of them with their players. */
 final class ServerMenu {
 
+    /** More names do not fit into a hint. */
+    private static final int MAX_NAMES = 20;
+
+    /** A form of Bedrock only has a hint if it is short. */
+    private static final int MAX_BEDROCK_NAMES = 4;
+
     private final Network network;
-    private final MenuDialogs dialogs;
+    private final Menus menus;
+    private final PlayerNames names;
     private final Messages messages;
 
-    ServerMenu(Network network, MenuDialogs dialogs, Messages messages) {
+    ServerMenu(Network network, Menus menus, PlayerNames names, Messages messages) {
         this.network = network;
-        this.dialogs = dialogs;
+        this.menus = menus;
+        this.names = names;
         this.messages = messages;
     }
 
@@ -53,7 +64,7 @@ final class ServerMenu {
             this.messages.send(player, "network.unavailable");
             return;
         }
-        List<ActionButton> buttons = this.network.servers().stream()
+        List<MenuEntry> buttons = this.network.servers().stream()
                 .filter(server -> !server.name().equals(this.network.serverName()))
                 .map(this::button)
                 .toList();
@@ -61,23 +72,50 @@ final class ServerMenu {
             this.messages.send(player, "network.menu.empty");
             return;
         }
-        this.dialogs.show(
+        this.menus.show(
                 player,
-                this.messages.text("network.menu.title"),
-                List.of(),
-                List.of(),
-                buttons,
-                MenuDialogs.COLUMNS,
-                ActionButton.builder(this.messages.text("menu.close")).build());
+                Menu.list(this.messages.text("network.menu.title"))
+                        .buttons(buttons)
+                        .build());
     }
 
-    private ActionButton button(NetworkServer server) {
+    private MenuEntry button(NetworkServer server) {
         String key = server.online() ? "network.menu.online" : "network.menu.offline";
         Component label =
                 this.messages.text(key, ServerNames.shown(server.name()), server.onlinePlayers(), server.maxPlayers());
-        return this.dialogs.button(
+        return MenuEntry.of(
                 label,
                 server.online() ? Material.LIME_DYE : Material.GRAY_DYE,
-                (clicker, view) -> this.network.switchTo(clicker, server.name()));
+                clicker -> this.switchTo(clicker, server));
+    }
+
+    /** {@code /server list}: this server, too, and who plays where. */
+    void openList(Player player) {
+        if (!this.network.isReady()) {
+            this.messages.send(player, "network.unavailable");
+            return;
+        }
+        int maxNames = BedrockPlayers.hasBedrockClient(player) ? MAX_BEDROCK_NAMES : MAX_NAMES;
+        Menu.Builder menu = Menu.list(this.messages.text("network.list.title")).searchable();
+        for (NetworkServer server : this.network.servers()) menu.button(this.listed(server, maxNames));
+        this.menus.show(player, menu.build());
+    }
+
+    private MenuEntry listed(NetworkServer server, int maxNames) {
+        boolean here = server.name().equals(this.network.serverName());
+        MenuEntry button = this.button(server).withChosen(here);
+        if (server.players().isEmpty()) return button;
+        Component names = ServerList.names(this.names, server, maxNames);
+        int more = server.players().size() - maxNames;
+        return button.withHint(
+                more > 0
+                        ? this.messages.text("network.list.hint-more", names, more)
+                        : this.messages.text("network.list.hint", names));
+    }
+
+    /** The menu may be older than the rights of the player. */
+    private void switchTo(Player player, NetworkServer server) {
+        if (player.hasPermission(Network.PERMISSION)) this.network.switchTo(player, server.name());
+        else this.messages.send(player, "common.no-permission");
     }
 }

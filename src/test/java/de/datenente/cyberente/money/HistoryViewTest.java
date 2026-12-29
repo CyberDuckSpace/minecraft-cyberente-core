@@ -85,20 +85,19 @@ class HistoryViewTest {
 
     // region Lines
     @Test
-    void javaReadsShortLinesAndTheRestInTheHover() {
-        List<Component> lines = lines(false, HistoryView.Chat.JAVA, 2, 3, entry(false, "space shop", null, null));
-        assertEquals("\u22121,5k Einkauf im Shop \u00B7 danach 12,3k \u00B7 vor 3 Stunden", plain(lines.get(1)));
-        String hover = plain((Component) lines.get(1).hoverEvent().value());
+    void aButtonIsShortAndTheRestInTheDetails() {
+        HistoryEntry entry = entry(false, "space shop", null, null);
+        Component row = view(false).shortRow(entry, NOW);
+        assertEquals("\u22121,5k Einkauf im Shop \u00B7 danach 12,3k \u00B7 vor 3 Stunden", plain(row));
+        assertTrue(json(row).contains("red"));
         assertEquals(
-                "28.12.2026, 18:05 auf Space\nBetrag: 1,5k Space Coins\nDanach: 12,3k Space Coins (12.345)", hover);
-        String pages = json(lines.getLast());
-        assertTrue(pages.contains("/coins history 1") && pages.contains("/coins history 3"), pages);
-        assertTrue(json(lines.get(1)).contains("red"));
+                "28.12.2026, 18:05 auf Space\nBetrag: 1,5k Space Coins\nDanach: 12,3k Space Coins (12.345)",
+                plain(view(false).details(entry)));
     }
 
     @Test
-    void bedrockReadsEverythingInTheLine() {
-        List<Component> lines = lines(false, HistoryView.Chat.PLAIN, 1, 2, entry(true, "daily", null, null));
+    void theConsoleReadsEverythingInTheLine() {
+        List<Component> lines = lines(1, 2, entry(true, "daily", null, null));
         assertEquals(
                 "+1,5k T\u00E4gliche Belohnung \u00B7 danach 12.345 \u00B7 28.12.2026, 18:05", plain(lines.get(1)));
         assertTrue(plain(lines.getLast()).contains("Seite 1/2 /coins history 2"), plain(lines.getLast()));
@@ -108,33 +107,33 @@ class HistoryViewTest {
 
     @Test
     void onePageNeedsNoArrows() {
-        assertEquals(
-                2,
-                lines(false, HistoryView.Chat.JAVA, 1, 1, entry(true, "daily", null, null))
-                        .size());
+        assertEquals(2, lines(1, 1, entry(true, "daily", null, null)).size());
     }
 
     @Test
     void withABankTheServerIsNamed() {
         HistoryEntry daily = entry(true, "daily", null, null);
-        assertTrue(plain(lines(true, HistoryView.Chat.JAVA, 1, 1, daily).get(1)).contains("danach 12,3k auf Space"));
+        assertTrue(plain(view(true).shortRow(daily, NOW)).contains("danach 12,3k auf Space"));
         HistoryEntry move =
                 new HistoryEntry(false, 1_500, 12_345L, 2_000L, "bank deposit", "space", CREATED, null, null);
-        String line = plain(lines(true, HistoryView.Chat.JAVA, 1, 1, move).get(1));
+        String line = plain(view(true).shortRow(move, NOW));
         assertTrue(line.startsWith("\u22121,5k Auf die Bank gebracht \u00B7 danach 12,3k auf Space, Bank 2k"), line);
+        assertTrue(plain(view(true).details(move)).contains("Auf der Bank: 2k"));
     }
     // endregion
 
     // region Helpers
-    private List<Component> lines(boolean bank, HistoryView.Chat chat, int page, int pages, HistoryEntry entry) {
+    private HistoryView view(boolean bank) {
         MoneySettings settings = new MoneySettings("Space Coins", 100, 10, 5, 30, bank, 10);
-        return new HistoryView(settings, this.texts, this.messages)
+        return new HistoryView(settings, this.texts, this.messages);
+    }
+
+    private List<Component> lines(int page, int pages, HistoryEntry entry) {
+        return view(false)
                 .lines(
                         Component.text("Verlauf"),
                         new HistoryPage(List.of(entry), page, pages),
-                        number -> "/coins history " + number,
-                        chat,
-                        NOW);
+                        number -> "/coins history " + number);
     }
 
     private static HistoryEntry entry(boolean incoming, String reason, @Nullable UUID other, @Nullable String name) {

@@ -67,7 +67,11 @@ final class NameChecks {
 
     private void choose(FakePlayer player, String style) throws Exception {
         player.click(player.line(STYLE));
-        CoreServerTest.eventually(() -> player.lastMessage().contains("Regenbogen"), "no styles");
+        CoreServerTest.eventually(() -> player.lastMessage().contains("(Rot)"), "no styles");
+        if (!player.lastMessage().contains(style)) {
+            player.click(player.line("Seite 2"));
+            CoreServerTest.eventually(() -> player.lastMessage().contains(style), "no style " + style);
+        }
         player.click(player.line(style));
         CoreServerTest.eventually(() -> player.lastMessage().contains(STYLE + ": Fake"), "no settings after it");
     }
@@ -80,6 +84,10 @@ final class NameChecks {
         Component red = this.core.getPlayerNames().of(player.player());
         CoreServerTest.isTrue(NamedTextColor.RED.equals(red.color()) || hasRedChild(red), "not red: " + red);
         CoreServerTest.isTrue(red.equals(player.listName()) && red.equals(player.displayName()), "not in the tab list");
+        // Not all of them are on one page of the chat
+        choose(player, "Regenbogen");
+        Component rainbow = this.core.getPlayerNames().of(player.player());
+        CoreServerTest.isTrue(!rainbow.equals(red) && !rainbow.equals(plain), "no rainbow: " + rainbow);
         choose(player, "Standard");
         CoreServerTest.isTrue(this.core.getPlayerNames().of(player.player()).equals(plain), "not plain again");
         CoreServerTest.isTrue(player.listName() == null && player.displayName() == null, "still in the tab list");

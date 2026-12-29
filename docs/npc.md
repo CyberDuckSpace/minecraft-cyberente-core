@@ -3,7 +3,7 @@
 Figuren, die beim Klick etwas tun. Sie bleiben nach einem Neustart stehen, sind unverwundbar, sehen Spieler in der Nähe an und gehen an
 ihren Platz zurück, wenn ein Kolben sie schiebt.
 
-`/npc` ist anfangs aus. Einschalten mit `/cyberente enable npc` oder `"npc": {"enabled": true}` in `config.json`, dann neu starten. NPCs für
+`/npc` ist anfangs aus. Einschalten mit `/core features enable npc` oder `"npc": {"enabled": true}` in `config.json`, dann neu starten. NPCs für
 Bank und Server, die schon stehen, gehen auch ohne. Die mit einem Befehl machen Pause.
 
 ## Befehle
@@ -14,7 +14,7 @@ Bank und Server, die schon stehen, gehen auch ohne. Die mit einem Befehl machen 
 | `/npc set <art> [ziel]` | gibt dem NPC, den du ansiehst, eine andere Aufgabe. Name und Aussehen bleiben |
 | `/npc name [text]` | gibt ihm einen Namen, auch mit Farben wie `<gold>` oder `<gradient:#00e5ff:#69f0ae>`. Ohne Text heißt er wieder wie üblich |
 | `/npc skin <aussehen>` | `alex`, `ari`, `efe`, `kai`, `makena`, `noor`, `steve`, `sunny`, `zuri` oder `default` für das übliche |
-| `/npc list [seite]`, `/npc` | alle NPCs mit Nummer, Aufgabe und Ort. Ein Klick bringt dich hin |
+| `/npc list`, `/npc` | alle NPCs mit Nummer, Aufgabe und Ort. Ein Klick bringt dich hin |
 | `/npc tp <nummer>` | dasselbe zum Tippen |
 | `/npc remove` | entfernt den NPC, den du ansiehst (bis 8 Blöcke), sonst den nächsten, auf den du in 30 Sekunden rechts klickst |
 | `/npc remove <nummer>` | entfernt ihn von überall, wenn sein Chunk geladen ist oder er nicht mehr da steht |

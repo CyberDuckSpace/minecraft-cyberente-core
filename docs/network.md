@@ -55,7 +55,7 @@ Beispiel mit zwei Servern, `survival` und `kreativ`, auf einer MariaDB.
 | Befehl | Permission | Wirkung |
 |---|---|---|
 | `/server` | `cyberente.server` (OP) | Menü mit allen Servern |
-| `/server list` | `cyberente.server` | Server mit Status und Spielern, auch in der Konsole |
+| `/server list` | `cyberente.server` | Menü mit allen Servern und wer dort spielt, ein Klick wechselt; in der Konsole Text |
 | `/server tp <name>` | `cyberente.server` | zu diesem Server wechseln |
 
 Vor dem Wechsel wirbeln knapp zwei Sekunden lang Funken um den Spieler. Das sehen auch die anderen, bei unsichtbaren

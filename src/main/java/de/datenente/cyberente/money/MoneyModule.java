@@ -23,18 +23,16 @@
  */
 package de.datenente.cyberente.money;
 
-import de.datenente.cyberente.commands.brigadier.BrigadierCommands;
 import de.datenente.cyberente.hibernate.Databases;
 import de.datenente.cyberente.hibernate.PluginDatabase;
 import de.datenente.cyberente.items.ExtraItems;
-import de.datenente.cyberente.menu.MenuDialogs;
+import de.datenente.cyberente.menu.Menus;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.names.PlayerNames;
 import de.datenente.cyberente.npc.Npcs;
 import de.datenente.cyberente.platform.AfkState;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import de.datenente.cyberente.utils.TimeFormat;
-import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -73,7 +71,7 @@ public final class MoneyModule implements Listener {
     private final AfkState afkState;
     private final PlayerNames names;
     private final MoneyEarnings earnings;
-    private final MenuDialogs dialogs;
+    private final Menus menus;
     private final CoinStack coinStack;
     private final CoinItems coins;
     private final MoneyHistory history;
@@ -96,12 +94,12 @@ public final class MoneyModule implements Listener {
             boolean makesCoins,
             TaskScheduler scheduler,
             Messages messages,
-            MenuDialogs dialogs,
+            Menus menus,
             AfkState afkState,
             PlayerNames names) {
         this.scheduler = scheduler;
         this.messages = messages;
-        this.dialogs = dialogs;
+        this.menus = menus;
         this.afkState = afkState;
         this.names = names;
         PluginDatabase shared = databases.openShared(sharedDatabase, plugin, MoneyDatabase.entities(settings.bank()));
@@ -120,7 +118,6 @@ public final class MoneyModule implements Listener {
         this.earnings = new MoneyEarnings(this.service, database, server, Clock.system(TimeFormat.ZONE), this::tell);
     }
 
-    /** Only while {@code plugin} is being enabled: Paper does not take commands later. */
     public void start(Plugin plugin, Databases databases, Npcs npcs, ExtraItems items) {
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
         CoinMenu coinMenu = this.startCoins(plugin, items);
@@ -130,21 +127,19 @@ public final class MoneyModule implements Listener {
         PayCommand pay = new PayCommand(this.service, answers, this::tell, this.messages);
         MoneySettings settings = this.service.getSettings();
         HistoryView view = new HistoryView(settings, new BookingTexts(this.names, this.messages), this.messages);
-        HistoryCommand history = new HistoryCommand(this.history, settings, answers, this.names, view, this.messages);
+        HistoryMenu historyMenu = new HistoryMenu(
+                this.history, settings, answers, this.names, view, this.scheduler, this.menus, this.messages);
+        HistoryCommand history =
+                new HistoryCommand(this.history, settings, answers, this.names, view, historyMenu, this.messages);
         CoinAdmin admin = new CoinAdmin(plugin.getLogger(), this.service, answers, this.messages);
         List<Command> all = new ArrayList<>(List.of(
                 new CoinsCommand(this.service, answers, this.names, pay, history, admin, coinMenu, this.messages),
                 pay));
-        BankMenu bank =
-                new BankMenu(this.service, this.scheduler, this.dialogs.menus(), history, coinMenu, this.messages);
+        BankMenu bank = new BankMenu(this.service, this.scheduler, this.menus, historyMenu, coinMenu, this.messages);
         // Also without a bank: the NPCs then say so
         npcs.register(new BankNpc(bank, this.messages));
         if (settings.bank()) all.add(new BankCommand(bank, this.messages));
         this.commands = List.copyOf(all);
-        plugin.getLifecycleManager()
-                .registerEventHandler(
-                        LifecycleEvents.COMMANDS,
-                        event -> BrigadierCommands.register(event.registrar(), this.commands));
         if (plugin.getServer().getPluginManager().getPlugin(VaultLink.PLUGIN) != null) {
             VaultLink.register(plugin, this.service);
         }
@@ -157,7 +152,7 @@ public final class MoneyModule implements Listener {
         if (!this.makesCoins) return null;
         CoinGift gift = new CoinGift(this.coins, this.coinStack, plugin.getLogger(), this.messages);
         items.addHandOut(CoinGift.ID, () -> true, CoinGift.choices(), gift);
-        return new CoinMenu(desk, this.service, this.scheduler, this.dialogs.menus(), this.messages);
+        return new CoinMenu(desk, this.service, this.scheduler, this.menus, this.messages);
     }
 
     /** Money as an item; empty if no new ones are made. */

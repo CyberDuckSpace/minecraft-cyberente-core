@@ -35,7 +35,7 @@ import org.bukkit.command.CommandSender;
 import org.jspecify.annotations.Nullable;
 
 /**
- * {@code /cyberente restart [seconds|cancel]}: a countdown on the global region scheduler with broadcasts, then a
+ * {@code /cyberente restart [seconds|now|cancel]}: a countdown on the global region scheduler with broadcasts, then a
  * restart or stop depending on {@link RestartMode}. One countdown at a time; it ends with the plugin (the
  * scheduler cancels it on disable). At the end it waits while {@link CriticalWork} runs (checked every second).
  * {@link AutoRestart} starts the same countdown with {@link #startAutomatically}.
@@ -103,6 +103,15 @@ public final class ServerRestart {
         this.logger.info(sender.getName() + " started a server restart in " + seconds + " s (mode " + this.mode + ")");
         this.messages.send(sender, "restart.started", seconds);
         this.scheduler.runGlobal(() -> this.messages.broadcast("restart.countdown", seconds));
+    }
+
+    /** Restarts at once, also while a countdown runs. Like it, this waits for critical work. */
+    public void now(CommandSender sender) {
+        synchronized (this.lock) {
+            // The next second ends it; until then the restart script is found
+            if (!begin(0)) this.remaining = 0;
+        }
+        this.logger.info(sender.getName() + " restarts the server now (mode " + this.mode + ")");
     }
 
     /**

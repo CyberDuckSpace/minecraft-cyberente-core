@@ -47,13 +47,19 @@ class ChestMenuTest {
         for (int count = 1; count <= ChestLayout.MAX_BUTTONS; count++) {
             ChestLayout layout = ChestLayout.of(count);
             Set<Integer> slots = new HashSet<>(layout.buttons());
-            slots.add(layout.info());
-            slots.add(layout.exit());
-            assertEquals(count + 2, slots.size());
+            for (int tab = 0; tab < Menu.MAX_TABS; tab++) slots.add(tab);
+            slots.addAll(List.of(ChestLayout.INFO, layout.previous(), layout.search(), layout.exit(), layout.next()));
+            assertEquals(count + Menu.MAX_TABS + 5, slots.size());
             assertTrue(layout.size() <= 54);
             assertTrue(slots.stream().allMatch(slot -> slot >= 0 && slot < layout.size()));
         }
         assertThrows(IllegalArgumentException.class, () -> ChestLayout.of(ChestLayout.MAX_BUTTONS + 1));
+    }
+
+    @Test
+    void whatFitsIntoOneChestHasNoPages() {
+        assertEquals(1, MenuPage.pages(36, ChestLayout.perPage(36)));
+        assertEquals(2, MenuPage.pages(37, ChestLayout.perPage(37)));
     }
 
     @Test

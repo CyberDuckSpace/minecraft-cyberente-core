@@ -24,6 +24,7 @@
 package de.datenente.cyberente.servertest;
 
 import de.datenente.cyberente.core.CyberEnteCore;
+import de.datenente.cyberente.menu.MenuStyle;
 import de.datenente.cyberente.npc.NpcKind;
 import de.datenente.cyberente.npc.NpcLook;
 import java.io.IOException;
@@ -37,11 +38,13 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.kyori.adventure.text.Component;
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import org.bukkit.command.Command;
+import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Mannequin;
 import org.bukkit.entity.Player;
@@ -165,11 +168,9 @@ final class NpcChecks {
     /** The whole list as one text. */
     private String list() throws Exception {
         StringBuilder text = new StringBuilder();
-        FakePlayer reader = newPlayer();
-        reader.answer(
-                "sendMessage",
-                args -> text.append(FakePlayer.plain((Component) args[0])).append('\n'));
-        for (int page = 1; page <= 3; page++) execute(reader, "list " + page);
+        CommandSender console = Bukkit.createCommandSender(
+                line -> text.append(FakePlayer.plain(line)).append('\n'));
+        this.test.onRegion(this.place, () -> this.command.execute(console, "npc", new String[] {"list"}));
         return text.toString();
     }
 
@@ -199,7 +200,17 @@ final class NpcChecks {
 
     private void findsTheLostOne() throws Exception {
         load(new Location(this.world, 4000.5, 100, 4000.5));
-        CoreServerTest.eventually(() -> list().contains("steht nicht mehr da [entfernen]"), "not shown as gone");
+        CoreServerTest.eventually(() -> list().contains("steht nicht mehr da"), "not shown as gone");
+        FakePlayer reader = newPlayer();
+        MenuStyle.CHEST.save(reader.player());
+        execute(reader, "list");
+        this.ran.clear();
+        this.test.onRegion(this.place, () -> {
+            reader.clickItem("steht nicht mehr da");
+            return true;
+        });
+        CoreServerTest.eventually(() -> this.ran.equals(List.of("npc remove 7")), "ran " + this.ran);
+        this.ran.clear();
         this.test.onServer(() ->
                 this.test.getServer().dispatchCommand(this.test.getServer().getConsoleSender(), "npc remove 7"));
         CoreServerTest.isTrue(!list().contains("4000"), list());
@@ -263,24 +274,25 @@ final class NpcChecks {
     }
 
     /** Like Core 3.1.6 has placed them. */
-    private Mannequin spawnMarked(String mark, String job) throws Exception {
-        load(this.place);
+    private Mannequin spawnMarked(String mark, String job, Location where) throws Exception {
+        load(where);
         return this.test.onRegion(
-                this.place,
-                () -> this.world.spawn(this.place, Mannequin.class, npc -> {
+                where,
+                () -> this.world.spawn(where, Mannequin.class, npc -> {
                     npc.getPersistentDataContainer()
                             .set(new NamespacedKey("cyberente", mark), PersistentDataType.STRING, job);
                     npc.getPersistentDataContainer()
                             .set(
                                     new NamespacedKey("cyberente", "network_npc_place"),
                                     PersistentDataType.LIST.doubles(),
-                                    List.of(this.place.x(), this.place.y(), this.place.z()));
+                                    List.of(where.x(), where.y(), where.z()));
                 }));
     }
 
     private void takesOldOnes() throws Exception {
-        Mannequin server = spawnMarked("network_server", "space");
-        Mannequin bank = spawnMarked("bank_npc", "bank");
+        // Not in the same place: nobody could tell which one is looked at
+        Mannequin server = spawnMarked("network_server", "space", this.place);
+        Mannequin bank = spawnMarked("bank_npc", "bank", this.place.clone().add(3, 0, 0));
         CoreServerTest.isTrue(list().contains("server space") && list().contains("Bank \u00b7 bank \u00b7"), list());
         CoreServerTest.eventually(() -> nameOf(server).contains("Space"), "the server has no name");
         CoreServerTest.isTrue(
@@ -378,7 +390,7 @@ final class NpcChecks {
         };
         this.clicks.clear();
         this.core.getNpcs().register(kind);
-        Mannequin npc = spawnMarked("some_plugin", "nova");
+        Mannequin npc = spawnMarked("some_plugin", "nova", this.place);
         Mannequin standIn = this.test.onRegion(this.place, () -> {
             this.core.getNpcs().adopt(npc, kind);
             return this.world.spawn(
@@ -407,6 +419,16 @@ final class NpcChecks {
     private void goesThere() throws Exception {
         Mannequin npc = create("bank");
         int number = number();
+        FakePlayer reader = newPlayer();
+        MenuStyle.CHEST.save(reader.player());
+        execute(reader, "list");
+        this.ran.clear();
+        CoreServerTest.isTrue(reader.chest().contains("Bank"), reader.chest());
+        this.test.onRegion(this.place, () -> {
+            reader.clickItem("Bank");
+            return true;
+        });
+        CoreServerTest.eventually(() -> this.ran.equals(List.of("npc tp " + number)), "ran " + this.ran);
         execute(this.admin, "tp " + number);
         CoreServerTest.isTrue(
                 this.wentTo != null && this.wentTo.distanceSquared(this.place) < 0.01, "went to " + this.wentTo);

@@ -32,7 +32,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.JoinConfiguration;
 import org.bukkit.command.CommandSender;
 
-/** {@code /server list}: all servers with status and players. */
+/** {@code /server list} for the console: all servers with status and players. Players get a {@link ServerMenu}. */
 final class ServerList {
 
     /** More names only fill the chat. */
@@ -70,14 +70,19 @@ final class ServerList {
 
     private Component names(NetworkServer server) {
         if (server.players().isEmpty()) return Component.empty();
-        List<Component> names = server.players().entrySet().stream()
-                .sorted(Map.Entry.comparingByValue(String.CASE_INSENSITIVE_ORDER))
-                .limit(MAX_NAMES)
-                .map(player -> this.names.of(player.getKey(), player.getValue()))
-                .toList();
-        Component shown = Component.join(JoinConfiguration.commas(true), names);
+        Component shown = names(this.names, server, MAX_NAMES);
         int more = server.players().size() - MAX_NAMES;
         if (more > 0) return this.messages.text("network.list.names-more", shown, more);
         return this.messages.text("network.list.names", shown);
+    }
+
+    /** The first players of a server in alphabetical order. */
+    static Component names(PlayerNames names, NetworkServer server, int limit) {
+        List<Component> first = server.players().entrySet().stream()
+                .sorted(Map.Entry.comparingByValue(String.CASE_INSENSITIVE_ORDER))
+                .limit(limit)
+                .map(player -> names.of(player.getKey(), player.getValue()))
+                .toList();
+        return Component.join(JoinConfiguration.commas(true), first);
     }
 }

@@ -27,6 +27,7 @@ import de.datenente.cyberente.menu.Menu;
 import de.datenente.cyberente.menu.MenuAnswers;
 import de.datenente.cyberente.menu.MenuEntry;
 import de.datenente.cyberente.menu.MenuInput;
+import de.datenente.cyberente.menu.MenuPlace;
 import de.datenente.cyberente.menu.Menus;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.scheduler.TaskScheduler;
@@ -52,7 +53,7 @@ final class BankMenu {
     private final MoneyService money;
     private final TaskScheduler scheduler;
     private final Menus menus;
-    private final HistoryCommand history;
+    private final HistoryMenu history;
     /** Null if money cannot become an item. */
     private final @Nullable CoinMenu coins;
 
@@ -101,7 +102,7 @@ final class BankMenu {
             MoneyService money,
             TaskScheduler scheduler,
             Menus menus,
-            HistoryCommand history,
+            HistoryMenu history,
             @Nullable CoinMenu coins,
             Messages messages) {
         this.money = money;
@@ -150,8 +151,7 @@ final class BankMenu {
                 .button(typed("bank.deposit", Material.GOLD_NUGGET, Move.DEPOSIT))
                 .button(typed("bank.withdraw", Material.EMERALD, Move.WITHDRAW))
                 .button(all("bank.all.deposit", Material.GOLD_BLOCK, Move.DEPOSIT))
-                .button(all("bank.all.withdraw", Material.EMERALD_BLOCK, Move.WITHDRAW))
-                .exit(this.menus.close());
+                .button(all("bank.all.withdraw", Material.EMERALD_BLOCK, Move.WITHDRAW));
         texts.forEach(menu::text);
         if (this.coins != null && player.hasPermission(CoinDesk.PERMISSION)) {
             menu.button(MenuEntry.of(this.messages.text("money.coin.title"), Material.GOLD_NUGGET, this.coins::open));
@@ -160,7 +160,7 @@ final class BankMenu {
             menu.button(MenuEntry.of(
                     this.messages.text("bank.history"),
                     Material.WRITABLE_BOOK,
-                    clicker -> this.history.showOwn(clicker, 1)));
+                    clicker -> this.history.openOwn(clicker, new MenuPlace(), this::click)));
         }
         this.menus.show(player, menu.build());
     }

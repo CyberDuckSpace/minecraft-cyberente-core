@@ -30,6 +30,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.hibernate.Session;
@@ -71,7 +72,7 @@ final class WhitelistTables {
 
     private static final String ROWS = "SELECT playerUuid, name, source,"
             + " TIMESTAMPDIFF(MICROSECOND, '1970-01-01', added), addedByName FROM whitelist_entries"
-            + " WHERE listName = :list AND active = TRUE ORDER BY name, id LIMIT :limit OFFSET :offset";
+            + " WHERE listName = :list AND active = TRUE ORDER BY name, id";
 
     private final String list;
     private final String server;
@@ -95,21 +96,26 @@ final class WhitelistTables {
         return new Access(number(row[0]) != 0, number(row[1]) != 0, number(row[2]) != 0, (String) row[3]);
     }
 
-    /** Whether the list is on and this server has not added its whitelist of Minecraft yet. */
+    /** Whether this server has not added its whitelist of Minecraft yet. */
     boolean needsImport(Session session) {
         return number(session.createNativeQuery(
-                                "SELECT COUNT(*) FROM whitelist_lists l WHERE l.name = :list AND l.enabled = TRUE"
-                                        + " AND NOT EXISTS (SELECT 1 FROM whitelist_imports i WHERE i.listName = l.name"
-                                        + " AND i.server = :server)",
+                                "SELECT COUNT(*) FROM whitelist_imports WHERE listName = :list AND server = :server",
                                 Object.class)
                         .setParameter("list", this.list)
                         .setParameter("server", this.server)
                         .getSingleResult())
-                > 0;
+                == 0;
     }
 
-    private boolean isEnabled(Session session) {
-        return count(session, "SELECT COUNT(*) FROM whitelist_lists WHERE name = :list AND enabled = TRUE") > 0;
+    /** On or off; empty if nobody has ever switched the list. */
+    private Optional<Boolean> state(Session session) {
+        return session
+                .createNativeQuery("SELECT IF(enabled, 1, 0) FROM whitelist_lists WHERE name = :list", Object.class)
+                .setParameter("list", this.list)
+                .getResultList()
+                .stream()
+                .findFirst()
+                .map(enabled -> number(enabled) != 0);
     }
 
     Snapshot snapshot(Session session) {
@@ -126,28 +132,19 @@ final class WhitelistTables {
             if (number(row[2]) != 0) players.add(new Person(id, (String) row[1]));
             else removed.add(id);
         }
-        return new Snapshot(isEnabled(session), List.copyOf(players), Set.copyOf(removed));
+        Optional<Boolean> state = state(session);
+        return new Snapshot(state.orElse(false), state.isPresent(), List.copyOf(players), Set.copyOf(removed));
     }
 
-    WhitelistPage page(Session session, int wanted) {
-        int total =
-                (int) count(session, "SELECT COUNT(*) FROM whitelist_entries WHERE listName = :list AND active = TRUE");
-        int pages = WhitelistPage.pages(total);
-        int number = WhitelistPage.nearest(wanted, pages);
-        List<WhitelistRow> rows = session
-                .createNativeQuery(ROWS, Object[].class)
-                .setParameter("list", this.list)
-                .setParameter("limit", WhitelistPage.SIZE)
-                .setParameter("offset", (number - 1) * WhitelistPage.SIZE)
-                .getResultList()
-                .stream()
+    /** Everybody on the list, by name. */
+    List<WhitelistRow> rows(Session session) {
+        return session.createNativeQuery(ROWS, Object[].class).setParameter("list", this.list).getResultList().stream()
                 .map(row -> new WhitelistRow(
                         new Person(UUID.fromString((String) row[0]), (String) row[1]),
                         (String) row[2],
                         Instant.EPOCH.plus(number(row[3]), ChronoUnit.MICROS),
                         (String) row[4]))
                 .toList();
-        return new WhitelistPage(isEnabled(session), rows, number, pages, total);
     }
     // endregion
 
@@ -184,13 +181,15 @@ final class WhitelistTables {
                 .toList();
     }
 
-    void remove(Session session, UUID player, Editor by) {
-        session.createNativeMutationQuery(DEACTIVATE)
-                .setParameter("list", this.list)
-                .setParameter("player", player.toString())
-                .setParameter("byUuid", by.idText(), StandardBasicTypes.STRING)
-                .setParameter("byName", by.name())
-                .executeUpdate();
+    /** @return false if he is not on it */
+    boolean remove(Session session, UUID player, Editor by) {
+        return session.createNativeMutationQuery(DEACTIVATE)
+                        .setParameter("list", this.list)
+                        .setParameter("player", player.toString())
+                        .setParameter("byUuid", by.idText(), StandardBasicTypes.STRING)
+                        .setParameter("byName", by.name())
+                        .executeUpdate()
+                > 0;
     }
 
     void rename(Session session, Person player) {
@@ -233,12 +232,6 @@ final class WhitelistTables {
         return added;
     }
     // endregion
-
-    private long count(Session session, String sql) {
-        return number(session.createNativeQuery(sql, Object.class)
-                .setParameter("list", this.list)
-                .getSingleResult());
-    }
 
     private static long number(Object value) {
         return ((Number) value).longValue();

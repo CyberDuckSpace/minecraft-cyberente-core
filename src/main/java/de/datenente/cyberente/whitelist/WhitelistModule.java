@@ -25,10 +25,10 @@ package de.datenente.cyberente.whitelist;
 
 import de.datenente.cyberente.hibernate.Databases;
 import de.datenente.cyberente.hibernate.PluginDatabase;
+import de.datenente.cyberente.menu.Menus;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.network.Person;
 import de.datenente.cyberente.platform.BedrockPlayers;
-import de.datenente.cyberente.root.RootPart;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import java.util.Collection;
 import java.util.Optional;
@@ -37,6 +37,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.logging.Logger;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
+import org.bukkit.command.Command;
 import org.bukkit.plugin.Plugin;
 
 /** Who may join, from the shared database; off unless {@code whitelist} is set in {@code config.json}. */
@@ -65,6 +66,7 @@ public final class WhitelistModule {
             String server,
             TaskScheduler scheduler,
             Messages messages,
+            Menus menus,
             BedrockPlayers bedrockPlayers) {
         Logger logger = plugin.getLogger();
         if (server.equals(NO_NAME)) {
@@ -79,22 +81,28 @@ public final class WhitelistModule {
                 database,
                 new WhitelistTables(shared, server),
                 WhitelistModule::minecraftPlayers,
-                new WhitelistWatch(scheduler, messages));
+                new ServerWhitelist(logger, scheduler).andThen(new WhitelistWatch(scheduler, messages)));
         this.gate = new WhitelistGate(
                 logger, this.whitelist, WhitelistModule::isOperator, messages, WhitelistGate.MAX_WAIT);
+        WhitelistView view = new WhitelistView(shared, messages);
         this.command = new WhitelistCommand(
                 this.whitelist,
                 new AccountSearch(logger, scheduler, bedrock(logger), databases.getPlayerDatabase()),
-                new WhitelistView(shared, messages),
+                view,
+                new WhitelistMenu(menus, view, messages),
                 WhitelistModule::isOperator,
                 bedrockPlayers,
+                scheduler,
                 messages);
     }
 
-    /** @return the part of {@code /cyberente} */
-    public RootPart start(Plugin plugin) {
+    public void start(Plugin plugin) {
         Bukkit.getPluginManager().registerEvents(this.gate, plugin);
         this.whitelist.start(this.scheduler);
+    }
+
+    /** {@code /whitelist}, instead of the one of Minecraft. */
+    public Command getCommand() {
         return this.command;
     }
 
@@ -103,14 +111,14 @@ public final class WhitelistModule {
     }
 
     /**
-     * The core stops, but the server runs on, for example after an error at the start: nobody asks the list any more. So that no
-     * stranger gets in, the whitelist of Minecraft is switched on; OPs can still join.
+     * The core stops, but the server runs on, for example after an error at the start: nobody asks the database any more. So
+     * that no stranger gets in, the whitelist of the server is switched on; it has the players of the last time.
      */
     public static void lockServer(Logger logger) {
         Bukkit.setWhitelist(true);
         logger.severe(
-                "CyberEnte-Core has stopped and cannot check its whitelist, so the one of Minecraft is on now. Once the"
-                        + " core runs again: /whitelist off");
+                "CyberEnte-Core has stopped and cannot ask the database who may join, so the whitelist of the server is on"
+                        + " now. Once the core runs again it is as before; if not: /whitelist off");
     }
 
     /** From any thread: Paper keeps the OPs in a concurrent map. */
