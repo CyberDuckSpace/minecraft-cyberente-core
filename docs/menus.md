@@ -5,7 +5,8 @@ Was alle Plugins gleich machen: [Menüs](#menüs), [Hilfen in Inventaren](#hilfe
 
 ## Menüs
 
-Ein Menü wird einmal beschrieben und jedem Spieler so gezeigt, wie er es in `/settings` gewählt hat: als Formular, Inventar oder im Chat.
+Ein Menü wird einmal beschrieben und jedem Spieler so gezeigt, wie er es in `/settings` gewählt hat: als Formular, Inventar oder im Chat. Wer das
+Java-Addon hat und nichts gewählt hat, sieht das [Fenster der Mod](#fenster-der-mod).
 CyberEnte, Core, Space und andere Plugins benutzen nur diese API und bauen keine eigenen Fenster. Alles liegt in `menu/`.
 
 ```java
@@ -20,7 +21,7 @@ menus.show(player, Menu.list(messages.text(TITLE))
 |---|---|
 | `Menus` | Zeigt ein Menü. Eigene Texte: `new Menus(scheduler, messages)` |
 | `Menu` | Was drin ist: `list` (Knöpfe), `page` (Text oder Eingabe mit einem Knopf), `text` (langer Text), `question` (Ja und Nein) |
-| `MenuEntry` | Ein Knopf: Text, Symbol, Hinweis (`withHint`), „gewählt“ (`withChosen`) und was der Klick tut |
+| `MenuEntry` | Ein Knopf: Text, Symbol, Hinweis (`withHint`), „gewählt“ (`withChosen`), „geht gerade nicht“ (`withLocked`) und was der Klick tut |
 | `MenuInput`, `MenuAnswers` | Eingaben (Text, Auswahl, Zahl) und was der Spieler eingetragen hat |
 | `MenuPlace` | Seite und Suche eines Spielers in einer Liste |
 | `SlotPictures`, `SlotPicture` | i-Symbol und Bilder für leere Plätze in Inventaren mit echten Items |
@@ -28,15 +29,16 @@ menus.show(player, Menu.list(messages.text(TITLE))
 **Das macht Core von selbst,** das Plugin beschreibt nur seine Knöpfe:
 
 - **Zurück und Schließen** stehen immer unten. `back(…)` zeigt „Zurück“, ohne steht dort „Schließen“.
-- **Seiten:** Passt eine Liste nicht (Formular 40, Inventar 36, Chat 14), wird sie geblättert.
+- **Seiten:** Passt eine Liste nicht (Formular und Mod 40, Inventar 36, Chat 14), wird sie geblättert.
 - **Suche:** `searchable()` gibt Listen ab 10 Knöpfen eine Suche in Texten und Hinweisen, `searchable(alle)` sucht in dem, was hinter Gruppen liegt. Namen, die erst das Spiel übersetzt, findet sie nicht.
 - **Gewählt:** `entry.withChosen(true)` setzt den grünen Haken, im Inventar leuchtet das Item.
+- **Gesperrt:** `entry.withLocked(true)` zeigt ein Schloss, der Klick tut nichts. Warum, gehört in den Hinweis.
 - **Reiter:** `tab(…)`, höchstens 7, auf jeder Seite; der offene ist „gewählt“.
 - **Hinweise** stehen beim Drüberfahren. Auf Bedrock ist ein kurzer (bis 90 Zeichen, ohne Umbruch) die zweite Zeile des Knopfs.
 
 **Beachten:**
 
-- **Eingaben:** Menüs damit sind immer ein Formular. Auf Bedrock sind sie mit mehreren Knöpfen unhandlich, dafür gibt es `page`. Schließen gilt dort als Klick,
+- **Eingaben:** Menüs damit sind immer ein Formular oder das Fenster der Mod. Auf Bedrock sind sie mit mehreren Knöpfen unhandlich, dafür gibt es `page`. Schließen gilt dort als Klick,
   leere Eingaben also abfangen.
 - **Schalter:** Mit `staysOpen` bleibt das Fenster beim Klick stehen, bis das nächste kommt. Jeder Klick muss wieder ein Menü zeigen.
 - **Auf der Seite bleiben:** Wer das Menü nach einem Klick neu zeigt, gibt ihm denselben `MenuPlace` mit. Für Befehle mit Seite: `MenuPlace.onPage(2)`.
@@ -55,6 +57,19 @@ void open(Player player, MenuPlace place) {
     menus.show(player, menu.build());
 }
 ```
+
+## Fenster der Mod
+
+Das [Java-Addon](https://github.com/keksgauner/minecraft-cyberente-java-addon/blob/master/docs/server-menus.md) zeichnet Menüs selbst.
+Plugins tun dafür nichts: `Menus` schickt ihm dasselbe Menü als Nachricht (`ModWindows`, `ModMessages`).
+
+- **Wer es sieht:** alle mit der Mod, die nichts anderes gewählt haben. In einem Bereich kann man es auch einzeln wählen (`ModStyle`).
+- **Version:** Sie steht im Namen der Kanäle, `cyberente:menu/1` und `cyberente:menu_answer/1`. Passen Mod und Server nicht zusammen, kommt das Formular,
+  ebenso wenn ein Menü zu groß ist oder die Mod es nicht lesen kann. Was eine alte Mod übergehen darf, braucht keine neue Version, alles andere schon.
+- **Der Server traut der Mod nichts zu:** Eine Antwort nennt nur Menü, Knopf und Eingaben. Sie gilt einmal, nur für das offene Menü dieses Spielers, und
+  Eingaben müssen zu den Feldern passen. Rechte prüft das Plugin beim Klick wie immer.
+- **Schließen:** Tod, Weltwechsel und Verlassen beenden das Menü. Von selbst schließt es `menus.closeWindow(player)`.
+- **Beispiele** für die Nachrichten liegen in `src/test/resources/mod-menu`, gleich in beiden Projekten. Wer sie ändert, ändert beide.
 
 ## Hilfen in Inventaren
 
