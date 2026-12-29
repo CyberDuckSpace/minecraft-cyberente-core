@@ -21,10 +21,11 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
  * SOFTWARE.
  */
-package de.datenente.cyberente.root;
+package de.datenente.cyberente.updater.command;
 
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import de.datenente.cyberente.commands.brigadier.Nodes;
+import de.datenente.cyberente.commands.brigadier.TreeCommand;
 import de.datenente.cyberente.menu.TextPage;
 import de.datenente.cyberente.messages.ChatList;
 import de.datenente.cyberente.messages.Messages;
@@ -40,8 +41,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import net.kyori.adventure.text.Component;
+import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * {@code /update} (permission {@code cyberente.update}). The words after {@code update}:
@@ -81,7 +84,7 @@ import org.bukkit.entity.Player;
  *
  * Anything else shows the help as well, headed "how to use it".
  */
-final class UpdateSubcommand implements RootPart {
+public final class UpdateCommand extends Command implements TreeCommand {
 
     static final String NAME = "update";
     static final String HELP = "help";
@@ -103,9 +106,6 @@ final class UpdateSubcommand implements RootPart {
     static final String ON = "on";
     static final String OFF = "off";
 
-    /** {@code args[0]} is {@code update}; the words after it start here. */
-    static final int FIRST_WORD = 1;
-
     final UpdaterModule updater;
     final Messages messages;
     final TextPage page;
@@ -114,7 +114,9 @@ final class UpdateSubcommand implements RootPart {
     final UpdateSwitchCommands switches;
     final UpdateNodes nodes;
 
-    UpdateSubcommand(UpdaterModule updater, Messages messages, TextPage page, BedrockPlayers bedrockPlayers) {
+    public UpdateCommand(UpdaterModule updater, Messages messages, TextPage page, BedrockPlayers bedrockPlayers) {
+        super(NAME, messages.raw("command.update.description"), messages.raw("command.update.syntax"), List.of());
+        this.setPermission(Updater.PERMISSION);
         this.updater = updater;
         this.messages = messages;
         this.page = page;
@@ -125,32 +127,13 @@ final class UpdateSubcommand implements RootPart {
     }
 
     @Override
-    public List<String> names() {
-        return List.of(NAME);
+    public boolean execute(
+            @NotNull CommandSender sender, @NotNull String commandLabel, @NotNull String @NotNull [] args) {
+        if (this.testPermission(sender)) run(sender, List.of(args));
+        return true;
     }
 
-    @Override
-    public List<Entry> entries() {
-        return List.of(
-                new Entry(
-                        "update",
-                        Updater.PERMISSION,
-                        this.messages.raw("command.cyberente.update.summary"),
-                        this.messages.raw("command.update.syntax")),
-                new Entry(
-                        "update server",
-                        ServerCommands.PERMISSION,
-                        this.messages.raw("command.cyberente.update-server.summary"),
-                        this.messages.raw("command.update-server.syntax")));
-    }
-
-    @Override
-    public void execute(CommandSender sender, String[] args) {
-        if (!sender.hasPermission(Updater.PERMISSION)) {
-            this.messages.send(sender, "common.no-permission");
-            return;
-        }
-        List<String> words = List.of(args).subList(Math.min(FIRST_WORD, args.length), args.length);
+    private void run(CommandSender sender, List<String> words) {
         if (words.isEmpty()) {
             this.updater.updater().status(sender);
             return;
@@ -301,11 +284,11 @@ final class UpdateSubcommand implements RootPart {
                     String.join(", ", this.updater.installMissingKeys()));
         }
         if (sender.hasPermission(ServerCommands.PERMISSION)) this.messages.send(sender, "updater.help.server-software");
-        if (sender.hasPermission(ServerRestart.PERMISSION)) this.messages.send(sender, "updater.help.restart");
+        if (sender.hasPermission(ServerRestart.PERMISSION)) this.messages.send(sender, "updater.help.restart-now");
     }
 
     @Override
-    public List<LiteralArgumentBuilder<CommandSourceStack>> nodes(Nodes nodes) {
-        return List.of(this.nodes.node(nodes));
+    public void arguments(LiteralArgumentBuilder<CommandSourceStack> root, Nodes nodes) {
+        this.nodes.addTo(root, nodes);
     }
 }

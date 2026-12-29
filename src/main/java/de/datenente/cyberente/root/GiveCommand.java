@@ -41,7 +41,7 @@ import org.jetbrains.annotations.NotNull;
  * {@code /give <targets> cyberente:<id> [variant] [amount]} in addition to the items of Minecraft. Register it with
  * {@code BrigadierCommands#extend}, otherwise those would be gone.
  */
-final class GiveCommand extends Command implements TreeCommand {
+public final class GiveCommand extends Command implements TreeCommand {
 
     /** The name Minecraft gives this argument: only then Brigadier merges the two. */
     static final String TARGETS = "targets";
@@ -49,7 +49,7 @@ final class GiveCommand extends Command implements TreeCommand {
     private final GiveSubcommand give;
     private final Messages messages;
 
-    GiveCommand(GiveSubcommand give, Messages messages) {
+    public GiveCommand(GiveSubcommand give, Messages messages) {
         super(
                 "give",
                 messages.raw("command.cyberente.give.description"),
@@ -65,7 +65,7 @@ final class GiveCommand extends Command implements TreeCommand {
             @NotNull CommandSender sender, @NotNull String commandLabel, @NotNull String @NotNull [] args) {
         if (!this.testPermission(sender)) return true;
         if (args.length < 2) {
-            this.messages.send(sender, "give.usage", this.give.names(", "));
+            this.messages.send(sender, "common.usage", this.getUsage());
             return true;
         }
         List<Player> targets = targets(sender, args[0]);

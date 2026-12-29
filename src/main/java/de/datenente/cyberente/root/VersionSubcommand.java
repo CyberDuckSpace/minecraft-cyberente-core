@@ -35,29 +35,52 @@ import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.plugin.Plugin;
 
-/** {@code /cyberente version}: the versions of the CyberEnte plugins that run and of the server. */
-final class VersionSubcommand implements RootPart {
+/** {@code version}: the versions of the CyberEnte plugins that run and of the server. */
+public final class VersionSubcommand implements RootPart {
 
     static final String NAME = "version";
 
     /** In the order they build on each other. */
     static final List<String> PLUGINS = List.of("CyberEnte-Core", "CyberEnte", "CyberEnte-Space");
 
+    private final String root;
+    private final String permission;
     private final Function<String, Optional<String>> versions;
     private final String server;
     private final Messages messages;
 
     /**
+     * @param root the command it belongs to, for example {@code space}
+     * @param permission of that command
+     * @param messages with the texts of the core
+     */
+    public VersionSubcommand(String root, String permission, Messages messages) {
+        this(
+                root,
+                permission,
+                VersionSubcommand::running,
+                Bukkit.getName() + " " + Bukkit.getMinecraftVersion(),
+                messages);
+    }
+
+    /**
      * @param versions the version of a plugin by its name, empty if it does not run
      * @param server name and version of the server
      */
-    VersionSubcommand(Function<String, Optional<String>> versions, String server, Messages messages) {
+    VersionSubcommand(
+            String root,
+            String permission,
+            Function<String, Optional<String>> versions,
+            String server,
+            Messages messages) {
+        this.root = root;
+        this.permission = permission;
         this.versions = versions;
         this.server = server;
         this.messages = messages;
     }
 
-    static Optional<String> running(String name) {
+    private static Optional<String> running(String name) {
         return Optional.ofNullable(Bukkit.getPluginManager().getPlugin(name))
                 .filter(Plugin::isEnabled)
                 .map(plugin -> plugin.getPluginMeta().getVersion());
@@ -71,10 +94,10 @@ final class VersionSubcommand implements RootPart {
     @Override
     public List<Entry> entries() {
         return List.of(new Entry(
-                "cyberente version",
-                RootCommand.PERMISSION,
-                this.messages.raw("command.cyberente.version.description"),
-                this.messages.raw("command.cyberente.version.usage")));
+                this.root + " " + NAME,
+                this.permission,
+                this.messages.raw("command.root.version.description"),
+                "/" + this.root + " " + NAME));
     }
 
     @Override

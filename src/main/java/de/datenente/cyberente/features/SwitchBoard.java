@@ -70,7 +70,7 @@ public final class SwitchBoard {
 
     /**
      * @param permission who may see and change them
-     * @param command what comes before {@code enable} and {@code disable}, with the slash, for example {@code /space}
+     * @param command what comes before {@code enable} and {@code disable}, with the slash, for example {@code /space features}
      * @param texts of the plugin, with those of the core behind them
      */
     public <S extends Enum<S> & Switch<S>> SwitchCommands<S> add(

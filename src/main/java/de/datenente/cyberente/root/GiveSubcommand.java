@@ -39,7 +39,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
-import java.util.stream.Collectors;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
@@ -48,9 +47,9 @@ import org.bukkit.inventory.ItemStack;
 
 /**
  * {@code /cyberente give <item> [variant] [player] [amount]}: hands out {@link ExtraItems}. Also
- * {@link ItemCommand} and {@link GiveCommand}.
+ * {@link GiveCommand}.
  */
-final class GiveSubcommand implements RootPart {
+public final class GiveSubcommand implements RootPart {
 
     static final String NAME = "give";
     static final String PERMISSION = ExtraItems.PERMISSION;
@@ -63,7 +62,7 @@ final class GiveSubcommand implements RootPart {
     private final TaskScheduler scheduler;
     private final Messages messages;
 
-    GiveSubcommand(ExtraItems items, TaskScheduler scheduler, Messages messages) {
+    public GiveSubcommand(ExtraItems items, TaskScheduler scheduler, Messages messages) {
         this.items = items;
         this.scheduler = scheduler;
         this.messages = messages;
@@ -74,7 +73,7 @@ final class GiveSubcommand implements RootPart {
         return List.of(NAME);
     }
 
-    /** None: the list of commands has {@link GiveCommand} and {@link ItemCommand}. */
+    /** None: the list of commands has {@link GiveCommand}. */
     @Override
     public List<Entry> entries() {
         return List.of();
@@ -91,7 +90,7 @@ final class GiveSubcommand implements RootPart {
         // Where the player would be
         int next = 2 + chosen.size();
         if (args.length < 2 || args.length > next + 2) {
-            this.messages.send(sender, "item.usage", names(", "));
+            this.messages.send(sender, "common.usage", this.messages.raw("command.cyberente.give.usage"));
             return;
         }
         Player target;
@@ -105,7 +104,7 @@ final class GiveSubcommand implements RootPart {
         } else if (sender instanceof Player player) {
             target = player;
         } else {
-            this.messages.send(sender, "item.usage", names(", "));
+            this.messages.send(sender, "common.usage", this.messages.raw("command.cyberente.give.usage"));
             return;
         }
         String amount = args.length == next + 2 ? args[next + 1] : "1";
@@ -130,7 +129,7 @@ final class GiveSubcommand implements RootPart {
         Map<String, String> chosen = chosen(words);
         int next = 1 + chosen.size();
         if (words.size() > next + 1) {
-            this.messages.send(sender, "give.usage", names(", "));
+            this.messages.send(sender, "common.usage", this.messages.raw("command.give.usage"));
             return;
         }
         String amount = words.size() > next ? words.get(next) : "1";
@@ -158,7 +157,7 @@ final class GiveSubcommand implements RootPart {
             return;
         }
         if (item.isEmpty()) {
-            this.messages.send(sender, "give.unknown", names(", "));
+            this.messages.send(sender, "give.not-found");
             return;
         }
         for (Player target : targets) {
@@ -243,11 +242,6 @@ final class GiveSubcommand implements RootPart {
 
     static RequiredArgumentBuilder<CommandSourceStack, ?> amount(Nodes nodes) {
         return nodes.integer("anzahl", 1, MAX_AMOUNT);
-    }
-
-    /** Those that can be given now. */
-    String names(String separator) {
-        return this.items.available().stream().map(id -> NAMESPACE + id).collect(Collectors.joining(separator));
     }
 
     /** One of ours or an item of Minecraft, both like in {@code /give}. */

@@ -23,7 +23,6 @@
  */
 package de.datenente.cyberente.party;
 
-import de.datenente.cyberente.commands.brigadier.BrigadierCommands;
 import de.datenente.cyberente.hibernate.Databases;
 import de.datenente.cyberente.hibernate.PluginDatabase;
 import de.datenente.cyberente.hibernate.SharedState;
@@ -36,7 +35,6 @@ import de.datenente.cyberente.network.Network;
 import de.datenente.cyberente.network.Whereabouts;
 import de.datenente.cyberente.platform.BedrockPlayers;
 import de.datenente.cyberente.scheduler.TaskScheduler;
-import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -126,16 +124,10 @@ public final class Parties {
     }
 
     // region Lifecycle
-    /** In {@code onEnable}: Paper only takes commands then. */
     public void start() {
         Bukkit.getPluginManager().registerEvents(new PartyProtection(this.book), this.plugin);
         PartyTravel travel = new PartyTravel(this.network, this.book, this.actions, this.scheduler, this.messages);
         this.network.onSwitch(travel::switched);
-        this.plugin
-                .getLifecycleManager()
-                .registerEventHandler(
-                        LifecycleEvents.COMMANDS,
-                        event -> BrigadierCommands.register(event.registrar(), this.commands));
         this.state.start(this.scheduler, this.network.isEnabled() ? PERIOD : PERIOD_ALONE);
     }
 

@@ -21,27 +21,26 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
  * SOFTWARE.
  */
-package de.datenente.cyberente.root;
+package de.datenente.cyberente.updater.command;
 
-import static de.datenente.cyberente.root.UpdateSubcommand.AUTO_RESTART;
-import static de.datenente.cyberente.root.UpdateSubcommand.AUTO_UPDATE;
-import static de.datenente.cyberente.root.UpdateSubcommand.CHECK;
-import static de.datenente.cyberente.root.UpdateSubcommand.COUNTDOWN;
-import static de.datenente.cyberente.root.UpdateSubcommand.DISABLE;
-import static de.datenente.cyberente.root.UpdateSubcommand.EMPTY;
-import static de.datenente.cyberente.root.UpdateSubcommand.ENABLE;
-import static de.datenente.cyberente.root.UpdateSubcommand.HELP;
-import static de.datenente.cyberente.root.UpdateSubcommand.INFO;
-import static de.datenente.cyberente.root.UpdateSubcommand.INSTALL;
-import static de.datenente.cyberente.root.UpdateSubcommand.INSTALL_MISSING;
-import static de.datenente.cyberente.root.UpdateSubcommand.LIST;
-import static de.datenente.cyberente.root.UpdateSubcommand.MAJOR_UPDATES;
-import static de.datenente.cyberente.root.UpdateSubcommand.NAME;
-import static de.datenente.cyberente.root.UpdateSubcommand.NOTIFY;
-import static de.datenente.cyberente.root.UpdateSubcommand.OFF;
-import static de.datenente.cyberente.root.UpdateSubcommand.ON;
-import static de.datenente.cyberente.root.UpdateSubcommand.PRE_RELEASES;
-import static de.datenente.cyberente.root.UpdateSubcommand.SERVER;
+import static de.datenente.cyberente.updater.command.UpdateCommand.AUTO_RESTART;
+import static de.datenente.cyberente.updater.command.UpdateCommand.AUTO_UPDATE;
+import static de.datenente.cyberente.updater.command.UpdateCommand.CHECK;
+import static de.datenente.cyberente.updater.command.UpdateCommand.COUNTDOWN;
+import static de.datenente.cyberente.updater.command.UpdateCommand.DISABLE;
+import static de.datenente.cyberente.updater.command.UpdateCommand.EMPTY;
+import static de.datenente.cyberente.updater.command.UpdateCommand.ENABLE;
+import static de.datenente.cyberente.updater.command.UpdateCommand.HELP;
+import static de.datenente.cyberente.updater.command.UpdateCommand.INFO;
+import static de.datenente.cyberente.updater.command.UpdateCommand.INSTALL;
+import static de.datenente.cyberente.updater.command.UpdateCommand.INSTALL_MISSING;
+import static de.datenente.cyberente.updater.command.UpdateCommand.LIST;
+import static de.datenente.cyberente.updater.command.UpdateCommand.MAJOR_UPDATES;
+import static de.datenente.cyberente.updater.command.UpdateCommand.NOTIFY;
+import static de.datenente.cyberente.updater.command.UpdateCommand.OFF;
+import static de.datenente.cyberente.updater.command.UpdateCommand.ON;
+import static de.datenente.cyberente.updater.command.UpdateCommand.PRE_RELEASES;
+import static de.datenente.cyberente.updater.command.UpdateCommand.SERVER;
 
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import de.datenente.cyberente.commands.brigadier.Nodes;
@@ -70,8 +69,7 @@ final class UpdateNodes {
         this.updater = updater;
     }
 
-    LiteralArgumentBuilder<CommandSourceStack> node(Nodes nodes) {
-        LiteralArgumentBuilder<CommandSourceStack> update = nodes.literal(NAME, Updater.PERMISSION);
+    void addTo(LiteralArgumentBuilder<CommandSourceStack> update, Nodes nodes) {
         update.then(nodes.literal(HELP));
         update.then(nodes.literal(CHECK));
         update.then(nodes.literal(LIST).then(nodes.integer("page", 1, MAX_PAGE)));
@@ -89,7 +87,6 @@ final class UpdateNodes {
                 nodes, nodes.literal(PRE_RELEASES, UpdaterModule.MANAGE_PERMISSION), preReleaseChoices()));
         update.then(withOnOff(
                 nodes, nodes.literal(AUTO_RESTART, UpdaterModule.MANAGE_PERMISSION), List.of(EMPTY, COUNTDOWN)));
-        return update;
     }
 
     /** {@code server check|install [<version> [confirm]]}; the versions come from the last check. */

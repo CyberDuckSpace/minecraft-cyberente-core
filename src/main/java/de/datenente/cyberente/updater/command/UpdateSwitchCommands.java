@@ -21,20 +21,20 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
  * SOFTWARE.
  */
-package de.datenente.cyberente.root;
+package de.datenente.cyberente.updater.command;
 
-import static de.datenente.cyberente.root.UpdateSubcommand.AUTO_RESTART;
-import static de.datenente.cyberente.root.UpdateSubcommand.AUTO_UPDATE;
-import static de.datenente.cyberente.root.UpdateSubcommand.COUNTDOWN;
-import static de.datenente.cyberente.root.UpdateSubcommand.DISABLE;
-import static de.datenente.cyberente.root.UpdateSubcommand.EMPTY;
-import static de.datenente.cyberente.root.UpdateSubcommand.ENABLE;
-import static de.datenente.cyberente.root.UpdateSubcommand.INSTALL_MISSING;
-import static de.datenente.cyberente.root.UpdateSubcommand.NOTIFY;
-import static de.datenente.cyberente.root.UpdateSubcommand.OFF;
-import static de.datenente.cyberente.root.UpdateSubcommand.ON;
-import static de.datenente.cyberente.root.UpdateSubcommand.PRE_RELEASES;
-import static de.datenente.cyberente.root.UpdateSubcommand.SERVER;
+import static de.datenente.cyberente.updater.command.UpdateCommand.AUTO_RESTART;
+import static de.datenente.cyberente.updater.command.UpdateCommand.AUTO_UPDATE;
+import static de.datenente.cyberente.updater.command.UpdateCommand.COUNTDOWN;
+import static de.datenente.cyberente.updater.command.UpdateCommand.DISABLE;
+import static de.datenente.cyberente.updater.command.UpdateCommand.EMPTY;
+import static de.datenente.cyberente.updater.command.UpdateCommand.ENABLE;
+import static de.datenente.cyberente.updater.command.UpdateCommand.INSTALL_MISSING;
+import static de.datenente.cyberente.updater.command.UpdateCommand.NOTIFY;
+import static de.datenente.cyberente.updater.command.UpdateCommand.OFF;
+import static de.datenente.cyberente.updater.command.UpdateCommand.ON;
+import static de.datenente.cyberente.updater.command.UpdateCommand.PRE_RELEASES;
+import static de.datenente.cyberente.updater.command.UpdateCommand.SERVER;
 
 import de.datenente.cyberente.configuration.UpdaterConfig;
 import de.datenente.cyberente.messages.Messages;
@@ -47,7 +47,7 @@ import java.util.Optional;
 import java.util.function.Consumer;
 import org.bukkit.command.CommandSender;
 
-/** The switches of {@code /update}: changes in {@code updater.json}, see {@link UpdateSubcommand}. */
+/** The switches of {@code /update}: changes in {@code updater.json}, see {@link UpdateCommand}. */
 final class UpdateSwitchCommands {
 
     final UpdaterModule updater;

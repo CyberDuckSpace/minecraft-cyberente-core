@@ -59,7 +59,8 @@ class MessagesTest {
 
     static final List<String> DYNAMIC_PREFIXES = List.of();
     /** Only said by the plugins that build on the core. */
-    static final Set<String> FOR_OTHERS = Set.of("common.no-permission", "common.on", "common.off");
+    static final Set<String> FOR_OTHERS =
+            Set.of("common.no-permission", "common.on", "common.off", "features.group.travel");
 
     static boolean isKeyLiteral(String literal) {
         if (literal.startsWith("cyberente.")) return false;

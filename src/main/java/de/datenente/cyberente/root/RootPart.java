@@ -29,13 +29,13 @@ import io.papermc.paper.command.brigadier.CommandSourceStack;
 import java.util.List;
 import org.bukkit.command.CommandSender;
 
-/** A subcommand of {@code /cyberente}. It checks its permission itself. */
+/** A subcommand of a {@link RootCommand}. It checks its permission itself. */
 public interface RootPart {
 
     /** The words it is called with, in lower case; the first one is its name. */
     List<String> names();
 
-    /** @param args all arguments of {@code /cyberente}, the first one is one of the {@link #names} */
+    /** @param args all arguments of the command, the first one is one of the {@link #names} */
     void execute(CommandSender sender, String[] args);
 
     /** For the command tree, one per name. */
@@ -47,7 +47,7 @@ public interface RootPart {
     /**
      * A line in the list of commands.
      *
-     * @param name the words after the slash, e.g. {@code update}
+     * @param name the words after the slash, e.g. {@code space features}
      */
     record Entry(String name, String permission, String description, String usage) {}
 }

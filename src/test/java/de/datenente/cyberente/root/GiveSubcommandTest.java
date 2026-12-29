@@ -26,7 +26,9 @@ package de.datenente.cyberente.root;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
@@ -45,12 +47,15 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import net.kyori.adventure.text.Component;
+import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemFactory;
 import org.bukkit.inventory.ItemStack;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.MockedStatic;
 
 class GiveSubcommandTest {
 
@@ -67,7 +72,7 @@ class GiveSubcommandTest {
     @BeforeEach
     void tree() {
         Command command = mock(Command.class);
-        when(command.getName()).thenReturn("item");
+        when(command.getName()).thenReturn("give");
         Nodes nodes = new Nodes(command);
         this.car = this.dispatcher.register(GiveSubcommand.addChoices(
                 nodes.literal("car"), nodes, CHOICES, nodes.literal("player").build()));
@@ -128,14 +133,30 @@ class GiveSubcommandTest {
             made.add(words);
             return mock(ItemStack.class);
         });
+        when(messages.raw("command.give.usage")).thenReturn("/give \u2026");
         CommandSender sender = mock();
         GiveSubcommand give = new GiveSubcommand(items, mock(), messages);
         give.give(sender, List.of(), List.of("cyberente:car", "van", "RED", "80", "3"));
         give.give(sender, List.of(), List.of("cyberente:car", "3"));
         assertEquals(List.of(Map.of("model", "van", "color", "red", "kmh", "80"), Map.of()), made);
         give.give(sender, List.of(), List.of("cyberente:car", "red", "3", "4"));
-        verify(messages).send(sender, "give.usage", "cyberente:car");
+        verify(messages).send(sender, "common.usage", "/give \u2026");
         assertEquals(2, made.size());
+    }
+
+    @Test
+    void anUnknownItemIsNamedWithoutAListOfAllItems() {
+        Messages messages = mock();
+        ExtraItems items = new ExtraItems();
+        items.add("off", () -> false, () -> mock(ItemStack.class));
+        CommandSender sender = mock();
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
+            ItemFactory factory = mock();
+            when(factory.createItemStack(anyString())).thenThrow(new IllegalArgumentException());
+            bukkit.when(Bukkit::getItemFactory).thenReturn(factory);
+            new GiveSubcommand(items, mock(), messages).give(sender, List.of(), List.of("cyberente:off"));
+        }
+        verify(messages).send(sender, "give.not-found");
     }
 
     // region Messages

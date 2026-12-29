@@ -58,6 +58,20 @@ public final class SwitchCommands<S extends Enum<S> & Switch<S>> {
         this.messages = messages;
     }
 
+    /** What comes before {@code enable} and {@code disable}, with the slash. */
+    public String command() {
+        return this.list.command();
+    }
+
+    /** Who may use it; the command around it checks that. */
+    public String permission() {
+        return this.list.permission();
+    }
+
+    public String usage() {
+        return this.list.command() + " [enable|disable <funktion>]";
+    }
+
     /** @param words what was typed after the command */
     public void execute(CommandSender sender, List<String> words) {
         if (words.isEmpty()) {
@@ -67,17 +81,13 @@ public final class SwitchCommands<S extends Enum<S> & Switch<S>> {
         }
         String action = words.getFirst().toLowerCase(Locale.ROOT);
         if (words.size() != 2 || !action.equals(ENABLE) && !action.equals(DISABLE)) {
-            this.messages.send(sender, "common.usage", this.list.command() + " enable|disable [feature]");
+            this.messages.send(sender, "common.usage", usage());
             return;
         }
         String name = words.getLast();
         Optional<S> feature = this.list.switches().find(name);
         if (feature.isEmpty()) {
-            this.messages.send(
-                    sender,
-                    "features.not-found",
-                    name,
-                    String.join(", ", this.list.switches().words()));
+            this.messages.send(sender, "features.unknown", name);
             return;
         }
         this.scheduler.runGlobal(() -> change(sender, feature.get(), action.equals(ENABLE)));

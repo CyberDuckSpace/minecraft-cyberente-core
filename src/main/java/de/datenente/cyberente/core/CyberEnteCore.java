@@ -28,13 +28,10 @@ import de.datenente.cyberente.configuration.MySQLConfig;
 import de.datenente.cyberente.configuration.WorldsConfig;
 import de.datenente.cyberente.features.SwitchBoard;
 import de.datenente.cyberente.features.Switches;
-import de.datenente.cyberente.friends.Friends;
 import de.datenente.cyberente.hibernate.Databases;
 import de.datenente.cyberente.inventories.GroupInventories;
 import de.datenente.cyberente.inventories.GroupInventoryListener;
 import de.datenente.cyberente.inventories.LockedItemsListener;
-import de.datenente.cyberente.invsee.InvseeCommand;
-import de.datenente.cyberente.invsee.InvseeListener;
 import de.datenente.cyberente.items.ExtraItems;
 import de.datenente.cyberente.items.ExtraRegistry;
 import de.datenente.cyberente.items.ItemListSender;
@@ -46,6 +43,7 @@ import de.datenente.cyberente.menu.PluginTab;
 import de.datenente.cyberente.menu.SlotPictures;
 import de.datenente.cyberente.menu.TextPage;
 import de.datenente.cyberente.messages.Messages;
+import de.datenente.cyberente.messages.MovedTexts;
 import de.datenente.cyberente.money.CoinItems;
 import de.datenente.cyberente.money.MoneyModule;
 import de.datenente.cyberente.money.MoneyService;
@@ -62,17 +60,20 @@ import de.datenente.cyberente.preferences.SettingStore;
 import de.datenente.cyberente.preferences.SettingTable;
 import de.datenente.cyberente.restart.CriticalWork;
 import de.datenente.cyberente.restart.ServerRestart;
+import de.datenente.cyberente.root.FeaturesSubcommand;
+import de.datenente.cyberente.root.GiveCommand;
+import de.datenente.cyberente.root.GiveSubcommand;
 import de.datenente.cyberente.root.RootCommand;
-import de.datenente.cyberente.root.SwitchSubcommand;
+import de.datenente.cyberente.root.RootPart;
+import de.datenente.cyberente.root.VersionSubcommand;
 import de.datenente.cyberente.scheduler.PaperFoliaTaskScheduler;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import de.datenente.cyberente.settings.MenuAreas;
 import de.datenente.cyberente.settings.PlayerSettings;
 import de.datenente.cyberente.settings.SettingsCommand;
-import de.datenente.cyberente.summon.SummonCommand;
-import de.datenente.cyberente.travel.TravelBlindness;
 import de.datenente.cyberente.updater.UpdateNotifyListener;
 import de.datenente.cyberente.updater.UpdaterModule;
+import de.datenente.cyberente.updater.command.UpdateCommand;
 import de.datenente.cyberente.updater.pack.ResourcePackListener;
 import de.datenente.cyberente.utils.Shutdown;
 import de.datenente.cyberente.utils.worlds.WorldTypes;
@@ -106,11 +107,15 @@ public final class CyberEnteCore extends JavaPlugin {
     /** Texts of CyberEnte, which had those of the core before. */
     private static final String OLD_MESSAGES_FILE = "messages.json";
 
+    /** For the switches of the core and those of CyberEnte, and for {@code /core}. */
+    public static final String FEATURES_PERMISSION = "cyberente.features";
+
+    private static final String ROOT_NAME = "core";
+
     /** Kinds of worlds; other plugins add theirs. Also needed before {@link #onEnable()}. */
     private final WorldTypes worldTypes = WorldTypes.bundled();
 
     private final CriticalWork criticalWork = new CriticalWork();
-    private final InvseeListener invseeListener = new InvseeListener();
     /** CyberEnte tells it who is AFK. */
     private final AfkState afkState = new AfkState();
 
@@ -157,23 +162,19 @@ public final class CyberEnteCore extends JavaPlugin {
     /** {@code /settings}; other plugins add their entries. */
     private PlayerSettings playerSettings;
 
-    @Getter(AccessLevel.NONE)
-    private Command settingsCommand;
+    /** Those the core registers itself, without {@link #rootCommand}. */
+    private List<Command> commands = List.of();
 
-    @Getter(AccessLevel.NONE)
-    private Command summonCommand;
+    /** {@code /give} with our items, for CyberEnte: it extends the one of Minecraft. */
+    private Command giveCommand;
 
     private GroupInventories groupInventories;
-    private InvseeCommand invseeCommand;
     private ServerRestart serverRestart;
     private UpdaterModule updaterModule;
     private Network network;
 
     @Getter(AccessLevel.NONE)
     private @Nullable Parties parties;
-
-    @Getter(AccessLevel.NONE)
-    private @Nullable Friends friends;
 
     /** How the names of players look. */
     private PlayerNames playerNames;
@@ -184,10 +185,15 @@ public final class CyberEnteCore extends JavaPlugin {
     /** NPCs of {@code /npc}; other plugins add what they can do. */
     private Npcs npcs;
 
+    /** {@code /core}. */
     private RootCommand rootCommand;
+
+    /** Parts of {@code /cyberente} for what is in the core; CyberEnte adds them. */
+    private final List<RootPart> cyberEnteParts = new ArrayList<>();
+
     private final ExtraItems extraItems = new ExtraItems();
 
-    /** What {@code /summon} makes appear; each gets the place and is called on its region. */
+    /** What {@code /summon} of CyberEnte makes appear; each gets the place and is called on its region. */
     private final ExtraRegistry<Consumer<Location>> summonables = new ExtraRegistry<>();
 
     @Getter(AccessLevel.NONE)
@@ -210,6 +216,7 @@ public final class CyberEnteCore extends JavaPlugin {
 
         this.messages = new Messages(CyberEnteCore.class, logger, dataFolder);
         this.messages.takeOver(this.folder.old().resolve(OLD_MESSAGES_FILE));
+        MovedTexts.toCyberEnte(dataFolder, this.folder.old(), logger);
         this.messages.load();
         this.coreConfig = new CoreConfig(logger, dataFolder, this.folder.old());
         this.mySQLConfig = new MySQLConfig(logger, dataFolder);
@@ -239,7 +246,6 @@ public final class CyberEnteCore extends JavaPlugin {
         this.menuAreas = new MenuAreas(this.settingStore);
         this.playerSettings =
                 new PlayerSettings(this.taskScheduler, this.settingStore, this.menus, this.menuAreas, this.messages);
-        this.settingsCommand = new SettingsCommand(this.playerSettings, this.messages);
 
         this.serverRestart = new ServerRestart(
                 logger,
@@ -266,26 +272,8 @@ public final class CyberEnteCore extends JavaPlugin {
                 this.taskScheduler,
                 logger));
         listen(new ItemListSender(this, this.extraItems, this.resourcePackPlayers::hasPack));
-        this.summonCommand = new SummonCommand(this.summonables, this.taskScheduler, this.messages);
-        this.rootCommand = new RootCommand(
-                this.updaterModule,
-                this.serverRestart,
-                new TextPage(this.menus),
-                this.bedrockPlayers,
-                this.extraItems,
-                this.taskScheduler,
-                this.messages);
-        this.rootCommand.add(new SwitchSubcommand(
-                this.switchBoard.add(
-                        this.pluginTab, SwitchSubcommand.PERMISSION, "/cyberente", this.switches, this.messages),
-                this.messages));
+        registerCommands();
         if (this.switches.isOn(CoreFeature.WHITELIST)) startWhitelist();
-        getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> {
-            BrigadierCommands.register(
-                    event.registrar(),
-                    List.of(this.rootCommand, this.rootCommand.getUpdateCommand(), this.settingsCommand));
-            for (Command command : extendedCommands()) BrigadierCommands.extend(event.registrar(), command);
-        });
         this.playerNames = new PlayerNames(
                 this.messages, this::isHidden, player -> getParties().flatMap(found -> found.of(player)));
         // The network comes later, but before the first world
@@ -311,9 +299,34 @@ public final class CyberEnteCore extends JavaPlugin {
         this.network.start(this.npcs);
         this.shutdown.add("network", this.network::stop);
         if (this.switches.isOn(CoreFeature.PARTY)) startParties();
-        if (this.switches.isOn(CoreFeature.FRIENDS)) startFriends();
         if (this.switches.isOn(CoreFeature.NAMES)) startNames();
-        if (this.switches.isOn(CoreFeature.BLINDNESS)) startBlindness();
+    }
+
+    /** {@code /core}, {@code /update} and {@code /settings}; those of the other parts are for CyberEnte. */
+    private void registerCommands() {
+        this.rootCommand = new RootCommand(
+                        ROOT_NAME,
+                        List.of(),
+                        FEATURES_PERMISSION,
+                        this.messages.raw("command.core.description"),
+                        this.pluginTab.name(),
+                        this.messages)
+                .add(new FeaturesSubcommand(
+                        this.switchBoard.add(
+                                this.pluginTab, FEATURES_PERMISSION, "/core features", this.switches, this.messages),
+                        this.messages))
+                .add(new VersionSubcommand(ROOT_NAME, FEATURES_PERMISSION, this.messages));
+        this.commands = List.of(
+                new UpdateCommand(this.updaterModule, this.messages, new TextPage(this.menus), this.bedrockPlayers),
+                new SettingsCommand(this.playerSettings, this.messages));
+        GiveSubcommand give = new GiveSubcommand(this.extraItems, this.taskScheduler, this.messages);
+        this.giveCommand = new GiveCommand(give, this.messages);
+        this.cyberEnteParts.add(give);
+        List<Command> registered = new ArrayList<>(this.commands);
+        registered.add(this.rootCommand);
+        getLifecycleManager()
+                .registerEventHandler(
+                        LifecycleEvents.COMMANDS, event -> BrigadierCommands.register(event.registrar(), registered));
     }
 
     /** Players of other servers never are: those do not tell about them. */
@@ -332,7 +345,7 @@ public final class CyberEnteCore extends JavaPlugin {
                 this.taskScheduler,
                 this.messages,
                 this.bedrockPlayers);
-        this.rootCommand.add(this.whitelistModule.start(this));
+        this.cyberEnteParts.add(this.whitelistModule.start(this));
         this.shutdown.add("whitelist", this.whitelistModule::stop);
     }
 
@@ -360,31 +373,15 @@ public final class CyberEnteCore extends JavaPlugin {
                 this.network,
                 this.taskScheduler,
                 this.messages,
-                peopleMenus(),
+                getPeopleMenus(),
                 this.bedrockPlayers,
                 this.playerNames);
         this.parties.start();
         this.shutdown.add("parties", this.parties::stop);
     }
 
-    private void startFriends() {
-        this.friends = new Friends(
-                this,
-                this.databases,
-                this.coreConfig.getSharedDatabase(),
-                this.network,
-                this.taskScheduler,
-                this.messages,
-                peopleMenus(),
-                this.playerSettings,
-                this.bedrockPlayers,
-                this.playerNames);
-        this.friends.start();
-        this.shutdown.add("friends", this.friends::stop);
-    }
-
-    /** Party and friends. */
-    private Menus peopleMenus() {
+    /** For the menus of party and friends. */
+    public Menus getPeopleMenus() {
         return areaMenus("people", "settings.area.people", Material.PLAYER_HEAD);
     }
 
@@ -401,30 +398,22 @@ public final class CyberEnteCore extends JavaPlugin {
         this.shutdown.add("names", this.nameModule::stop);
     }
 
-    private void startBlindness() {
-        TravelBlindness blindness = new TravelBlindness(this.messages);
-        this.playerSettings.add(blindness.setting());
-        listen(blindness);
-    }
-
-    /** Commands of Minecraft the core adds something to. */
-    private List<Command> extendedCommands() {
-        List<Command> commands = new ArrayList<>(this.rootCommand.getItemCommands());
-        commands.add(this.summonCommand);
-        return commands;
-    }
-
-    /** The commands the core has registered itself, for the help of CyberEnte; it has those of the root command already. */
+    /** The commands the core has registered itself, for the help of CyberEnte; without {@code /core}. */
     public List<Command> getCommands() {
-        List<Command> commands = new ArrayList<>();
-        commands.add(this.settingsCommand);
-        commands.addAll(extendedCommands());
-        commands.addAll(this.npcs.getCommands());
-        commands.addAll(this.network.getCommands());
-        if (this.parties != null) commands.addAll(this.parties.getCommands());
-        if (this.friends != null) commands.addAll(this.friends.getCommands());
-        if (this.moneyModule != null) commands.addAll(this.moneyModule.getCommands());
-        return List.copyOf(commands);
+        List<Command> all = new ArrayList<>(this.commands);
+        all.addAll(this.network.getCommands());
+        return List.copyOf(all);
+    }
+
+    /**
+     * The commands of the party, the money and the NPCs. In the game they belong to CyberEnte, which registers them; the
+     * code is here, because Space uses the same.
+     */
+    public List<Command> getCyberEnteCommands() {
+        List<Command> all = new ArrayList<>(this.npcs.getCommands());
+        if (this.parties != null) all.addAll(this.parties.getCommands());
+        if (this.moneyModule != null) all.addAll(this.moneyModule.getCommands());
+        return List.copyOf(all);
     }
 
     /** The money of the players; empty if it is switched off in {@code config.json}. */
@@ -442,15 +431,9 @@ public final class CyberEnteCore extends JavaPlugin {
         return Optional.ofNullable(this.parties);
     }
 
-    /** Friends of players on all servers; empty if they are switched off in {@code config.json}. */
-    public Optional<Friends> getFriends() {
-        return Optional.ofNullable(this.friends);
-    }
-
     /**
-     * Own inventory per world group and {@code /invsee}. CyberEnte calls it once its {@code config.json} is read: an old
-     * {@code storage.json} has settings for both files and is renamed here. CyberEnte also registers the command, Paper
-     * only allows that while a plugin is being enabled.
+     * Own inventory per world group. CyberEnte calls it once its {@code config.json} is read: an old {@code storage.json}
+     * has settings for both files and is renamed here.
      */
     public void startInventories() {
         if (this.groupInventories != null) throw new IllegalStateException("Inventories are already started");
@@ -461,13 +444,9 @@ public final class CyberEnteCore extends JavaPlugin {
         listen(new GroupInventoryListener(this.groupInventories));
         listen(new LockedItemsListener(this.groupInventories));
         this.groupInventories.start();
-        this.invseeCommand = new InvseeCommand(
-                this.databases.getPlayerDatabase(), this.groupInventories.access(), this.taskScheduler, this.messages);
-        listen(this.invseeListener);
         // Folia: players are on other threads, the last copy is at most a few minutes old
         if (!this.platform.supportsWorldEntityIteration()) return;
         this.shutdown.add("inventory copies", this.groupInventories::copyAll);
-        this.shutdown.add("invsee", this.invseeListener::stop);
     }
 
     /** The folder of CyberEnte, only for CyberEnte-Space up to 0.2.2. */

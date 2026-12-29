@@ -42,8 +42,8 @@ class VersionSubcommandTest {
         Messages messages = mock(Messages.class);
         CommandSender sender = mock(CommandSender.class);
         Map<String, String> running = Map.of("CyberEnte-Core", "3.1.1", "CyberEnte-Space", "0.2.3");
-        VersionSubcommand command =
-                new VersionSubcommand(name -> Optional.ofNullable(running.get(name)), "Paper 26.3", messages);
+        VersionSubcommand command = new VersionSubcommand(
+                "space", "", name -> Optional.ofNullable(running.get(name)), "Paper 26.3", messages);
 
         command.execute(sender, new String[] {"version"});
 

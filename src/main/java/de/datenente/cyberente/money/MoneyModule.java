@@ -23,7 +23,6 @@
  */
 package de.datenente.cyberente.money;
 
-import de.datenente.cyberente.commands.brigadier.BrigadierCommands;
 import de.datenente.cyberente.hibernate.Databases;
 import de.datenente.cyberente.hibernate.PluginDatabase;
 import de.datenente.cyberente.items.ExtraItems;
@@ -34,7 +33,6 @@ import de.datenente.cyberente.npc.Npcs;
 import de.datenente.cyberente.platform.AfkState;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import de.datenente.cyberente.utils.TimeFormat;
-import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -120,7 +118,6 @@ public final class MoneyModule implements Listener {
         this.earnings = new MoneyEarnings(this.service, database, server, Clock.system(TimeFormat.ZONE), this::tell);
     }
 
-    /** Only while {@code plugin} is being enabled: Paper does not take commands later. */
     public void start(Plugin plugin, Databases databases, Npcs npcs, ExtraItems items) {
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
         CoinMenu coinMenu = this.startCoins(plugin, items);
@@ -140,10 +137,6 @@ public final class MoneyModule implements Listener {
         npcs.register(new BankNpc(bank, this.messages));
         if (settings.bank()) all.add(new BankCommand(bank, this.messages));
         this.commands = List.copyOf(all);
-        plugin.getLifecycleManager()
-                .registerEventHandler(
-                        LifecycleEvents.COMMANDS,
-                        event -> BrigadierCommands.register(event.registrar(), this.commands));
         if (plugin.getServer().getPluginManager().getPlugin(VaultLink.PLUGIN) != null) {
             VaultLink.register(plugin, this.service);
         }

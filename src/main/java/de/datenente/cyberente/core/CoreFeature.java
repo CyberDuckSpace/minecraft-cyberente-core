@@ -24,17 +24,13 @@
 package de.datenente.cyberente.core;
 
 import de.datenente.cyberente.features.Switch;
-import java.util.Arrays;
-import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
 
-/** What is off until an admin switches it on, in {@code config.json} or with {@code /cyberente enable}. */
+/** What is off until an admin switches it on, in {@code config.json} or with {@code /core features}. */
 public enum CoreFeature implements Switch<CoreFeature> {
     PARTY("party", "core.feature.party", "features.group.people", CoreObject::getParty),
-    FRIENDS("friends", "core.feature.friends", "features.group.people", CoreObject::getFriends),
     NAMES("names", "core.feature.names", "features.group.people", CoreObject::getNames),
-    BLINDNESS("blindness", "core.feature.blindness", "features.group.travel", CoreObject::getBlindness),
     NPC("npc", "core.feature.npc", "features.group.admin", CoreObject::getNpc),
     COINS("coins", "core.feature.coins", "features.group.economy", CoreObject::getCoins),
     WHITELIST("whitelist", "core.feature.whitelist", "features.group.admin", CoreObject::getWhitelist);
@@ -72,16 +68,6 @@ public enum CoreFeature implements Switch<CoreFeature> {
     @Override
     public boolean needsRestart() {
         return true;
-    }
-
-    public static List<String> ids() {
-        return Arrays.stream(values()).map(CoreFeature::id).toList();
-    }
-
-    public static Optional<CoreFeature> byId(String id) {
-        return Arrays.stream(values())
-                .filter(feature -> feature.id.equalsIgnoreCase(id))
-                .findFirst();
     }
 
     CoreObject.Switch in(CoreObject config) {
