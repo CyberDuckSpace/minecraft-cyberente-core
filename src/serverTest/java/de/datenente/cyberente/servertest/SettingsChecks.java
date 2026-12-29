@@ -24,8 +24,12 @@
 package de.datenente.cyberente.servertest;
 
 import de.datenente.cyberente.core.CyberEnteCore;
+import de.datenente.cyberente.menu.MenuArea;
 import de.datenente.cyberente.menu.MenuDialogs;
+import de.datenente.cyberente.menu.MenuIcon;
 import de.datenente.cyberente.menu.MenuStyle;
+import de.datenente.cyberente.menu.PluginTab;
+import de.datenente.cyberente.settings.MenuAreas;
 import de.datenente.cyberente.settings.PlayerSetting;
 import io.papermc.paper.registry.data.dialog.input.DialogInput;
 import java.util.List;
@@ -65,6 +69,7 @@ final class SettingsChecks {
         this.test.check("the settings change the style of menus", this::changesTheStyle);
         this.test.check("a line in the chat works once", this::clicksOnce);
         this.test.check("other plugins add settings", this::takesOtherSettings);
+        this.test.check("an area has its own style and settings", this::changesAnArea);
         this.test.check("the blindness of travels can be switched off", this::switchesBlindness);
         this.test.check("a menu with inputs stays a dialog", this::keepsInputs);
         this.test.check("Bedrock gets no menus in the chat", this::keepsBedrockOutOfTheChat);
@@ -144,6 +149,38 @@ final class SettingsChecks {
         CoreServerTest.isTrue(!player.lastMessage().contains("Geheim"), "shows a hidden setting");
         player.click(player.line("Schalter"));
         CoreServerTest.eventually(() -> player.lastMessage().contains("Schalter: an"), "not switched");
+    }
+
+    private void changesAnArea() throws Exception {
+        MenuAreas areas = this.core.getMenuAreas();
+        PluginTab plugin = new PluginTab("test", Component.text("Testplugin"), MenuIcon.of(Material.STONE));
+        MenuArea area =
+                areas.add(plugin, new MenuArea("test", Component.text("Prüfbereich"), MenuIcon.of(Material.STONE)));
+        areas.addSetting(
+                area,
+                new PlayerSetting(
+                        Component.text("Tasten"),
+                        Material.LEVER,
+                        viewer -> Component.text("eigene"),
+                        viewer -> true,
+                        (viewer, reopen) -> reopen.run()));
+
+        FakePlayer player = new FakePlayer(this.test);
+        execute(player, "menu", "chat");
+        player.click(player.line("Einzelne Bereiche"));
+        TimeUnit.MILLISECONDS.sleep(500);
+        // Only with areas of the core there are tabs
+        if (!player.lastMessage().contains("Prüfbereich")) player.click(player.line("Testplugin"));
+        CoreServerTest.eventually(
+                () -> player.lastMessage().contains("Prüfbereich: Standard (Chat)"), "no area in the list");
+        player.click(player.line("Prüfbereich"));
+        CoreServerTest.eventually(() -> player.lastMessage().contains("Tasten: eigene"), "no settings of the area");
+        player.click(player.line("Inventar"));
+        CoreServerTest.eventually(() -> player.lastMessage().contains("\u2714 Inventar"), "not chosen");
+        CoreServerTest.isTrue(area.styleOf(player.player()) == MenuStyle.CHEST, "not saved");
+        CoreServerTest.isTrue(MenuStyle.of(player.player()) == MenuStyle.CHAT, "changed the standard");
+        player.click(player.line("Standard"));
+        CoreServerTest.eventually(() -> area.chosen(player.player()).isEmpty(), "not back to the standard");
     }
 
     private void switchesBlindness() throws Exception {

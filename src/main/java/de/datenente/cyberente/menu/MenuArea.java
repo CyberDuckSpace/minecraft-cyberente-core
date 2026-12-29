@@ -37,8 +37,8 @@ import org.bukkit.persistence.PersistentDataType;
 
 /**
  * Menus that belong together, for example those of the party. The player chooses in {@code /settings} how they look;
- * without a choice they look like all others (the standard, {@link MenuStyle#of}). {@link MenuAreas#add} puts an area
- * there, {@link Menus#in} shows its menus. Everything about a player runs on his thread.
+ * without a choice they look like all others (the standard, {@link MenuStyle#of}). {@code MenuAreas#add} puts an
+ * area there, {@link Menus#in} shows its menus. Everything about a player runs on his thread.
  *
  * @param id saved with the player, so it never changes: lower case letters, digits, {@code -} and {@code _}
  * @param extras styles only this area has

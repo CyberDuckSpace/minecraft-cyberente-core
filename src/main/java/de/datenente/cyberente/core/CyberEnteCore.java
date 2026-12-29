@@ -37,10 +37,10 @@ import de.datenente.cyberente.items.ExtraItems;
 import de.datenente.cyberente.items.ExtraRegistry;
 import de.datenente.cyberente.items.ItemListSender;
 import de.datenente.cyberente.menu.MenuArea;
-import de.datenente.cyberente.menu.MenuAreas;
 import de.datenente.cyberente.menu.MenuDialogs;
 import de.datenente.cyberente.menu.MenuIcon;
 import de.datenente.cyberente.menu.Menus;
+import de.datenente.cyberente.menu.PluginTab;
 import de.datenente.cyberente.menu.SlotPictures;
 import de.datenente.cyberente.menu.TextPage;
 import de.datenente.cyberente.messages.Messages;
@@ -62,6 +62,7 @@ import de.datenente.cyberente.root.RootCommand;
 import de.datenente.cyberente.root.SwitchSubcommand;
 import de.datenente.cyberente.scheduler.PaperFoliaTaskScheduler;
 import de.datenente.cyberente.scheduler.TaskScheduler;
+import de.datenente.cyberente.settings.MenuAreas;
 import de.datenente.cyberente.settings.PlayerSettings;
 import de.datenente.cyberente.settings.SettingsCommand;
 import de.datenente.cyberente.summon.SummonCommand;
@@ -124,7 +125,10 @@ public final class CyberEnteCore extends JavaPlugin {
     /** Shows menus with the texts of the core. */
     private Menus menus;
 
-    /** Menus with a style of their own in {@code /settings}; other plugins add theirs. */
+    /** The core in the menus all plugins share. */
+    private PluginTab pluginTab;
+
+    /** The areas of {@code /settings}; other plugins add theirs. */
     private final MenuAreas menuAreas = new MenuAreas();
 
     /** Pictures in inventories with real items: what they are for and what belongs into a slot. */
@@ -204,6 +208,7 @@ public final class CyberEnteCore extends JavaPlugin {
         listen(Menus.chestClicks());
         this.slotPictures = new SlotPictures(this.taskScheduler);
         listen(this.slotPictures);
+        this.pluginTab = new PluginTab("core", this.messages.text("plugin.core"), MenuIcon.of(Material.NETHER_STAR));
         this.playerSettings = new PlayerSettings(this.taskScheduler, this.menus, this.menuAreas, this.messages);
         this.settingsCommand = new SettingsCommand(this.playerSettings, this.messages);
 
@@ -265,7 +270,9 @@ public final class CyberEnteCore extends JavaPlugin {
                 this.coreConfig.getSharedDatabase(),
                 this.taskScheduler,
                 this.messages,
-                this.menus,
+                this.coreConfig.getNetworkSettings().enabled()
+                        ? areaMenus("travel", "settings.area.travel", Material.COMPASS)
+                        : this.menus,
                 this.bedrockPlayers,
                 this.playerNames);
         this.network.start(this.npcs);
@@ -304,7 +311,7 @@ public final class CyberEnteCore extends JavaPlugin {
                 this.coreConfig.isEnabled(CoreFeature.COINS),
                 this.taskScheduler,
                 this.messages,
-                this.menus,
+                areaMenus("trade", "settings.area.trade", Material.EMERALD),
                 this.afkState,
                 this.playerNames);
         this.moneyModule.start(this, this.databases, this.npcs, this.extraItems);
@@ -318,7 +325,7 @@ public final class CyberEnteCore extends JavaPlugin {
                 this.network,
                 this.taskScheduler,
                 this.messages,
-                areaMenus("party", "party.menu.title", Material.CAKE),
+                peopleMenus(),
                 this.bedrockPlayers,
                 this.playerNames);
         this.parties.start();
@@ -332,16 +339,22 @@ public final class CyberEnteCore extends JavaPlugin {
                 this.network,
                 this.taskScheduler,
                 this.messages,
-                areaMenus("friends", "friend.menu.title", Material.PLAYER_HEAD),
+                peopleMenus(),
                 this.playerSettings,
                 this.bedrockPlayers,
                 this.playerNames);
         this.friends.start();
     }
 
+    /** Party and friends. */
+    private Menus peopleMenus() {
+        return areaMenus("people", "settings.area.people", Material.PLAYER_HEAD);
+    }
+
     /** Menus the player can choose an own style for. */
     private Menus areaMenus(String id, String nameKey, Material icon) {
-        return this.menus.in(this.menuAreas.add(new MenuArea(id, this.messages.text(nameKey), MenuIcon.of(icon))));
+        MenuArea area = new MenuArea(id, this.messages.text(nameKey), MenuIcon.of(icon));
+        return this.menus.in(this.menuAreas.share(this.pluginTab, area));
     }
 
     private void startNames() {

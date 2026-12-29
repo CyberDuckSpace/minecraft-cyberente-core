@@ -23,7 +23,10 @@
  */
 package de.datenente.cyberente.settings;
 
+import de.datenente.cyberente.menu.MenuEntry;
+import de.datenente.cyberente.messages.Messages;
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import net.kyori.adventure.text.Component;
@@ -44,4 +47,14 @@ public record PlayerSetting(
         Material icon,
         Function<Player, Component> value,
         Predicate<Player> shown,
-        BiConsumer<Player, Runnable> onClick) {}
+        BiConsumer<Player, Runnable> onClick) {
+
+    /** @param again shows the menu the button is in, from any thread */
+    MenuEntry button(Messages messages, Player player, Consumer<Player> again) {
+        Component text = messages.text("settings.entry", this.label, this.value.apply(player));
+        return MenuEntry.of(text, this.icon, clicker -> {
+            // The menu may be older than his rights
+            if (this.shown.test(clicker)) this.onClick.accept(clicker, () -> again.accept(clicker));
+        });
+    }
+}

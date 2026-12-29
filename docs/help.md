@@ -10,7 +10,7 @@ dort, solange Geld, Bank, Geld als Item, Netzwerk, Party, Freunde, Whitelist, da
   `/settings menu <dialog|chest|chat>`.
 - Die Wahl gilt auf diesem Server als Standard für alle Menüs. Menüs mit Eingabefeldern bleiben Formulare. Den Chat gibt es nur
   auf Java.
-- Mit „Menüs je Bereich“ wählst du für einzelne Bereiche etwas Eigenes, zum Beispiel die Party als Inventar und den Rest als Formular.
+- Unter „Einzelne Bereiche“ wählst du für jeden Bereich etwas Eigenes, zum Beispiel Party und Freunde als Inventar und den Rest als Formular.
 - Aussehen deines Namens: fertige Farben und Verläufe oder ein eigener Stil mit Tags wie `<gradient:#00e5ff:#69f0ae><bold>`. Zu
   sehen im Chat, in der Spielerliste und in Meldungen.
 - Bist du in einer Party, steht ein Zeichen neben deinem Namen. Das schaltest du mit „Party am Namen zeigen“ ab.

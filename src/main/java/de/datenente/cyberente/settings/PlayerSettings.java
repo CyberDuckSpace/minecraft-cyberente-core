@@ -24,7 +24,6 @@
 package de.datenente.cyberente.settings;
 
 import de.datenente.cyberente.menu.Menu;
-import de.datenente.cyberente.menu.MenuAreas;
 import de.datenente.cyberente.menu.MenuEntry;
 import de.datenente.cyberente.menu.MenuStyle;
 import de.datenente.cyberente.menu.Menus;
@@ -33,13 +32,12 @@ import de.datenente.cyberente.scheduler.TaskScheduler;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
-import net.kyori.adventure.text.Component;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
 
 /**
- * What a player can choose for himself ({@code /settings}). The first entries are how he sees menus, other plugins add
- * theirs while they are being enabled:
+ * What a player can choose for himself ({@code /settings}). The first page has what counts everywhere, the areas
+ * ({@link MenuAreas}) are behind it. Other plugins add their settings while they are being enabled:
  *
  * <pre>{@code
  * core.getPlayerSettings().add(new PlayerSetting(
@@ -62,6 +60,7 @@ public final class PlayerSettings {
     private final Menus menus;
     private final Messages messages;
     private final MenuStyleSetting menuStyle;
+    private final AreaPages areaPages;
     private final List<PlayerSetting> settings = new CopyOnWriteArrayList<>();
 
     public PlayerSettings(TaskScheduler scheduler, Menus menus, MenuAreas areas, Messages messages) {
@@ -70,10 +69,10 @@ public final class PlayerSettings {
         this.messages = messages;
         this.menuStyle = new MenuStyleSetting(menus, messages);
         add(this.menuStyle.entry());
-        add(new MenuAreaSetting(areas, menus, messages).entry());
+        this.areaPages = new AreaPages(scheduler, areas, menus, messages);
     }
 
-    /** Adds an entry below the others. */
+    /** Adds an entry to the first page. What only counts in an area belongs there: {@link MenuAreas#addSetting}. */
     public void add(PlayerSetting setting) {
         this.settings.add(setting);
     }
@@ -89,23 +88,16 @@ public final class PlayerSettings {
      * @param back opens that menu; null for a button that only closes
      */
     public void open(Player player, @Nullable Consumer<Player> back) {
+        Consumer<Player> again = clicker -> reopen(clicker, back).run();
         List<MenuEntry> buttons = this.settings.stream()
                 .filter(setting -> setting.shown().test(player))
-                .map(setting -> button(player, setting, back))
+                .map(setting -> setting.button(this.messages, player, again))
                 .toList();
         Menu.Builder menu =
                 Menu.list(this.messages.text("settings.title")).buttons(buttons).oneColumn();
+        this.areaPages.entry(player, clicker -> this.open(clicker, back)).ifPresent(menu::button);
         if (back != null) menu.back(back);
         this.menus.show(player, menu.build());
-    }
-
-    private MenuEntry button(Player player, PlayerSetting setting, @Nullable Consumer<Player> back) {
-        Component label = this.messages.text(
-                "settings.entry", setting.label(), setting.value().apply(player));
-        return MenuEntry.of(label, setting.icon(), clicker -> {
-            // The menu may be older than his rights
-            if (setting.shown().test(clicker)) setting.onClick().accept(clicker, reopen(clicker, back));
-        });
     }
 
     private Runnable reopen(Player player, @Nullable Consumer<Player> back) {

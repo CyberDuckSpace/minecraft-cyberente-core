@@ -65,6 +65,25 @@ core.getSlotPictures().open(player, inventory, List.of(
   Resource-Pack, das Spiel selbst kann Items nicht durchsichtig zeigen.
 - Eigene Listener für Klicks und Schließen sehen nur echte Items, außer bei `EventPriority.LOWEST`. Sonst vorher `SlotPictures.isPicture(item)` fragen.
 
+## Bereiche in `/settings`
+
+Die erste Seite von `/settings` hat, was überall gilt. Dahinter stehen die Bereiche, nach Plugins getrennt: Jeder Bereich zeigt seine Menüs wie der Standard, bis
+der Spieler etwas Eigenes wählt.
+
+```java
+PluginTab space = new PluginTab("space", messages.text(NAME), MenuIcon.of(Material.ENDER_EYE));
+MenuArea vehicles = core.getMenuAreas().add(space, new MenuArea("vehicles", messages.text(TITLE), icon,
+        new ExtraStyle("bar", messages.text(BAR), barIcon)));
+core.getMenuAreas().addSetting(vehicles, keys);   // eine PlayerSetting, die nur hier gilt
+Menus menus = core.getMenus().in(vehicles);       // zeigt Menüs in der Art dieses Bereichs
+```
+
+- Anmelden in `onEnable`, einmal je Bereich. Die id steht beim Spieler und ändert sich nie.
+- **Gemeinsame Bereiche** meldet man mit `share(…)` an, wer zuerst kommt, gibt Name und Bild: `people` (Party und Freunde), `trade` (Shop und Handel),
+  `travel` (Reiseziele).
+- `ExtraStyle` ist eine Art, die nur dieser Bereich hat. Was sie tut, macht das Plugin und fragt `area.styleOf(player)`.
+- Was überall gilt, kommt mit `core.getPlayerSettings().add(…)` auf die erste Seite.
+
 ## Alte Menüs
 
 `MenuDialogs` beschreibt Menüs mit den Teilen eines Formulars von Paper. Es ist abgelöst und bleibt nur, bis CyberEnte und Space umgestellt sind.

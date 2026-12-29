@@ -23,35 +23,24 @@
  */
 package de.datenente.cyberente.menu;
 
-import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Consumer;
+import net.kyori.adventure.text.Component;
+import org.bukkit.entity.Player;
 
-/** The areas a player can choose a style for in {@code /settings}. Plugins add theirs while they are being enabled. */
-public final class MenuAreas {
+/**
+ * A plugin in the menus all plugins share: the areas of {@code /settings} and the switches. Each plugin has one.
+ *
+ * @param id lower case, for example {@code space}
+ */
+public record PluginTab(String id, Component name, MenuIcon icon) {
 
-    private final List<MenuArea> areas = new CopyOnWriteArrayList<>();
-
-    /** @return the same area, for {@link Menus#in} */
-    public MenuArea add(MenuArea area) {
-        if (this.areas.stream().anyMatch(other -> other.id().equals(area.id()))) {
-            throw new IllegalArgumentException("There already is an area " + area.id());
-        }
-        this.areas.add(area);
-        return area;
+    /** Its button in a list of tabs; the click shows what is in there. */
+    public MenuEntry entry(boolean open, Consumer<Player> onClick) {
+        return MenuEntry.of(this.name, this.icon, onClick).withChosen(open);
     }
 
-    /**
-     * For an area several plugins have menus of, for example trade: the first one adds it, the others get the same.
-     */
-    public MenuArea share(MenuArea area) {
-        return this.areas.stream()
-                .filter(other -> other.id().equals(area.id()))
-                .findFirst()
-                .orElseGet(() -> add(area));
-    }
-
-    /** In the order they were added. */
-    public List<MenuArea> all() {
-        return List.copyOf(this.areas);
+    /** Only the id counts: the texts can change. */
+    public boolean is(PluginTab other) {
+        return this.id.equals(other.id);
     }
 }
