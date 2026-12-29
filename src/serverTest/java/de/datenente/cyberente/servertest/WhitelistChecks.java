@@ -26,7 +26,6 @@ package de.datenente.cyberente.servertest;
 import com.destroystokyo.paper.profile.PlayerProfile;
 import de.datenente.cyberente.core.CyberEnteCore;
 import de.datenente.cyberente.hibernate.PluginDatabase;
-import de.datenente.cyberente.root.RootPart;
 import de.datenente.cyberente.whitelist.WhitelistModule;
 import java.net.InetAddress;
 import java.nio.charset.StandardCharsets;
@@ -34,6 +33,7 @@ import java.util.List;
 import java.util.UUID;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
+import org.bukkit.command.Command;
 import org.bukkit.event.HandlerList;
 import org.bukkit.event.player.AsyncPlayerPreLoginEvent;
 import org.bukkit.event.player.AsyncPlayerPreLoginEvent.Result;
@@ -77,6 +77,7 @@ final class WhitelistChecks {
             CoreServerTest.isTrue(isAllowed(STRANGER), "the list is off");
         });
         this.test.check("whitelist: takes the players of Minecraft", this::takesOver);
+        this.test.check("whitelist: the one of the server follows the database", this::fillsTheServer);
         this.test.check("whitelist: OPs always get in", () -> {
             CoreServerTest.isTrue(!isAllowed(ADMIN), "gets in without being an OP");
             operator(this.test, true);
@@ -91,15 +92,20 @@ final class WhitelistChecks {
         this.test.check("whitelist: off again", () -> {
             command("off");
             CoreServerTest.eventually(() -> isAllowed(STRANGER), "still on");
-            command("list 99");
+            CoreServerTest.eventually(() -> !Bukkit.hasWhitelist(), "the one of the server is still on");
+            command("list");
+            command("reload");
         });
     }
 
     private void takesOver() throws Exception {
-        this.test.onServer(() -> {
-            Bukkit.getOfflinePlayer(id(OLD)).setWhitelisted(true);
-            return true;
-        });
+        // The core has read its list long ago, so a new server brings the player. The core may be faster and remove
+        // him.
+        for (int round = 0; round < 5 && !isListed(SHARED, OLD); round++) {
+            whitelistOfMinecraft(OLD, true);
+            String server = "old" + round;
+            withServer(true, server, command -> CoreServerTest.eventually(() -> imports(server) == 1, "added no list"));
+        }
         command("on");
         CoreServerTest.eventually(() -> !isAllowed(STRANGER), "a stranger gets in");
         CoreServerTest.isTrue(isAllowed(OLD), "not taken over");
@@ -108,6 +114,13 @@ final class WhitelistChecks {
                         .serialize(login(id(STRANGER), STRANGER).kickMessage())
                         .contains("Whitelist"),
                 "no text");
+    }
+
+    private void fillsTheServer() throws Exception {
+        CoreServerTest.eventually(() -> Bukkit.hasWhitelist() && isWhitelisted(OLD), "not filled");
+        whitelistOfMinecraft(STRANGER, true);
+        whitelistOfMinecraft(OLD, false);
+        CoreServerTest.eventually(() -> isWhitelisted(OLD) && !isWhitelisted(STRANGER), "changes of others stay");
     }
 
     private void addsAndRemoves() throws Exception {
@@ -135,11 +148,9 @@ final class WhitelistChecks {
     private void keepsRemoved() throws Exception {
         command("remove " + OLD);
         CoreServerTest.eventually(() -> !isAllowed(OLD), "not removed");
-        withServer(true, "two", part -> {
-            part.execute(Bukkit.getConsoleSender(), new String[] {"whitelist", "on"});
-            CoreServerTest.eventually(
-                    () -> count("SELECT COUNT(*) FROM whitelist_imports WHERE listName = '" + SHARED + "'") == 2,
-                    "the other server did not add its list");
+        withServer(true, "two", command -> {
+            command.execute(Bukkit.getConsoleSender(), "whitelist", new String[] {"on"});
+            CoreServerTest.eventually(() -> imports("two") == 1, "the other server did not add its list");
         });
         CoreServerTest.isTrue(!isAllowed(OLD), "is back");
         command("on");
@@ -147,8 +158,8 @@ final class WhitelistChecks {
     }
 
     private void hasItsOwn() throws Exception {
-        withServer(false, "solo", part -> {
-            part.execute(Bukkit.getConsoleSender(), new String[] {"whitelist", "add", STRANGER});
+        withServer(false, "solo", command -> {
+            command.execute(Bukkit.getConsoleSender(), "whitelist", new String[] {"add", STRANGER});
             CoreServerTest.eventually(() -> isListed("solo", STRANGER), "not on the own list");
         });
         CoreServerTest.isTrue(!isAllowed(STRANGER), "got on the list of all servers");
@@ -171,7 +182,7 @@ final class WhitelistChecks {
     // region Tools
     @FunctionalInterface
     private interface ServerCheck {
-        void run(RootPart command) throws Exception;
+        void run(Command command) throws Exception;
     }
 
     /** Another server on the same database. */
@@ -184,9 +195,11 @@ final class WhitelistChecks {
                 name,
                 this.core.getTaskScheduler(),
                 this.core.getMessages(),
+                this.core.getMenus(),
                 this.core.getBedrockPlayers());
         try {
-            check.run(module.start(this.test));
+            module.start(this.test);
+            check.run(module.getCommand());
         } finally {
             HandlerList.unregisterAll(this.test);
             module.stop();
@@ -194,7 +207,7 @@ final class WhitelistChecks {
     }
 
     private void command(String words) throws Exception {
-        this.test.onServer(() -> Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "cyberente whitelist " + words));
+        this.test.onServer(() -> Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "whitelist " + words));
     }
 
     /** As in offline mode, in which the test server runs. */
@@ -220,6 +233,22 @@ final class WhitelistChecks {
         AsyncPlayerPreLoginEvent event = new AsyncPlayerPreLoginEvent(name, address, address, id, false, profile);
         event.callEvent();
         return event;
+    }
+
+    private void whitelistOfMinecraft(String name, boolean on) throws Exception {
+        this.test.onServer(() -> {
+            Bukkit.getOfflinePlayer(id(name)).setWhitelisted(on);
+            return true;
+        });
+    }
+
+    private static boolean isWhitelisted(String name) {
+        return Bukkit.getOfflinePlayer(id(name)).isWhitelisted();
+    }
+
+    private long imports(String server) throws Exception {
+        return count("SELECT COUNT(*) FROM whitelist_imports WHERE listName = '" + SHARED + "' AND server = '" + server
+                + "'");
     }
 
     private boolean isListed(String list, String name) throws Exception {

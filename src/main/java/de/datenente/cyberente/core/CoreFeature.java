@@ -33,7 +33,7 @@ public enum CoreFeature implements Switch<CoreFeature> {
     NAMES("names", "core.feature.names", "features.group.people", CoreObject::getNames),
     NPC("npc", "core.feature.npc", "features.group.admin", CoreObject::getNpc),
     COINS("coins", "core.feature.coins", "features.group.economy", CoreObject::getCoins),
-    WHITELIST("whitelist", "core.feature.whitelist", "features.group.admin", CoreObject::getWhitelist);
+    WHITELIST("whitelist", "core.feature.shared-whitelist", "features.group.admin", CoreObject::getWhitelist);
 
     private final String id;
     private final String messageKey;

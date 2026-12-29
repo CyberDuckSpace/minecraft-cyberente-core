@@ -24,7 +24,9 @@
 package de.datenente.cyberente.whitelist;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
@@ -33,12 +35,15 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import com.destroystokyo.paper.event.profile.ProfileWhitelistVerifyEvent;
 import com.destroystokyo.paper.profile.PlayerProfile;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.network.Person;
 import de.datenente.cyberente.utils.hibernate.DatabaseUnavailableException;
 import java.net.InetAddress;
 import java.time.Duration;
+import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.logging.Logger;
@@ -136,6 +141,21 @@ class WhitelistGateTest {
         this.gate.onLogin(event);
         assertEquals(Result.KICK_BANNED, event.getLoginResult());
         assertEquals(Component.text("banned"), event.kickMessage());
+    }
+
+    private boolean verified(Snapshot list) {
+        when(this.whitelist.last()).thenReturn(list);
+        ProfileWhitelistVerifyEvent event =
+                new ProfileWhitelistVerifyEvent(mock(), true, false, false, Component.text("no"));
+        this.gate.onVerify(event);
+        return event.isWhitelisted();
+    }
+
+    @Test
+    void theDatabaseCountsAndNotTheOlderListOfTheServer() {
+        assertTrue(verified(new Snapshot(true, true, List.of(), Set.of())));
+        assertFalse(verified(new Snapshot(false, false, List.of(), Set.of())), "nobody has switched our list yet");
+        assertFalse(verified(Snapshot.EMPTY), "not read yet");
     }
 
     @Test

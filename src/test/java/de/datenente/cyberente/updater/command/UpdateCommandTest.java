@@ -37,9 +37,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import de.datenente.cyberente.configuration.UpdaterConfig;
-import de.datenente.cyberente.menu.TextPage;
+import de.datenente.cyberente.menu.Menus;
 import de.datenente.cyberente.messages.Messages;
-import de.datenente.cyberente.platform.BedrockPlayers;
 import de.datenente.cyberente.restart.ServerRestart;
 import de.datenente.cyberente.updater.EntrySettings;
 import de.datenente.cyberente.updater.PreReleases;
@@ -62,7 +61,7 @@ class UpdateCommandTest {
 
     static UpdateCommand command(UpdaterModule module, Messages messages) {
         when(messages.raw(any())).thenReturn("");
-        return new UpdateCommand(module, messages, mock(TextPage.class), mock(BedrockPlayers.class));
+        return new UpdateCommand(module, messages, mock(Menus.class));
     }
 
     static UpdaterModule module() {

@@ -86,6 +86,7 @@ Menus menus = core.getMenus().in(vehicles);       // zeigt Menüs in der Art die
 - Anmelden in `onEnable`, einmal je Bereich. Die id steht beim Spieler und ändert sich nie.
 - **Gemeinsame Bereiche** meldet man mit `share(…)` an, wer zuerst kommt, gibt Name und Bild: `people` (Party und Freunde), `trade` (Shop und Handel),
   `travel` (Reiseziele).
+- Fertig zu haben: `core.getPeopleMenus()` und `core.getTravelMenus()`.
 - `ExtraStyle` ist eine Art, die nur dieser Bereich hat. Was sie tut, macht das Plugin und fragt `area.styleOf(player)`.
 - Was überall gilt, kommt mit `core.getPlayerSettings().add(…)` auf die erste Seite.
 
@@ -174,4 +175,4 @@ this.shutdown.run();
 
 ## Alte Menüs
 
-`MenuDialogs` beschreibt Menüs mit den Teilen eines Formulars von Paper. Es ist abgelöst und bleibt nur, bis CyberEnte und Space umgestellt sind.
+`MenuDialogs` beschreibt Menüs mit den Teilen eines Formulars von Paper. Es ist abgelöst und bleibt nur, bis Space umgestellt ist.

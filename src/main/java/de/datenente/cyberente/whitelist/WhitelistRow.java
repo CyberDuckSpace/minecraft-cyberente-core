@@ -27,7 +27,7 @@ import de.datenente.cyberente.network.Person;
 import java.time.Instant;
 
 /**
- * An active entry as {@code /cyberente whitelist list} shows it.
+ * An active entry as {@code /whitelist list} shows it.
  *
  * @param source see {@link EntrySource}
  */

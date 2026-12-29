@@ -39,8 +39,9 @@ import java.util.logging.Logger;
 import org.hibernate.Session;
 
 /**
- * The whitelist in the shared database. It counts the UUIDs, names are only for people. The first time a server sees that the
- * list is on it adds its whitelist of Minecraft. Everything runs on database threads.
+ * The whitelist in the shared database. It counts the UUIDs, names are only for people. A server adds its whitelist of
+ * Minecraft once, the first time it reads the list; after that {@link ServerWhitelist} fills that one from here. Everything
+ * runs on database threads.
  *
  * <p>Who may join is always asked of the database. The copy in memory is read often, so that what another server or a website
  * changes also arrives here; without an answer everybody who is here may stay.
@@ -111,9 +112,16 @@ final class Whitelist {
                 access -> false);
     }
 
-    /** @param page from 1; one that does not exist becomes the nearest */
-    CompletableFuture<WhitelistPage> page(int page) {
-        return this.state.change("read a page", session -> this.tables.page(session, page), found -> false);
+    /** Everybody on the list. */
+    CompletableFuture<List<WhitelistRow>> rows() {
+        return this.state.change("read the rows", this.tables::rows, found -> false);
+    }
+
+    /** Reads the list at once and not only with the next round. */
+    CompletableFuture<Snapshot> reload() {
+        return this.state
+                .change("read the list again", session -> true, again -> true)
+                .thenApply(done -> this.last);
     }
 
     /** False if the player is on it already. */
@@ -140,6 +148,12 @@ final class Whitelist {
                 removed -> !removed.isEmpty());
     }
 
+    /** Takes one player off the list. False if he is not on it any more. */
+    CompletableFuture<Boolean> remove(Person player, Editor by) {
+        return this.state.change(
+                "remove a player", session -> this.tables.remove(session, player.id(), by), Boolean::booleanValue);
+    }
+
     /** The player has a new name. */
     void rename(Person player) {
         this.state.change(
@@ -151,22 +165,20 @@ final class Whitelist {
                 renamed -> false);
     }
 
-    /** @return how many players came from the whitelist of Minecraft */
-    CompletableFuture<Integer> setEnabled(boolean enabled, Editor by) {
+    CompletableFuture<Boolean> setEnabled(boolean enabled, Editor by) {
         return this.state.change(
                 "switch the list",
                 session -> {
                     // First, so nobody of this server is missing for a moment
-                    int added = enabled ? importOnce(session) : 0;
+                    if (this.tables.needsImport(session)) importOnce(session);
                     this.tables.setEnabled(session, enabled, by);
-                    return added;
+                    return true;
                 },
-                added -> true);
+                Boolean::booleanValue);
     }
 
-    private int importOnce(Session session) {
+    private void importOnce(Session session) {
         int added = this.tables.importOnce(session, this.minecraftPlayers.get());
         if (added > 0) this.logger.info("Added " + added + " players from the whitelist of Minecraft.");
-        return added;
     }
 }

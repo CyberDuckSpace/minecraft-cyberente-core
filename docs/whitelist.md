@@ -1,15 +1,14 @@
 # Whitelist für alle Server
 
-Eine eigene Whitelist in der gemeinsamen Datenbank. Sie gilt für alle Server, die diese Datenbank nutzen. `/whitelist` von Minecraft
-bleibt, wie es ist.
+Eine eigene Whitelist in der gemeinsamen Datenbank. Sie gilt für alle Server, die diese Datenbank nutzen, und füllt die
+Whitelist jedes Servers. `/whitelist` ist dann unser Befehl; ist die Funktion aus, ist es der von Minecraft.
 
 ## Einschalten
 
 1. Jedem Server in `plugins/CyberEnte-Core/config.json` einen eigenen Namen geben (`network.server`), auch ohne Netzwerk.
-2. `/core features enable whitelist` (Permission `cyberente.features`) auf jedem Server, dann neu starten. Noch darf jeder herein.
-3. `/cyberente whitelist on` auf einem Server. Die anderen folgen von selbst.
-4. `/whitelist off` auf jedem Server. Sonst gelten beide Listen, und neue Spieler müssen auf beiden stehen. Neue Server ab Minecraft
-   26.3 haben die von Minecraft an.
+2. `/core features enable whitelist` (Permission `cyberente.features`) auf jedem Server, dann neu starten. Jeder Server bringt dabei die
+   Spieler seiner Whitelist einmal mit. Ob sie an ist, bleibt noch, wie es war.
+3. `/whitelist on` auf einem Server. Die anderen folgen von selbst.
 
 ```json
 "whitelist": { "enabled": false, "shared": true }
@@ -17,7 +16,7 @@ bleibt, wie es ist.
 
 | Schlüssel | Standard | Wirkung |
 |---|---|---|
-| `enabled` | `false` | Die Funktion. Aus heißt: kein Befehl, keine Prüfung, keine Tabellen |
+| `enabled` | `false` | Die Funktion. Aus heißt: `/whitelist` von Minecraft, keine Prüfung, keine Tabellen |
 | `shared` | `true` | Eine Liste für alle Server. `false` = dieser Server hat seine eigene |
 
 ## Befehle
@@ -26,10 +25,11 @@ Alle brauchen `cyberente.whitelist` (OP) und gehen auch in der Konsole.
 
 | Befehl | Wirkung |
 |---|---|
-| `/cyberente whitelist list [seite]` | Wer darauf steht, seit wann und von wem |
-| `/cyberente whitelist add <spieler>` | Fügt jemanden hinzu, auch wenn er noch nie da war |
-| `/cyberente whitelist remove <spieler>` | Entfernt ihn |
-| `/cyberente whitelist on`, `off` | Schaltet die Liste an und aus, eine gemeinsame für alle Server |
+| `/whitelist`, `/whitelist list` | Wer darauf steht, seit wann und von wem. Ein Klick auf einen Namen entfernt ihn |
+| `/whitelist add <spieler>` | Fügt jemanden hinzu, auch wenn er noch nie da war |
+| `/whitelist remove <spieler>` | Entfernt ihn |
+| `/whitelist on`, `off` | Schaltet die Liste an und aus, eine gemeinsame für alle Server |
+| `/whitelist reload` | Liest die Datenbank sofort neu, sonst alle 5 Sekunden |
 
 - **Java:** Der Name wird bei Mojang nachgeschlagen.
 - **Bedrock:** Der Name beginnt mit dem Zeichen von Floodgate, meist einem Punkt: `.Name`. Der Server braucht dafür Floodgate, sonst findet
@@ -40,13 +40,15 @@ Alle brauchen `cyberente.whitelist` (OP) und gehen auch in der Konsole.
 - Es zählt die UUID. Ein neuer Name ändert nichts und wird beim nächsten Beitritt übernommen.
 - OPs kommen immer herein.
 - Antwortet die Datenbank nicht, kommen nur OPs herein, auch wenn die Liste gerade aus ist. Wer schon spielt, bleibt.
-- Stoppt Core, während der Server weiterläuft, zum Beispiel nach einem Fehler beim Start, schaltet es die Whitelist von Minecraft an.
-  Danach `/whitelist off`.
+- Stoppt Core, während der Server weiterläuft, zum Beispiel nach einem Fehler beim Start, schaltet es die Whitelist des Servers an;
+  darauf stehen die Spieler vom letzten Stand. Läuft Core wieder, gilt der Zustand aus der Datenbank.
 - Ist `config.json` kaputt, gelten die Standardwerte, und die Whitelist ist aus.
 - Wer entfernt wird, muss innerhalb von etwa fünf Sekunden gehen, auf allen Servern. Wer beim Einschalten spielt und nie darauf stand, darf
   bleiben, bis er geht.
-- **Übernahme:** Ist die Liste zum ersten Mal an, fügt jeder Server seine Whitelist von Minecraft einmal hinzu. Danach nie wieder, und wer
-  entfernt wurde, kommt dadurch nicht zurück.
+- **Die Datenbank führt:** Core gleicht die Whitelist des Servers (`whitelist.json`, an und aus) damit ab. Was `/minecraft:whitelist` oder
+  ein anderes Plugin dort ändert, ist nach etwa fünf Sekunden wieder weg.
+- **Übernahme:** Beim ersten Start mit der Funktion fügt jeder Server seine Whitelist einmal hinzu. Danach nie wieder, und wer entfernt
+  wurde, kommt dadurch nicht zurück.
 
 ## Tabellen
 

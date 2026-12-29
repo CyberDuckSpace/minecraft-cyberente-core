@@ -57,7 +57,7 @@ public class CoreObject {
 
     // Money as an item, /money withdraw; items that exist can be paid in either way
     private Switch coins = new Switch();
-    // Own whitelist in the shared database, /cyberente whitelist; without the database only OPs get in
+    // Own whitelist in the shared database, /whitelist; without the database only OPs get in
     private Whitelist whitelist = new Whitelist();
 
     /** {@code "party"}, {@code "names"}, {@code "npc"} and {@code "coins"}: what an admin switches on with {@code /core features}. */

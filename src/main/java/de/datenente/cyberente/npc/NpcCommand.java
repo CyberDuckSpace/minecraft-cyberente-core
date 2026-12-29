@@ -100,7 +100,7 @@ final class NpcCommand extends Command implements TreeCommand {
         String action = args.length == 0 ? LIST : args[0].toLowerCase(Locale.ROOT);
         List<String> rest = args.length == 0 ? List.of() : Arrays.asList(args).subList(1, args.length);
         if (action.equals(LIST)) {
-            this.list.show(sender, rest.isEmpty() ? 1 : number(rest).orElse(1));
+            this.list.show(sender);
         } else if (action.equals(REMOVE) && !rest.isEmpty()) {
             withNumber(sender, rest, this::remove);
         } else if (!(sender instanceof Player player)) {
@@ -265,7 +265,7 @@ final class NpcCommand extends Command implements TreeCommand {
     /** Kinds may be added at any time, so they are no literals. */
     @Override
     public void arguments(LiteralArgumentBuilder<CommandSourceStack> root, Nodes nodes) {
-        root.then(nodes.literal(LIST).then(nodes.integer("page", 1, Integer.MAX_VALUE)))
+        root.then(nodes.literal(LIST))
                 .then(nodes.literal(TELEPORT).then(nodes.integer("number", 1, Integer.MAX_VALUE)))
                 .then(nodes.literal(CREATE).then(nodes.rest("kind")))
                 .then(nodes.literal(SET).then(nodes.rest("kind")))

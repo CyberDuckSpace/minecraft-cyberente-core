@@ -27,7 +27,6 @@ import de.datenente.cyberente.commands.brigadier.BrigadierCommands;
 import de.datenente.cyberente.core.CoreFeature;
 import de.datenente.cyberente.core.CyberEnteCore;
 import de.datenente.cyberente.menu.MenuStyle;
-import de.datenente.cyberente.root.RootCommand;
 import de.datenente.cyberente.utils.serialization.NbtInventory;
 import de.datenente.cyberente.utils.worlds.CustomWorldCreator;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
@@ -38,7 +37,6 @@ import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
-import net.kyori.adventure.text.Component;
 import org.bukkit.GameRule;
 import org.bukkit.GameRules;
 import org.bukkit.Material;
@@ -166,10 +164,6 @@ public final class CoreServerTest extends ServerTestPlugin {
     /** CyberEnte does it, which is not there. */
     private void registerCommandsOfCyberEnte(CyberEnteCore core) {
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> {
-            RootCommand root = new RootCommand(
-                    "cyberente", List.of(), "cyberente.help", "", Component.text("Test"), core.getMessages());
-            core.getCyberEnteParts().forEach(root::add);
-            BrigadierCommands.register(event.registrar(), List.of(root));
             BrigadierCommands.register(event.registrar(), core.getCyberEnteCommands());
             BrigadierCommands.extend(event.registrar(), core.getGiveCommand());
         });

@@ -40,7 +40,7 @@ class SnapshotTest {
     private static final UUID GUEST = UUID.randomUUID();
 
     private static Snapshot list(boolean enabled) {
-        return new Snapshot(enabled, List.of(new Person(LISTED, "Anna")), Set.of(REMOVED));
+        return new Snapshot(enabled, true, List.of(new Person(LISTED, "Anna")), Set.of(REMOVED));
     }
 
     @Test
@@ -49,15 +49,6 @@ class SnapshotTest {
         assertFalse(list(true).mustLeave(LISTED));
         assertFalse(list(true).mustLeave(GUEST), "may stay until he leaves");
         assertFalse(list(false).mustLeave(REMOVED), "the list is off");
-    }
-
-    @Test
-    void pagesAlwaysExist() {
-        assertEquals(1, WhitelistPage.pages(0));
-        assertEquals(1, WhitelistPage.pages(WhitelistPage.SIZE));
-        assertEquals(2, WhitelistPage.pages(WhitelistPage.SIZE + 1));
-        assertEquals(2, WhitelistPage.nearest(9, 2));
-        assertEquals(1, WhitelistPage.nearest(-3, 2));
     }
 
     @Test

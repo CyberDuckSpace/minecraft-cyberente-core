@@ -24,6 +24,7 @@
 package de.datenente.cyberente.servertest;
 
 import de.datenente.cyberente.core.CyberEnteCore;
+import de.datenente.cyberente.menu.MenuStyle;
 import de.datenente.cyberente.npc.NpcKind;
 import de.datenente.cyberente.npc.NpcLook;
 import java.io.IOException;
@@ -37,11 +38,13 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.kyori.adventure.text.Component;
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import org.bukkit.command.Command;
+import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Mannequin;
 import org.bukkit.entity.Player;
@@ -165,11 +168,9 @@ final class NpcChecks {
     /** The whole list as one text. */
     private String list() throws Exception {
         StringBuilder text = new StringBuilder();
-        FakePlayer reader = newPlayer();
-        reader.answer(
-                "sendMessage",
-                args -> text.append(FakePlayer.plain((Component) args[0])).append('\n'));
-        for (int page = 1; page <= 3; page++) execute(reader, "list " + page);
+        CommandSender console = Bukkit.createCommandSender(
+                line -> text.append(FakePlayer.plain(line)).append('\n'));
+        this.test.onRegion(this.place, () -> this.command.execute(console, "npc", new String[] {"list"}));
         return text.toString();
     }
 
@@ -407,6 +408,16 @@ final class NpcChecks {
     private void goesThere() throws Exception {
         Mannequin npc = create("bank");
         int number = number();
+        FakePlayer reader = newPlayer();
+        MenuStyle.CHEST.save(reader.player());
+        execute(reader, "list");
+        this.ran.clear();
+        CoreServerTest.isTrue(reader.chest().contains("Bank"), reader.chest());
+        this.test.onRegion(this.place, () -> {
+            reader.clickItem("Bank");
+            return true;
+        });
+        CoreServerTest.eventually(() -> this.ran.equals(List.of("npc tp " + number)), "ran " + this.ran);
         execute(this.admin, "tp " + number);
         CoreServerTest.isTrue(
                 this.wentTo != null && this.wentTo.distanceSquared(this.place) < 0.01, "went to " + this.wentTo);

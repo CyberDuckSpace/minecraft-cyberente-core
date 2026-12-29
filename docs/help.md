@@ -65,13 +65,13 @@ dort, solange Geld, Bank, Geld als Item, Netzwerk, Party, Whitelist oder das Aus
 
 ## 📋 Whitelist (nur OPs) – `/cyberente help whitelist`
 
-- `/cyberente whitelist` zeigt, wer auf den Server darf. Die Liste gilt für alle verbundenen Server, außer ein Server hat seine
-  eigene.
-- `/cyberente whitelist add <spieler>` und `remove <spieler>` gehen auch für Spieler, die noch nie hier waren. Namen von Bedrock
-  beginnen mit einem Punkt.
+- `/whitelist` zeigt, wer auf den Server darf. Ein Klick auf einen Namen nimmt ihn herunter. Die Liste gilt für alle verbundenen
+  Server, außer ein Server hat seine eigene.
+- `/whitelist add <spieler>` und `remove <spieler>` gehen auch für Spieler, die noch nie hier waren. Namen von Bedrock beginnen mit
+  einem Punkt.
 - Wer entfernt wird und gerade spielt, muss gehen. OPs kommen immer herein.
-- `/cyberente whitelist on` und `off` schalten sie an und aus. Beim ersten Mal kommen die Spieler von `/whitelist` dazu, danach
-  sind beide getrennt.
+- `/whitelist on` und `off` schalten sie an und aus. `/whitelist reload` liest sie sofort neu, sonst geht das von selbst alle
+  5 Sekunden.
 
 ## 🔄 Updates und Neustart (nur OPs) – `/cyberente help update` (oder `updates`)
 
@@ -88,8 +88,7 @@ dort, solange Geld, Bank, Geld als Item, Netzwerk, Party, Whitelist oder das Aus
   `autoUpdate: true` und zeigt wie `/update`, was noch offen ist; automatisch Installiertes steht in einer
   Zeile (Details im Hover).
 - `/update info <eintrag>` zeigt für einen Eintrag alle Schalter, die Quelle, installierte und verfügbare
-  Version der letzten Prüfung und die Backups. Mit Schalter-Recht schaltest du die Schalter per Klick um
-  (Bedrock: Knöpfe im Formular).
+  Version der letzten Prüfung und die Backups. Mit Schalter-Recht schaltest du die Schalter dort um.
 - Installiert wird mit `/update install <ziel|all>` und nur mit Prüfsumme. Automatisch
   Einträge mit `autoUpdate: true` (Standard an; `/update autoupdate <eintrag|all> on|off`).
   Vorabversionen nur mit den gewählten Arten in `preReleases` (Standard keine;
