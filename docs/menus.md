@@ -188,7 +188,3 @@ this.shutdown.add("missions", this.missions::close);
 this.shutdown.now("tasks", this.scheduler::shutdown);   // onDisable: zuerst die Aufgaben
 this.shutdown.run();
 ```
-
-## Alte Menüs
-
-`MenuDialogs` beschreibt Menüs mit den Teilen eines Formulars von Paper. Es ist abgelöst und bleibt nur, bis Space umgestellt ist.
