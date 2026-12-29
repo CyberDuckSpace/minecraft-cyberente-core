@@ -226,8 +226,11 @@ heavy_engine
 heavy_satellite
 laser_gun
 laser_head
+laser_rifle
 mars_ore
 med_kit
+mining_drill
+mining_laser
 moon_crystal
 plane_cargo_black
 plane_cargo_blue
