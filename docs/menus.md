@@ -1,4 +1,9 @@
-# Menüs für Entwickler
+# Gemeinsame Verträge für Entwickler
+
+Was alle Plugins gleich machen: [Menüs](#menüs), [Hilfen in Inventaren](#hilfen-in-inventaren), [Bereiche](#bereiche-in-settings),
+[Einstellungen](#einstellungen-eines-spielers), [Schalter](#schalter), [Dateien](#dateien) und [Beenden](#beenden).
+
+## Menüs
 
 Ein Menü wird einmal beschrieben und jedem Spieler so gezeigt, wie er es in `/settings` gewählt hat: als Formular, Inventar oder im Chat.
 CyberEnte, Core, Space und andere Plugins benutzen nur diese API und bauen keine eigenen Fenster. Alles liegt in `menu/`.
@@ -134,6 +139,22 @@ features.onChange(Feature.LOBBY, on -> …);                // auf- und abbauen
 - **`needsRestart`:** `isOn` bleibt bis zum Neustart, wie es beim Start war. Alle Schalter von Core sind so.
 - `SwitchedCommand` und `SwitchedRecipe` sind Befehle und Rezepte, die es nur mit ihrer Funktion gibt.
 - Die Texte `messages` müssen die von Core hinter sich haben (`new Messages(…, core.getMessages())`).
+
+## Dateien
+
+Einzelne Einstellungen gehören in die `config.json` (`BoundedConfig`). Eigene Dateien gibt es nur für lange Listen, ihre Vorlage liegt in `storage/` im Jar:
+
+```java
+JsonPart file = new TemplateFile(ShopConfig.class, "shop.json", logger).load(dataFolder);
+int hours = file.part("offers").number("hours", 1, 240);
+List<Offer> offers = file.list("items", entry -> new Offer(
+        entry.text("item", ITEM.asMatchPredicate(), "is no item"),
+        entry.has("amount") ? entry.number("amount", 1, 64) : 1));
+```
+
+- **Eine Regel für falsche Werte:** Fehlt etwas, gilt die Vorlage. Ist etwas falsch, gilt sie auch, und das Log nennt Datei und Stelle, nie den Wert. Ein
+  falscher Eintrag einer Liste fällt weg, die anderen bleiben.
+- Die Datei des Admins wird deshalb nie überschrieben. Neues aus der Vorlage ergänzt `load(folder, (own, template) -> …)`.
 
 ## Alte Menüs
 
