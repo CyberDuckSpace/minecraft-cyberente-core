@@ -57,6 +57,9 @@ public final class Messages {
 
     private static final int MAX_LISTED_KEYS = 5;
 
+    private static final String OLD_BENCH = "Anzugbank";
+    private static final String NEW_BENCH = "Upgrade-Bank";
+
     /** A class of the plugin whose jar holds the bundled texts. */
     private static final Pattern OLD_TOPIC =
             Pattern.compile("^<gradient:[^>]+><bold>[^<]+</bold></gradient> <dark_gray>\u00BB</dark_gray> ");
@@ -158,12 +161,12 @@ public final class Messages {
 
     /**
      * Up to Core 3.1.5 many texts began with their topic, for example "Lobby \u00BB". The file has all texts, so without
-     * this it would keep them forever.
+     * this it would keep them forever. The same goes for the suit bench, which got a new name in Core 5.3.0.
      */
     private static boolean isOldDefault(List<String> custom, @Nullable List<String> bundled) {
         if (bundled == null || custom.equals(bundled)) return false;
         return custom.stream()
-                .map(line -> OLD_TOPIC.matcher(line).replaceFirst(""))
+                .map(line -> OLD_TOPIC.matcher(line).replaceFirst("").replace(OLD_BENCH, NEW_BENCH))
                 .toList()
                 .equals(bundled);
     }
