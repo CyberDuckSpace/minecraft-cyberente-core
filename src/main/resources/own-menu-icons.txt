@@ -175,6 +175,8 @@ car_van_white
 car_van_yellow
 car_white
 car_yellow
+cargo_box_large
+cargo_box_small
 cola_potion
 combat_chain_boots
 combat_chain_chestplate
@@ -212,6 +214,8 @@ energy_blade
 energy_shield
 gravity_laser
 half_bread
+heavy_cargo_box_large
+heavy_cargo_box_small
 heavy_container
 heavy_engine
 heavy_satellite
