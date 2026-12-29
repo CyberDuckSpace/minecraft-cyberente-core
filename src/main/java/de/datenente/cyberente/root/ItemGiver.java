@@ -32,7 +32,6 @@ import de.datenente.cyberente.items.ExtraItems;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -46,12 +45,10 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
 /**
- * {@code /cyberente give <item> [variant] [player] [amount]}: hands out {@link ExtraItems}. Also
- * {@link GiveCommand}.
+ * What {@code /give} does with the words behind the players: hands out {@link ExtraItems} and items of Minecraft.
  */
-public final class GiveSubcommand implements RootPart {
+public final class ItemGiver {
 
-    static final String NAME = "give";
     static final String PERMISSION = ExtraItems.PERMISSION;
     static final String NAMESPACE = "cyberente:";
 
@@ -62,54 +59,10 @@ public final class GiveSubcommand implements RootPart {
     private final TaskScheduler scheduler;
     private final Messages messages;
 
-    public GiveSubcommand(ExtraItems items, TaskScheduler scheduler, Messages messages) {
+    public ItemGiver(ExtraItems items, TaskScheduler scheduler, Messages messages) {
         this.items = items;
         this.scheduler = scheduler;
         this.messages = messages;
-    }
-
-    @Override
-    public List<String> names() {
-        return List.of(NAME);
-    }
-
-    /** None: the list of commands has {@link GiveCommand}. */
-    @Override
-    public List<Entry> entries() {
-        return List.of();
-    }
-
-    @Override
-    public void execute(CommandSender sender, String[] args) {
-        if (!sender.hasPermission(PERMISSION)) {
-            this.messages.send(sender, "common.no-permission");
-            return;
-        }
-        Map<String, String> chosen =
-                args.length < 2 ? Map.of() : chosen(Arrays.asList(args).subList(1, args.length));
-        // Where the player would be
-        int next = 2 + chosen.size();
-        if (args.length < 2 || args.length > next + 2) {
-            this.messages.send(sender, "common.usage", this.messages.raw("command.cyberente.give.usage"));
-            return;
-        }
-        Player target;
-        if (args.length > next) {
-            String name = args[next];
-            target = Bukkit.getPlayerExact(name);
-            if (target == null) {
-                this.messages.send(sender, "common.player-offline", name);
-                return;
-            }
-        } else if (sender instanceof Player player) {
-            target = player;
-        } else {
-            this.messages.send(sender, "common.usage", this.messages.raw("command.cyberente.give.usage"));
-            return;
-        }
-        String amount = args.length == next + 2 ? args[next + 1] : "1";
-        if (handOut(sender, List.of(target), args[1], chosen, amount)) return;
-        hand(sender, List.of(target), find(args[1], chosen), amount);
     }
 
     /** The words behind the first one, our item, that choose its variant, by the name of the choice. */
@@ -192,17 +145,11 @@ public final class GiveSubcommand implements RootPart {
         }
     }
 
-    @Override
-    public List<LiteralArgumentBuilder<CommandSourceStack>> nodes(Nodes nodes) {
-        return List.of(addItems(
-                nodes.literal(NAME, PERMISSION), nodes, "", receiver(nodes).build()));
-    }
-
     /** All of our items with their variants below {@code parent}, and {@code last} behind each. */
     <T extends ArgumentBuilder<CommandSourceStack, T>> T addItems(
-            T parent, Nodes nodes, String namespace, CommandNode<CommandSourceStack> last) {
+            T parent, Nodes nodes, CommandNode<CommandSourceStack> last) {
         for (String id : this.items.ids()) {
-            parent.then(addChoices(nodes.literal(namespace + id), nodes, this.items.choices(id), last));
+            parent.then(addChoices(nodes.literal(NAMESPACE + id), nodes, this.items.choices(id), last));
         }
         return parent;
     }
@@ -233,11 +180,6 @@ public final class GiveSubcommand implements RootPart {
             ArgumentBuilder<CommandSourceStack, ?> word, Map<String, CommandNode<CommandSourceStack>> next) {
         next.values().forEach(word::then);
         return word.build();
-    }
-
-    /** Who gets how many. */
-    static RequiredArgumentBuilder<CommandSourceStack, ?> receiver(Nodes nodes) {
-        return nodes.player("spieler").then(amount(nodes));
     }
 
     static RequiredArgumentBuilder<CommandSourceStack, ?> amount(Nodes nodes) {

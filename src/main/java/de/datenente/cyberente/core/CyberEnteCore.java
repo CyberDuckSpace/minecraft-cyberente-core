@@ -60,9 +60,8 @@ import de.datenente.cyberente.restart.CriticalWork;
 import de.datenente.cyberente.restart.ServerRestart;
 import de.datenente.cyberente.root.FeaturesSubcommand;
 import de.datenente.cyberente.root.GiveCommand;
-import de.datenente.cyberente.root.GiveSubcommand;
+import de.datenente.cyberente.root.ItemGiver;
 import de.datenente.cyberente.root.RootCommand;
-import de.datenente.cyberente.root.RootPart;
 import de.datenente.cyberente.root.VersionSubcommand;
 import de.datenente.cyberente.scheduler.PaperFoliaTaskScheduler;
 import de.datenente.cyberente.scheduler.TaskScheduler;
@@ -182,9 +181,6 @@ public final class CyberEnteCore extends JavaPlugin {
 
     /** {@code /core}. */
     private RootCommand rootCommand;
-
-    /** Parts of {@code /cyberente} for what is in the core; CyberEnte adds them. */
-    private final List<RootPart> cyberEnteParts = new ArrayList<>();
 
     private final ExtraItems extraItems = new ExtraItems();
 
@@ -311,9 +307,8 @@ public final class CyberEnteCore extends JavaPlugin {
         this.commands = List.of(
                 new UpdateCommand(this.updaterModule, this.messages, this.menus),
                 new SettingsCommand(this.playerSettings, this.messages));
-        GiveSubcommand give = new GiveSubcommand(this.extraItems, this.taskScheduler, this.messages);
-        this.giveCommand = new GiveCommand(give, this.messages);
-        this.cyberEnteParts.add(give);
+        this.giveCommand =
+                new GiveCommand(new ItemGiver(this.extraItems, this.taskScheduler, this.messages), this.messages);
         List<Command> registered = new ArrayList<>(this.commands);
         registered.add(this.rootCommand);
         getLifecycleManager()
@@ -336,8 +331,9 @@ public final class CyberEnteCore extends JavaPlugin {
                 this.coreConfig.getServerName(),
                 this.taskScheduler,
                 this.messages,
+                this.menus,
                 this.bedrockPlayers);
-        this.cyberEnteParts.add(this.whitelistModule.start(this));
+        this.whitelistModule.start(this);
         this.shutdown.add("whitelist", this.whitelistModule::stop);
     }
 
@@ -373,13 +369,13 @@ public final class CyberEnteCore extends JavaPlugin {
     }
 
     /** For the menus of party and friends. */
+    public Menus getPeopleMenus() {
+        return areaMenus("people", "settings.area.people", Material.PLAYER_HEAD);
+    }
+
     /** For the menus that lead somewhere: servers, homes, warps. */
     public Menus getTravelMenus() {
         return areaMenus("travel", "settings.area.travel", Material.COMPASS);
-    }
-
-    public Menus getPeopleMenus() {
-        return areaMenus("people", "settings.area.people", Material.PLAYER_HEAD);
     }
 
     /** Menus the player can choose an own style for. */
@@ -403,13 +399,14 @@ public final class CyberEnteCore extends JavaPlugin {
     }
 
     /**
-     * The commands of the party, the money and the NPCs. In the game they belong to CyberEnte, which registers them; the
-     * code is here, because Space uses the same.
+     * The commands of the party, the money, the NPCs and the whitelist. In the game they belong to CyberEnte, which registers
+     * them; the code is here, because Space uses the same.
      */
     public List<Command> getCyberEnteCommands() {
         List<Command> all = new ArrayList<>(this.npcs.getCommands());
         if (this.parties != null) all.addAll(this.parties.getCommands());
         if (this.moneyModule != null) all.addAll(this.moneyModule.getCommands());
+        if (this.whitelistModule != null) all.add(this.whitelistModule.getCommand());
         return List.copyOf(all);
     }
 

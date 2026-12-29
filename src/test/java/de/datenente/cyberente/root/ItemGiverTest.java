@@ -57,7 +57,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 
-class GiveSubcommandTest {
+class ItemGiverTest {
 
     /** "classic" is a car and a horn. */
     private static final List<ExtraItems.Choice> CHOICES = List.of(
@@ -74,7 +74,7 @@ class GiveSubcommandTest {
         Command command = mock(Command.class);
         when(command.getName()).thenReturn("give");
         Nodes nodes = new Nodes(command);
-        this.car = this.dispatcher.register(GiveSubcommand.addChoices(
+        this.car = this.dispatcher.register(ItemGiver.addChoices(
                 nodes.literal("car"), nodes, CHOICES, nodes.literal("player").build()));
     }
 
@@ -114,12 +114,12 @@ class GiveSubcommandTest {
                 List.of(ExtraItems.Choice.number("wert", 1, 1000)),
                 (sender, target, words, amount) -> given.add(words + " " + amount));
         CommandSender sender = mock();
-        GiveSubcommand give = new GiveSubcommand(items, mock(), messages);
+        ItemGiver give = new ItemGiver(items, mock(), messages);
         List<Player> targets = List.of(mock(), mock());
         give.give(sender, targets, List.of("cyberente:coin", "250", "2"));
         assertEquals(List.of("{wert=250} 2", "{wert=250} 2"), given);
         give.give(sender, targets, List.of("cyberente:coin", "250", "65"));
-        verify(messages).send(sender, "give.amount", GiveSubcommand.MAX_AMOUNT);
+        verify(messages).send(sender, "give.amount", ItemGiver.MAX_AMOUNT);
         assertEquals(2, given.size());
         assertTrue(items.all().isEmpty(), "a copy of it would be worth nothing");
     }
@@ -135,7 +135,7 @@ class GiveSubcommandTest {
         });
         when(messages.raw("command.give.usage")).thenReturn("/give \u2026");
         CommandSender sender = mock();
-        GiveSubcommand give = new GiveSubcommand(items, mock(), messages);
+        ItemGiver give = new ItemGiver(items, mock(), messages);
         give.give(sender, List.of(), List.of("cyberente:car", "van", "RED", "80", "3"));
         give.give(sender, List.of(), List.of("cyberente:car", "3"));
         assertEquals(List.of(Map.of("model", "van", "color", "red", "kmh", "80"), Map.of()), made);
@@ -154,7 +154,7 @@ class GiveSubcommandTest {
             ItemFactory factory = mock();
             when(factory.createItemStack(anyString())).thenThrow(new IllegalArgumentException());
             bukkit.when(Bukkit::getItemFactory).thenReturn(factory);
-            new GiveSubcommand(items, mock(), messages).give(sender, List.of(), List.of("cyberente:off"));
+            new ItemGiver(items, mock(), messages).give(sender, List.of(), List.of("cyberente:off"));
         }
         verify(messages).send(sender, "give.not-found");
     }
@@ -176,8 +176,7 @@ class GiveSubcommandTest {
         when(item.effectiveName()).thenReturn(this.diamond);
         ExtraItems items = new ExtraItems();
         items.add("diamond", () -> true, () -> item);
-        new GiveSubcommand(items, mock(), this.messages)
-                .give(sender, List.of(targets), List.of("cyberente:diamond", "3"));
+        new ItemGiver(items, mock(), this.messages).give(sender, List.of(targets), List.of("cyberente:diamond", "3"));
     }
 
     @Test

@@ -46,16 +46,12 @@ public final class GiveCommand extends Command implements TreeCommand {
     /** The name Minecraft gives this argument: only then Brigadier merges the two. */
     static final String TARGETS = "targets";
 
-    private final GiveSubcommand give;
+    private final ItemGiver give;
     private final Messages messages;
 
-    public GiveCommand(GiveSubcommand give, Messages messages) {
-        super(
-                "give",
-                messages.raw("command.cyberente.give.description"),
-                messages.raw("command.give.usage"),
-                List.of());
-        this.setPermission(GiveSubcommand.PERMISSION);
+    public GiveCommand(ItemGiver give, Messages messages) {
+        super("give", messages.raw("command.give.description"), messages.raw("command.give.usage"), List.of());
+        this.setPermission(ItemGiver.PERMISSION);
         this.give = give;
         this.messages = messages;
     }
@@ -93,9 +89,6 @@ public final class GiveCommand extends Command implements TreeCommand {
     @Override
     public void arguments(LiteralArgumentBuilder<CommandSourceStack> root, Nodes nodes) {
         root.then(nodes.acceptOwnIds(this.give.addItems(
-                nodes.players(TARGETS),
-                nodes,
-                GiveSubcommand.NAMESPACE,
-                GiveSubcommand.amount(nodes).build())));
+                nodes.players(TARGETS), nodes, ItemGiver.amount(nodes).build())));
     }
 }
