@@ -1,4 +1,20 @@
 bire_bread
+car_armored_black
+car_armored_blue
+car_armored_brown
+car_armored_cyan
+car_armored_gray
+car_armored_green
+car_armored_light_blue
+car_armored_light_gray
+car_armored_lime
+car_armored_magenta
+car_armored_orange
+car_armored_pink
+car_armored_purple
+car_armored_red
+car_armored_white
+car_armored_yellow
 car_battle_black
 car_battle_blue
 car_battle_brown
@@ -162,6 +178,8 @@ car_yellow
 cola_potion
 cow_helmet
 drill_bread
+energy_blade
+energy_shield
 gravity_laser
 half_bread
 heavy_container
@@ -170,6 +188,7 @@ heavy_satellite
 laser_gun
 laser_head
 mars_ore
+med_kit
 moon_crystal
 probe_data
 quarter_bread
@@ -240,6 +259,7 @@ ship_scout_red
 ship_scout_white
 ship_scout_yellow
 space_coin
+space_ration
 suit_boots
 suit_chestplate
 suit_chestplate_backpack
