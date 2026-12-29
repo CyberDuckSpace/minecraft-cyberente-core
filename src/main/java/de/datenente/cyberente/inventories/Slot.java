@@ -29,12 +29,21 @@ sealed interface Slot {
     /** @param version version of the items, see {@link StoredInventory} */
     record Stored(GroupItems items, long version) implements Slot {}
 
-    /** For sure nothing stored: the player starts empty. */
-    record Empty() implements Slot {}
+    /**
+     * For sure nothing stored: the player starts empty.
+     *
+     * @param version of old items that no longer count, 0 without any; the next write replaces them
+     */
+    record Empty(long version) implements Slot {}
 
     /** Not known, the database did not answer. Never the same as {@link Empty}. */
     record Unknown() implements Slot {}
 
     /** There is something, but it cannot be read. */
     record Unreadable() implements Slot {}
+
+    /** @param time when the items were emptied, see {@link InventoryWipes} */
+    default Slot emptyUntil(long time) {
+        return this instanceof Stored stored && stored.version() <= time ? new Empty(stored.version()) : this;
+    }
 }

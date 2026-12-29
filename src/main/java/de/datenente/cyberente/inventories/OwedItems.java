@@ -115,6 +115,13 @@ final class OwedItems {
         }
     }
 
+    /** The player's items were emptied: these are gone, too. */
+    void drop(Player player) {
+        for (Path file : this.files(player.getUniqueId())) {
+            if (!this.open.contains(file)) this.delete(file);
+        }
+    }
+
     /** What does not fit falls to the ground. */
     static void give(Player player, ItemStack item) {
         for (ItemStack rest : player.getInventory().addItem(item).values()) {

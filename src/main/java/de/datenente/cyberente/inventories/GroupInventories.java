@@ -27,6 +27,7 @@ import de.datenente.cyberente.configuration.WorldsConfig;
 import de.datenente.cyberente.hibernate.Databases;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.scheduler.TaskScheduler;
+import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.Objects;
@@ -37,6 +38,8 @@ import java.util.logging.Logger;
 import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
+import org.bukkit.persistence.PersistentDataContainer;
+import org.bukkit.persistence.PersistentDataType;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -75,6 +78,8 @@ public final class GroupInventories {
     private final InventoryCopies copies;
     private final OwedItems owedItems;
     private final InventoryAccess access;
+    private final InventoryWipes wipes;
+    private final NamespacedKey wipedKey;
 
     private final Map<UUID, PlayerSession> sessions = new ConcurrentHashMap<>();
     private final Map<UUID, Boolean> lastWorldMissing = new ConcurrentHashMap<>();
@@ -110,12 +115,15 @@ public final class GroupInventories {
                     return null;
                 }),
                 this.logger);
+        this.wipes = new InventoryWipes(folder, System::currentTimeMillis, logger);
+        this.wipedKey = new NamespacedKey(NAMESPACE, "inventory_wiped");
         this.copies = new InventoryCopies(
                 databases.getInventoryEditDatabase(),
                 this.queue,
                 this.groupSwitch,
                 scheduler,
                 new NamespacedKey(NAMESPACE, "applied_inventory_edits"),
+                this.wipes,
                 this.logger);
         this.owedItems = new OwedItems(folder, this.logger);
         this.access = new InventoryAccess(
@@ -123,6 +131,7 @@ public final class GroupInventories {
                 this.repository,
                 this.copies,
                 this.owedItems,
+                this.wipes,
                 databases.getInventoryEditDatabase(),
                 this.queue,
                 scheduler,
@@ -202,15 +211,57 @@ public final class GroupInventories {
     void check(Player player, boolean now) {
         // Before the respawn nobody knows yet which world comes next
         if (!player.isConnected() || player.isDead()) return;
-        if (now) this.owedItems.handOut(player);
         // Created here only after a plugin reload
         PlayerSession session = this.sessions.computeIfAbsent(player.getUniqueId(), uuid -> this.newSession(player));
+        // Before a switch, which would store the old items as new ones
+        wipe(player, session);
+        if (now) this.owedItems.handOut(player);
         String before = session.group();
         session.check(this.groupOf(player), now);
         if (!Objects.equals(before, session.group())) this.copies.copy(player, session);
         if (session.startLoading()) this.load(player, session);
         this.tell(player, session.news());
     }
+
+    // region Emptying
+    /**
+     * Empties inventory, ender chest, level and XP in all world groups for good. Who is offline or dead follows as soon as
+     * they are back. From any thread.
+     *
+     * @param target null for everybody
+     * @param by who wants it, for the log
+     * @throws IOException if it could not be saved; nothing is emptied then
+     */
+    public void empty(@Nullable UUID target, String by) throws IOException {
+        this.wipes.add(target);
+        this.logger.warning(by + " emptied the inventories of " + (target == null ? "all players" : target));
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            if (target != null && !target.equals(player.getUniqueId())) continue;
+            this.scheduler.runOn(player, () -> this.check(player, true), null);
+        }
+    }
+
+    private void wipe(Player player, PlayerSession session) {
+        long last = this.wipes.last(player.getUniqueId());
+        PersistentDataContainer data = player.getPersistentDataContainer();
+        if (last <= data.getOrDefault(this.wipedKey, PersistentDataType.LONG, 0L)) return;
+        session.slots().emptyUntil(last);
+        this.owedItems.drop(player);
+        // Returns the items on the cursor, in the crafting grid and in our windows to the inventory
+        player.closeInventory();
+        player.getInventory().clear();
+        player.getEnderChest().clear();
+        player.setLevel(0);
+        player.setExp(0);
+        player.setTotalExperience(0);
+        data.set(this.wipedKey, PersistentDataType.LONG, last);
+        player.saveData();
+        this.copies.copy(player, session);
+        this.logger.info("Emptied the inventories of " + player.getName());
+        // New players had nothing
+        if (player.hasPlayedBefore()) this.messages.send(player, "inventories.emptied");
+    }
+    // endregion
 
     /** Whether the player carries items of another group and must not use them; hints why now and then. */
     boolean isLocked(Player player) {
@@ -241,7 +292,8 @@ public final class GroupInventories {
                 .thenAccept(snapshot -> this.scheduler.runOn(
                         player,
                         () -> {
-                            session.loaded(snapshot);
+                            // Here, not while loading: the player may have been emptied in between
+                            session.loaded(this.wipes.hideOld(player.getUniqueId(), snapshot));
                             // The player may have rejoined with a new session
                             if (this.session(player) != session) return;
                             this.check(player, true);

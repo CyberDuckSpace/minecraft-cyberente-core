@@ -61,6 +61,7 @@ public final class InventoryAccess {
     private final InventoryRepository repository;
     private final InventoryCopies copies;
     private final OwedItems owedItems;
+    private final InventoryWipes wipes;
     private final EditStore store;
     private final PlayerQueue queue;
     private final TaskScheduler scheduler;
@@ -71,6 +72,7 @@ public final class InventoryAccess {
             InventoryRepository repository,
             InventoryCopies copies,
             OwedItems owedItems,
+            InventoryWipes wipes,
             EditStore store,
             PlayerQueue queue,
             TaskScheduler scheduler,
@@ -79,6 +81,7 @@ public final class InventoryAccess {
         this.repository = repository;
         this.copies = copies;
         this.owedItems = owedItems;
+        this.wipes = wipes;
         this.store = store;
         this.queue = queue;
         this.scheduler = scheduler;
@@ -101,7 +104,9 @@ public final class InventoryAccess {
                 .submit(
                         target,
                         () -> new Offline(
-                                this.store.copy(target), this.store.pending(target), this.repository.load(target)))
+                                this.store.copy(target),
+                                this.store.pending(target),
+                                this.wipes.hideOld(target, this.repository.load(target))))
                 .whenComplete((offline, error) -> {
                     if (error != null) {
                         this.logFailure("read the items of " + target, error);
@@ -146,14 +151,18 @@ public final class InventoryAccess {
         String group = wanted == null || container == ItemContainer.ENDER_CHEST ? copy.group() : wanted;
         boolean carried = group.equals(copy.group());
         try {
-            String text;
-            if (container == ItemContainer.ENDER_CHEST) {
+            @Nullable String text;
+            boolean isOld = this.wipes.isOld(copy.player(), copy.copiedAt());
+            if (isOld && (carried || container == ItemContainer.ENDER_CHEST)) {
+                text = null;
+            } else if (container == ItemContainer.ENDER_CHEST) {
                 text = copy.enderChest();
             } else if (carried) {
                 text = copy.contents();
             } else {
                 switch (offline.groups().slots().get(group)) {
                     case Slot.Stored stored -> text = stored.items().contents();
+                    case Slot.Empty empty -> text = null;
                     case Slot.Unreadable unreadable -> {
                         return Missing.UNREADABLE;
                     }
@@ -162,8 +171,10 @@ public final class InventoryAccess {
                     }
                 }
             }
-            @Nullable ItemStack[] contents = ItemCodec.slots(text, container.size());
+            @Nullable ItemStack[] contents =
+                    text == null ? new ItemStack[container.size()] : ItemCodec.slots(text, container.size());
             for (StoredEdit stored : offline.pending()) {
+                if (this.wipes.isOld(copy.player(), stored.created())) continue;
                 InventoryEdit edit = stored.edit();
                 boolean sameGroup = edit.group().equals(InventoryEdit.CARRIED)
                         ? carried

@@ -62,6 +62,7 @@
   "common.on": "<green>an</green>",
   "common.off": "<red>aus</red>",
   "common.usage": "<red>Benutze {0}</red>",
+  "inventories.emptied": "<yellow>Ein Admin hat dein Inventar, deine Endertruhe und deine XP geleert.</yellow>",
   "inventories.failed": "<red>Dein Inventar für diese Welt konnte nicht geladen werden. Du behältst deine Items, sie sind hier aber gesperrt. Bitte sag einem Admin Bescheid.</red>",
   "inventories.ready": "<green>Dein Inventar für diese Welt ist jetzt da.</green>",
   "inventories.unreadable": "<red>Dein Inventar für diese Welt ist beschädigt und bleibt gespeichert. Deine Items sind hier gesperrt, geh in die vorige Welt zurück und sag einem Admin Bescheid.</red>",

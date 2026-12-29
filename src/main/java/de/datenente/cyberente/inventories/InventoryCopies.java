@@ -54,6 +54,7 @@ final class InventoryCopies {
     private final PlayerQueue queue;
     private final GroupSwitch groupSwitch;
     private final TaskScheduler scheduler;
+    private final InventoryWipes wipes;
     private final Logger logger;
     /** Ids of made changes, saved together with the items: after a crash none is made twice. */
     private final NamespacedKey appliedKey;
@@ -64,12 +65,14 @@ final class InventoryCopies {
             GroupSwitch groupSwitch,
             TaskScheduler scheduler,
             NamespacedKey appliedKey,
+            InventoryWipes wipes,
             Logger logger) {
         this.store = store;
         this.queue = queue;
         this.groupSwitch = groupSwitch;
         this.scheduler = scheduler;
         this.appliedKey = appliedKey;
+        this.wipes = wipes;
         this.logger = logger;
     }
 
@@ -128,6 +131,10 @@ final class InventoryCopies {
         for (StoredEdit edit : edits) {
             if (before.contains(edit.id())) {
                 applied.add(edit.id());
+                continue;
+            }
+            if (this.wipes.isOld(player.getUniqueId(), edit.created())) {
+                skipped.add(edit.id());
                 continue;
             }
             switch (this.applyOne(player, session, edit)) {

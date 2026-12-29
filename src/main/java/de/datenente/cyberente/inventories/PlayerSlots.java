@@ -36,12 +36,16 @@ final class PlayerSlots {
     Slot find(String group) {
         Slot slot = this.slots.get(group);
         if (slot != null) return slot;
-        return this.complete ? new Slot.Empty() : new Slot.Unknown();
+        return this.complete ? new Slot.Empty(0) : new Slot.Unknown();
     }
 
     /** Newest known version of the group, 0 if none is known. */
     long version(String group) {
-        return this.slots.get(group) instanceof Slot.Stored stored ? stored.version() : 0;
+        return switch (this.slots.get(group)) {
+            case Slot.Stored stored -> stored.version();
+            case Slot.Empty empty -> empty.version();
+            case null, default -> 0;
+        };
     }
 
     /** Groups with items. */
@@ -58,6 +62,11 @@ final class PlayerSlots {
     void merge(Snapshot snapshot) {
         snapshot.slots().forEach((group, loaded) -> this.slots.merge(group, loaded, PlayerSlots::newer));
         this.complete |= snapshot.complete();
+    }
+
+    /** @param time when the items were emptied: older ones no longer count */
+    void emptyUntil(long time) {
+        this.slots.replaceAll((group, slot) -> slot.emptyUntil(time));
     }
 
     static Slot newer(Slot known, Slot loaded) {
