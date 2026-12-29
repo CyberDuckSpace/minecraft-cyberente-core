@@ -21,7 +21,8 @@ dort, solange Geld, Bank, Geld als Item, Netzwerk, Party, Whitelist oder das Aus
 - Unter „Einzelne Bereiche“ wählst du für jeden Bereich etwas Eigenes, zum Beispiel Party und Freunde als Inventar und den Rest als Formular.
 - Aussehen deines Namens: fertige Farben und Verläufe oder ein eigener Stil mit Tags wie `<gradient:#00e5ff:#69f0ae><bold>`. Zu
   sehen im Chat, in der Spielerliste und in Meldungen.
-- Farbe über deinem Kopf: extra einzustellen, dort gehen nur einfache Farben. Ohne eigene Wahl passt sie zum Namen.
+- Mit dem CyberEnte Java-Addon sieht man über deinem Kopf denselben Namen. Ohne das Addon und auf Bedrock geht dort nur eine einfache Farbe, wählbar mit
+  „Farbe über deinem Kopf“.
 - Bist du in einer Party, steht ein Zeichen neben deinem Namen. Das schaltest du mit „Party am Namen zeigen“ ab.
 
 ## 💰 Geld – `/cyberente help money` (oder `geld`, `coins`)
