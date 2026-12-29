@@ -51,7 +51,7 @@ public class CoreObject {
     private Switch names = new Switch();
 
     // Blind for a moment when travelling; each player can switch it off in /settings
-    private Switch blindness = new Switch();
+    private Switch blindness = Switch.on();
 
     // /npc and NPCs that run commands; NPCs that stand already work either way
     private Switch npc = new Switch();
@@ -66,6 +66,13 @@ public class CoreObject {
     @Setter
     public static class Switch {
         private boolean enabled = false;
+
+        /** One that is on until an admin switches it off. */
+        static Switch on() {
+            Switch on = new Switch();
+            on.setEnabled(true);
+            return on;
+        }
     }
 
     /** {@code "whitelist"}. */
