@@ -57,6 +57,8 @@ public class CoreObject {
 
     // Money as an item, /money withdraw; items that exist can be paid in either way
     private Switch coins = new Switch();
+    // Own look of forms for Bedrock players; needs Geyser on this server and the pack that comes with the resource pack
+    private Switch bedrockForms = new Switch();
     // Own whitelist in the shared database, /whitelist; without the database only OPs get in
     private Whitelist whitelist = new Whitelist();
 

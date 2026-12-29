@@ -33,7 +33,9 @@ public enum CoreFeature implements Switch<CoreFeature> {
     NAMES("names", "core.feature.names", "features.group.people", CoreObject::getNames),
     NPC("npc", "core.feature.npc", "features.group.admin", CoreObject::getNpc),
     COINS("coins", "core.feature.coins", "features.group.economy", CoreObject::getCoins),
-    WHITELIST("whitelist", "core.feature.shared-whitelist", "features.group.admin", CoreObject::getWhitelist);
+    WHITELIST("whitelist", "core.feature.shared-whitelist", "features.group.admin", CoreObject::getWhitelist),
+    /** Own look of forms on Bedrock; the pack for it comes with the resource pack. */
+    BEDROCK_FORMS("bedrock_forms", "core.feature.bedrock-forms", "features.group.admin", CoreObject::getBedrockForms);
 
     private final String id;
     private final String messageKey;
@@ -64,10 +66,10 @@ public enum CoreFeature implements Switch<CoreFeature> {
         return Optional.of(this.groupKey);
     }
 
-    /** Database, commands and listeners of a feature are only set up at the start. */
+    /** Database, commands and listeners of a feature are only set up at the start; forms have none. */
     @Override
     public boolean needsRestart() {
-        return true;
+        return this != BEDROCK_FORMS;
     }
 
     CoreObject.Switch in(CoreObject config) {

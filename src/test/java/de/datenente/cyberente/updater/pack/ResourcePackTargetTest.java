@@ -65,6 +65,7 @@ class ResourcePackTargetTest {
     static final byte[] ZIP = "java zip".getBytes(StandardCharsets.UTF_8);
     static final byte[] MCPACK = "bedrock pack".getBytes(StandardCharsets.UTF_8);
     static final byte[] MAPPINGS = "{}".getBytes(StandardCharsets.UTF_8);
+    static final byte[] FORMS = "forms".getBytes(StandardCharsets.UTF_8);
     static final byte[] BLOCK_MAPPINGS = "{\"blocks\":{}}".getBytes(StandardCharsets.UTF_8);
 
     /** Answers from a map instead of the network. */
@@ -115,6 +116,7 @@ class ResourcePackTargetTest {
         this.http.answers.put(URI.create(BASE + ResourcePackTarget.BEDROCK_PACK), MCPACK);
         this.http.answers.put(URI.create(BASE + ResourcePackTarget.MAPPINGS), MAPPINGS);
         this.http.answers.put(URI.create(BASE + ResourcePackTarget.BLOCK_MAPPINGS), BLOCK_MAPPINGS);
+        this.http.answers.put(URI.create(BASE + ResourcePackTarget.FORMS_PACK), FORMS);
     }
 
     ResourcePackTarget target() {
@@ -128,7 +130,7 @@ class ResourcePackTargetTest {
                 new ResourcePackSettings.Java(true, autoJava, false),
                 new ResourcePackSettings.Bedrock(true, autoBedrock, this.geyser));
         FileInstaller installer = new FileInstaller(LOGGER, this.http, this.folder.resolve("backup"));
-        return new ResourcePackTarget(LOGGER, settings, this.http, installer, this.store, 3);
+        return new ResourcePackTarget(LOGGER, settings, this.http, installer, this.store, this.folder, 3);
     }
 
     static String hex(String algorithm, byte[] content) {
@@ -155,7 +157,8 @@ class ResourcePackTargetTest {
                         file(ResourcePackTarget.JAVA_ZIP, ZIP, sha256),
                         file(ResourcePackTarget.BEDROCK_PACK, MCPACK, sha256),
                         file(ResourcePackTarget.MAPPINGS, MAPPINGS, sha256),
-                        file(ResourcePackTarget.BLOCK_MAPPINGS, BLOCK_MAPPINGS, sha256)));
+                        file(ResourcePackTarget.BLOCK_MAPPINGS, BLOCK_MAPPINGS, sha256),
+                        file(ResourcePackTarget.FORMS_PACK, FORMS, sha256)));
     }
 
     @Test
@@ -197,7 +200,7 @@ class ResourcePackTargetTest {
         target.install(release(true));
         Path blocks = this.geyser.resolve("custom_mappings").resolve(ResourcePackTarget.BLOCK_MAPPINGS);
         assertEquals("{\"blocks\":{}}", Files.readString(blocks));
-        assertTrue(target.hasAllMappings());
+        assertTrue(target.hasAllFiles());
 
         Files.delete(blocks);
 
@@ -205,6 +208,24 @@ class ResourcePackTargetTest {
         assertTrue(target.verifiable(release(true)));
         assertTrue(target.install(release(true)).restartNeeded());
         assertTrue(Files.exists(blocks));
+    }
+
+    /** Geyser gives everything in its folder to all players, but forms only change while an admin wants it. */
+    @Test
+    void thePackForFormsStaysOutOfTheFolderOfGeyser() throws IOException {
+        Files.createDirectories(this.geyser);
+        ResourcePackTarget target = target();
+        target.install(release(true));
+        Path forms = ResourcePackTarget.formsPack(this.folder);
+        assertEquals("forms", Files.readString(forms));
+        assertFalse(Files.exists(this.geyser.resolve("packs").resolve(ResourcePackTarget.FORMS_PACK)));
+
+        // Core before 5.1.0 installed the same version without it
+        Files.delete(forms);
+        assertNull(target.installed().version());
+        assertTrue(target.verifiable(release(true)));
+        target.install(release(true));
+        assertTrue(Files.exists(forms));
     }
 
     @Test

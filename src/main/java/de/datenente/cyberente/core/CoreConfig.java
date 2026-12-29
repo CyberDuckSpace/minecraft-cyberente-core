@@ -91,6 +91,7 @@ public final class CoreConfig extends BoundedConfig<CoreObject> implements Switc
         if (config.getParty() == null) config.setParty(new CoreObject.Switch());
         if (config.getNpc() == null) config.setNpc(new CoreObject.Switch());
         if (config.getCoins() == null) config.setCoins(new CoreObject.Switch());
+        if (config.getBedrockForms() == null) config.setBedrockForms(new CoreObject.Switch());
         if (config.getWhitelist() == null) config.setWhitelist(new CoreObject.Whitelist());
         this.save();
     }

@@ -59,6 +59,9 @@ import org.jspecify.annotations.Nullable;
  */
 public final class BedrockPlayers {
 
+    /** Name of the plugin. */
+    public static final String GEYSER_PLUGIN = "Geyser-Spigot";
+
     static final String FLOODGATE_API = "org.geysermc.floodgate.api.FloodgateApi";
     static final String GEYSER_API = "org.geysermc.geyser.api.GeyserApi";
     static final String GEYSER_CONNECTION = "org.geysermc.geyser.api.connection.GeyserConnection";

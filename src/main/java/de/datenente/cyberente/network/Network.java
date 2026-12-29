@@ -65,8 +65,6 @@ public final class Network {
     /** For the command and the menu. The NPCs work for everyone: an admin put them there for the players. */
     public static final String PERMISSION = "cyberente.server";
 
-    private static final String GEYSER_PLUGIN = "Geyser-Spigot";
-
     /** How long a message waits at most on each side. */
     private static final Duration RUN_PERIOD = Duration.ofMillis(500);
 
@@ -184,7 +182,8 @@ public final class Network {
     }
 
     private void listenToGeyser() {
-        if (!this.settings.switching() || !Bukkit.getPluginManager().isPluginEnabled(GEYSER_PLUGIN)) return;
+        if (!this.settings.switching() || !Bukkit.getPluginManager().isPluginEnabled(BedrockPlayers.GEYSER_PLUGIN))
+            return;
         try {
             GeyserTransfers.listen(this.plugin, this::servers);
             this.movesBedrock = true;

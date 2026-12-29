@@ -57,7 +57,7 @@ import org.jspecify.annotations.Nullable;
  *       sends it on join ({@link ResourcePackSender}). No restart needed.
  *   <li>Bedrock (if Geyser's folder exists): {@code .mcpack} into {@code packs/}, {@code geyser_mappings.json}
  *       (items) and {@code geyser_block_mappings.json} (blocks, another format) into {@code custom_mappings/},
- *       each with backup and atomic move. Only with SHA-256 from
+ *       and the pack for forms into the folder of Core, each with backup and atomic move. Only with SHA-256 from
  *       {@code SHA256SUMS.txt}, otherwise only a notice. Geyser reads them on the next start.
  * </ul>
  *
@@ -74,10 +74,14 @@ public final class ResourcePackTarget implements UpdateTarget {
     /** Geyser reads blocks only in format 1 and items in format 2, so they are in another file. */
     public static final String BLOCK_MAPPINGS = "geyser_block_mappings.json";
 
-    static final List<String> ALL_MAPPINGS = List.of(MAPPINGS, BLOCK_MAPPINGS);
+    /** A pack of its own for the look of forms: Core hands it to Geyser, and only while that is switched on. */
+    public static final String FORMS_PACK = "CyberEnte-ResourcePack-BedrockForms.mcpack";
+
+    /** What belongs to the Bedrock pack. */
+    static final List<String> SMALL_FILES = List.of(MAPPINGS, BLOCK_MAPPINGS, FORMS_PACK);
 
     /** The files for Geyser; they are backed up when they are replaced. */
-    public static final List<String> BACKUP_FILES = List.of(BEDROCK_PACK, MAPPINGS, BLOCK_MAPPINGS);
+    public static final List<String> BACKUP_FILES = List.of(BEDROCK_PACK, MAPPINGS, BLOCK_MAPPINGS, FORMS_PACK);
 
     /** Names of the two parts in overviews. */
     static final String JAVA = "Java";
@@ -89,20 +93,24 @@ public final class ResourcePackTarget implements UpdateTarget {
 
     static final String MAPPINGS_FOLDER = "custom_mappings";
 
+    /** Folder in that of Core: Geyser would give everything in its own to all players. */
+    private static final String OWN_PACKS_FOLDER = "bedrock-packs";
+
     /** Largest pack file accepted (Java zip, Bedrock pack). */
     static final long MAX_PACK_BYTES = 64L * 1024 * 1024;
 
     /** Version part of the backup name when the replaced pack has no readable manifest. */
     static final String UNKNOWN_VERSION = "unknown";
 
-    /** Largest mappings file accepted. */
-    static final long MAX_MAPPINGS_BYTES = 8L * 1024 * 1024;
+    /** Largest mappings file and pack for forms accepted. */
+    static final long MAX_SMALL_BYTES = 8L * 1024 * 1024;
 
     final Logger logger;
     final ResourcePackSettings settings;
     final UpdateSource source;
     final FileInstaller installer;
     final ActivePackStore store;
+    private final Path formsPack;
     /** Major version of the running CyberEnte; only pack versions with it are installed. */
     final int pluginMajor;
 
@@ -112,13 +120,14 @@ public final class ResourcePackTarget implements UpdateTarget {
             UpdateHttp http,
             FileInstaller installer,
             ActivePackStore store,
+            Path dataFolder,
             int pluginMajor) {
         this.logger = logger;
         this.settings = settings;
         GitHubSource releases = new GitHubSource(
                 http,
                 settings.repository(),
-                List.of(JAVA_ZIP, BEDROCK_PACK, MAPPINGS, BLOCK_MAPPINGS),
+                List.of(JAVA_ZIP, BEDROCK_PACK, MAPPINGS, BLOCK_MAPPINGS, FORMS_PACK),
                 null,
                 settings.preReleases());
         this.source = new UpdateSource() {
@@ -134,6 +143,7 @@ public final class ResourcePackTarget implements UpdateTarget {
         };
         this.installer = installer;
         this.store = store;
+        this.formsPack = formsPack(dataFolder);
         this.pluginMajor = pluginMajor;
     }
 
@@ -183,9 +193,18 @@ public final class ResourcePackTarget implements UpdateTarget {
         return geyserFolder().resolve(MAPPINGS_FOLDER).resolve(name);
     }
 
-    /** A pack installed by a version that did not know all mappings lacks some of them. */
-    boolean hasAllMappings() {
-        return ALL_MAPPINGS.stream().allMatch(name -> Files.isRegularFile(mappings(name)));
+    /** Where the pack for forms is. */
+    public static Path formsPack(Path dataFolder) {
+        return dataFolder.resolve(OWN_PACKS_FOLDER).resolve(FORMS_PACK);
+    }
+
+    private Path place(String name) {
+        return name.equals(FORMS_PACK) ? this.formsPack : mappings(name);
+    }
+
+    /** A pack installed by a version that did not know all files lacks some of them. */
+    boolean hasAllFiles() {
+        return SMALL_FILES.stream().allMatch(name -> Files.isRegularFile(place(name)));
     }
 
     // region Installed
@@ -202,7 +221,7 @@ public final class ResourcePackTarget implements UpdateTarget {
         if (bedrock()) {
             Version bedrockVersion = bedrockVersion().orElse(null);
             parts.add(BEDROCK + " " + (bedrockVersion == null ? Installed.NOTHING : bedrockVersion.toString()));
-            versions.add(hasAllMappings() ? bedrockVersion : null);
+            versions.add(hasAllFiles() ? bedrockVersion : null);
         }
         return new Installed(
                 parts.isEmpty() ? Installed.NOTHING : String.join(", ", parts),
@@ -281,7 +300,7 @@ public final class ResourcePackTarget implements UpdateTarget {
 
     boolean bedrockNeeded(Candidate candidate) {
         if (!bedrock()) return false;
-        if (!hasAllMappings()) return true;
+        if (!hasAllFiles()) return true;
         Version wanted = candidate.version();
         return bedrockVersion()
                 .map(installed -> wanted == null || !installed.sameAs(wanted))
@@ -356,9 +375,9 @@ public final class ResourcePackTarget implements UpdateTarget {
     FileInstaller.Result installBedrock(Candidate candidate) throws IOException {
         String old = bedrockVersion().map(Version::toString).orElse(UNKNOWN_VERSION);
         List<FileInstaller.Result> results = new ArrayList<>();
-        for (String name : ALL_MAPPINGS) {
+        for (String name : SMALL_FILES) {
             FileInstaller.Result result = this.installer.install(
-                    candidate.file(name).orElseThrow(), mappings(name), mappings(name), old, MAX_MAPPINGS_BYTES);
+                    candidate.file(name).orElseThrow(), place(name), place(name), old, MAX_SMALL_BYTES);
             if (result != FileInstaller.Result.INSTALLED && result != FileInstaller.Result.ALREADY_PRESENT) {
                 return result;
             }

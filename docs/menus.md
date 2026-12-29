@@ -24,6 +24,7 @@ menus.show(player, Menu.list(messages.text(TITLE))
 | `MenuEntry` | Ein Knopf: Text, Symbol, Hinweis (`withHint`), „gewählt“ (`withChosen`), „geht gerade nicht“ (`withLocked`) und was der Klick tut |
 | `MenuInput`, `MenuAnswers` | Eingaben (Text, Auswahl, Zahl) und was der Spieler eingetragen hat |
 | `MenuPlace` | Seite und Suche eines Spielers in einer Liste |
+| `OwnWindow` | Inventar mit echten Items, das die Mod [in ihrem Stil](#inventare-im-stil-der-mod) zeichnet |
 | `SlotPictures`, `SlotPicture` | i-Symbol und Bilder für leere Plätze in Inventaren mit echten Items |
 
 **Das macht Core von selbst,** das Plugin beschreibt nur seine Knöpfe:
@@ -84,6 +85,14 @@ core.getSlotPictures().open(player, inventory, List.of(
 - `Wanted` nur für Plätze, die etwas Bestimmtes erwarten, nicht im Lager. Mehrere Bilder wechseln sich ab. Blass sind sie nur mit einem blassen Bild aus dem
   Resource-Pack, das Spiel selbst kann Items nicht durchsichtig zeigen.
 - Eigene Listener für Klicks und Schließen sehen nur echte Items, außer bei `EventPriority.LOWEST`. Sonst vorher `SlotPictures.isPicture(item)` fragen.
+
+### Inventare im Stil der Mod
+
+Inventare unserer Plugins öffnet man mit `OwnWindow.create(holder, plätze, titel)` statt `Bukkit.createInventory(…)`. Das Java-Addon zeichnet sie dann wie
+seine eigenen Fenster, auch Menüs als „Inventar“. Plätze, Klicks und Items bleiben gleich.
+
+- Erkannt werden sie an einer unsichtbaren Marke im Titel (`insertion`, mit Version). Ohne Mod, mit alter Mod und auf Bedrock sieht alles aus wie eine Truhe.
+- Graue Glasscheiben ohne Namen oder ohne Tooltip gelten als Füllung, die Mod lässt sie weg.
 
 ## Bereiche in `/settings`
 
@@ -156,7 +165,7 @@ features.onChange(Feature.LOBBY, on -> …);                // auf- und abbauen
 - `add` in `onEnable`, das Plugin bekommt den Teil seines Befehls zurück. Ohne Wörter öffnet er das Fenster, die Konsole bekommt eine Liste.
 - **Hauptbefehle** baut `root/RootCommand`: `/core`, `/cyberente` und `/space` haben alle `features` und `version`, eigene Teile sind ein `RootPart`.
 - **Gruppen** sind Textschlüssel. Core hat `features.group.people`, `.travel`, `.economy` und `.admin`, eigene stehen in den Texten des Plugins.
-- **`needsRestart`:** `isOn` bleibt bis zum Neustart, wie es beim Start war. Alle Schalter von Core sind so.
+- **`needsRestart`:** `isOn` bleibt bis zum Neustart, wie es beim Start war. Alle Schalter von Core außer `bedrock_forms` sind so.
 - `SwitchedCommand` und `SwitchedRecipe` sind Befehle und Rezepte, die es nur mit ihrer Funktion gibt.
 - Die Texte `messages` müssen die von Core hinter sich haben (`new Messages(…, core.getMessages())`).
 
