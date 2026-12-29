@@ -55,5 +55,8 @@ jobs:
       - name: Spotless Check
         run: ./gradlew spotlessCheck
 
+      - name: Unit tests
+        run: ./gradlew test
+
       - name: Test on a real server
         run: ./gradlew serverTest -PtestDatabase=127.0.0.1:3306
