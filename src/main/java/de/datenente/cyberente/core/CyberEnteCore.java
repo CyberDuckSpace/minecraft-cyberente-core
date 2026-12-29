@@ -212,6 +212,7 @@ public final class CyberEnteCore extends JavaPlugin {
         MovedTexts.toCyberEnte(dataFolder, this.folder.old(), logger);
         this.messages.load();
         this.coreConfig = new CoreConfig(logger, dataFolder, this.folder.old());
+        this.switches = new Switches<>(CoreFeature.class, this.coreConfig);
         this.mySQLConfig = new MySQLConfig(logger, dataFolder);
 
         this.databases = new Databases(logger, this.mySQLConfig, this.taskScheduler);
@@ -223,6 +224,7 @@ public final class CyberEnteCore extends JavaPlugin {
         this.resourcePackPlayers = new ResourcePackPlayers(this.bedrockPlayers);
         listen(this.resourcePackPlayers);
         this.menus = new Menus(this.taskScheduler, this.messages);
+        this.switchBoard = new SwitchBoard(this.taskScheduler, this.menus, this.messages, logger);
         listen(Menus.chestClicks());
         new ModWindows(this, this.taskScheduler).start();
         this.slotPictures = new SlotPictures(this.taskScheduler);
