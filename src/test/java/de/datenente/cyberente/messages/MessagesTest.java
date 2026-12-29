@@ -160,6 +160,20 @@ class MessagesTest {
         assertTrue(!Files.readString(file, StandardCharsets.UTF_8).contains(topic + now), "the file is up to date");
     }
 
+    @Test
+    void theBenchGetsItsNewNameButOwnTextsStay(@TempDir Path folder) throws IOException {
+        Path file = folder.resolve("messages.json");
+        Files.writeString(file, "{\"money.history.suit-bench\": \"Anzugbank\"}", StandardCharsets.UTF_8);
+        Messages messages = new Messages(LOGGER, folder);
+        messages.load();
+        assertEquals("Upgrade-Bank", messages.raw("money.history.suit-bench"));
+        assertTrue(!Files.readString(file, StandardCharsets.UTF_8).contains("Anzugbank"), "the file is up to date");
+
+        Files.writeString(file, "{\"money.history.suit-bench\": \"Meine Anzugbank\"}", StandardCharsets.UTF_8);
+        messages.load();
+        assertEquals("Meine Anzugbank", messages.raw("money.history.suit-bench"), "somebody wrote this");
+    }
+
     /** Another plugin has its own class loader, like on the server. */
     @Test
     void readsTheTextsOfAnotherPlugin(@TempDir Path jar, @TempDir Path folder) throws Exception {
