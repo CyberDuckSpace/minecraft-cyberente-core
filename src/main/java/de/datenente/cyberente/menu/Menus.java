@@ -40,7 +40,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Shows a {@link Menu} the way the player chose in {@code /settings} ({@link MenuStyle}): as dialog (on Bedrock a form),
- * as chest or as list in the chat. The same for all plugins of CyberEnte; none builds windows of its own.
+ * as chest or as list in the chat. Until he chooses, players with our mod see its window ({@link ModStyle}). The same for all plugins of CyberEnte; none builds windows of its own.
  *
  * <pre>{@code
  * menus.show(player, Menu.list(messages.text(TITLE))
@@ -56,7 +56,7 @@ import org.jspecify.annotations.Nullable;
  *   <li>A click runs on the player's thread and works once, for 10 minutes. The menu is gone after it; to keep it open,
  *       show it again at the end of the click.
  *   <li>In the chat the other buttons are still there after a click. So check on each click whether it is still allowed.
- *   <li>A menu with inputs or a long text is always a dialog.
+ *   <li>A menu with inputs or a long text is always a dialog or the window of the mod.
  *   <li>The core adds what every menu needs: the way back or a button to close at the bottom, pages for a long list, the
  *       search ({@link Menu.Builder#searchable}) and the mark of what is chosen ({@link MenuEntry#withChosen}).
  * </ul>
@@ -64,7 +64,7 @@ import org.jspecify.annotations.Nullable;
 public final class Menus {
 
     /** Clicks do nothing after this time; the menu is built again on every open. */
-    private static final Duration CALLBACK_LIFETIME = Duration.ofMinutes(10);
+    static final Duration CALLBACK_LIFETIME = Duration.ofMinutes(10);
 
     /** The text field of the search. */
     private static final String SEARCH = "search";
@@ -106,8 +106,8 @@ public final class Menus {
         return new Menus(this.scheduler, this.messages, this.usual, area);
     }
 
-    private MenuStyle styleOf(Player player) {
-        return this.area == null ? MenuStyle.of(player, this.usual) : this.area.menuStyleOf(player, this.usual);
+    private AreaStyle styleOf(Player player) {
+        return this.area == null ? MenuStyle.standardOf(player, this.usual) : this.area.menuStyleOf(player, this.usual);
     }
 
     /** A button works once. */
@@ -133,32 +133,81 @@ public final class Menus {
             this.messages.send(player, "menu.empty");
             return;
         }
-        if (!showSimple(player, menu)) {
-            ChestMenu.close(player);
-            new DialogMenu(this.scheduler).show(player, page(menu, DialogMenu.PAGE));
-        }
+        if (!showSimple(player, menu)) showDialog(player, menu);
+    }
+
+    private void showDialog(Player player, Menu menu) {
+        ChestMenu.close(player);
+        new DialogMenu(this.scheduler).show(player, marked(menu, DialogMenu.PAGE));
+    }
+
+    /**
+     * Closes the window of the player, for example because he may not see it any more. A list in the chat stays. On his
+     * thread.
+     */
+    public void closeWindow(Player player) {
+        ChestMenu.close(player);
+        ModWindows.find().ifPresent(windows -> windows.close(player));
+        player.closeDialog();
     }
 
     /** @return false if this menu has to be a dialog */
     boolean showSimple(Player player, Menu menu) {
+        AreaStyle style = styleOf(player);
+        if (style.equals(ModStyle.STYLE)) return showInMod(player, menu);
         if (!menu.inputs().isEmpty() || menu.kind() == Kind.TEXT) return false;
-        return switch (styleOf(player)) {
-            case DIALOG -> false;
-            case CHEST -> {
-                MenuPage page = page(menu, ChestLayout.perPage(searched(menu).size()));
+        return switch (style) {
+            case MenuStyle.CHEST -> {
+                MenuPage page = marked(menu, ChestLayout.perPage(searched(menu).size()));
                 new ChestMenu(this.scheduler, page, page.exit() == null ? close() : page.exit()).open(player);
                 yield true;
             }
-            case CHAT -> {
+            case MenuStyle.CHAT -> {
                 ChestMenu.close(player);
-                player.sendMessage(
-                        new ChatMenu(this.scheduler, this.messages).text(page(menu, ChatMenu.PAGE), Viewer.of(player)));
+                // Nothing would replace it
+                ModWindows.find().ifPresent(windows -> windows.close(player));
+                player.sendMessage(new ChatMenu(this.scheduler, this.messages)
+                        .text(marked(menu, ChatMenu.PAGE), Viewer.of(player)));
                 yield true;
             }
+            default -> false;
         };
     }
 
+    // region Mod
+    /** The mod draws the marks itself and scrolls, and its search is a field in the window. */
+    private boolean showInMod(Player player, Menu menu) {
+        MenuPage page = page(menu, DialogMenu.PAGE);
+        ModMenu.Search search = page.search() == null ? null : searchField(menu);
+        ChestMenu.close(player);
+        return ModWindows.find()
+                .filter(windows ->
+                        windows.show(player, new ModMenu(page, search), clicker -> showDialog(clicker, menu)))
+                .isPresent();
+    }
+
+    private ModMenu.Search searchField(Menu menu) {
+        MenuInput.Text field = new MenuInput.Text(
+                SEARCH, this.messages.text("menu.search.input"), menu.place().search(), MAX_SEARCH);
+        return new ModMenu.Search(field, searchFor(menu));
+    }
+    // endregion
+
     // region Pages
+    /** A page for a style that can only show a mark as part of the text. */
+    private MenuPage marked(Menu menu, int perPage) {
+        return page(menu, perPage).with(button -> marked(menu, button));
+    }
+
+    private MenuEntry marked(Menu menu, MenuEntry button) {
+        if (button.locked()) {
+            // The window is gone after the click
+            return button.withLabel(this.messages.text("menu.locked", button.label()))
+                    .withClick(player -> show(player, menu));
+        }
+        return button.chosen() ? button.withLabel(this.messages.text("menu.chosen", button.label())) : button;
+    }
+
     private MenuPage page(Menu menu, int perPage) {
         MenuPlace place = menu.place();
         List<MenuEntry> found =
@@ -173,21 +222,16 @@ public final class Menus {
                 menu.title(),
                 texts,
                 menu.inputs(),
-                marked(menu.tabs()),
-                marked(MenuPage.part(found, page, perPage)),
+                menu.tabs(),
+                MenuPage.part(found, page, perPage),
+                page + 1,
+                pages,
                 page == 0 ? null : turn(menu, "menu.previous", page - 1, pages),
                 search(menu),
                 page == pages - 1 ? null : turn(menu, "menu.next", page + 1, pages),
                 exit(menu),
                 menu.columns(),
                 menu.staysOpen());
-    }
-
-    private List<MenuEntry> marked(List<MenuEntry> buttons) {
-        return buttons.stream()
-                .map(button ->
-                        button.chosen() ? button.withLabel(this.messages.text("menu.chosen", button.label())) : button)
-                .toList();
     }
 
     private MenuEntry turn(Menu menu, String key, int page, int pages) {
@@ -215,12 +259,14 @@ public final class Menus {
 
     private void ask(Player player, Menu menu) {
         MenuInput input = new MenuInput.Text(SEARCH, this.messages.text("menu.search.input"), MAX_SEARCH);
-        MenuEntry start =
-                MenuEntry.withAnswers(this.messages.text("menu.search"), Material.SPYGLASS, (clicker, answers) -> {
-                    menu.place().searchFor(answers.text(SEARCH).orElse(""));
-                    show(clicker, menu);
-                });
-        show(player, Menu.page(menu.title(), List.of(), List.of(input), start));
+        show(player, Menu.page(menu.title(), List.of(), List.of(input), searchFor(menu)));
+    }
+
+    private MenuEntry searchFor(Menu menu) {
+        return MenuEntry.withAnswers(this.messages.text("menu.search"), Material.SPYGLASS, (clicker, answers) -> {
+            menu.place().searchFor(answers.text(SEARCH).orElse(""));
+            show(clicker, menu);
+        });
     }
 
     private @Nullable MenuEntry exit(Menu menu) {

@@ -70,7 +70,10 @@ public enum MenuStyle implements AreaStyle {
                 .findFirst();
     }
 
-    /** What the player chose; a dialog if he chose nothing or cannot use it on this device. */
+    /**
+     * What the player chose; a dialog if he chose nothing or cannot use it on this device. {@link #standardOf} also
+     * knows the window of our mod.
+     */
     public static MenuStyle of(Player player) {
         return of(player, DIALOG);
     }
@@ -84,6 +87,18 @@ public enum MenuStyle implements AreaStyle {
         Optional<MenuStyle> chosen = SETTING.chosen(player);
         if (chosen.isEmpty()) return usual == DIALOG || BedrockPlayers.hasBedrockClient(player) ? DIALOG : usual;
         return chosen.filter(style -> style.isPossible(player)).orElse(DIALOG);
+    }
+
+    /**
+     * What counts for all menus without an area of their own: the choice of the player, else the window of our mod if
+     * he has it, else a dialog.
+     */
+    public static AreaStyle standardOf(Player player) {
+        return standardOf(player, DIALOG);
+    }
+
+    static AreaStyle standardOf(Player player, MenuStyle usual) {
+        return SETTING.chosen(player).isEmpty() && ModStyle.isPossible(player) ? ModStyle.STYLE : of(player, usual);
     }
 
     /** Bedrock cannot click in the chat. */

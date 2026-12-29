@@ -30,8 +30,10 @@ import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -77,6 +79,8 @@ final class FakePlayer implements InvocationHandler {
     private final Map<String, Function<Object[], @Nullable Object>> answers = new ConcurrentHashMap<>();
 
     private volatile String brand = "vanilla";
+    private volatile Set<String> channels = Set.of();
+    private volatile String modMessage = "";
     private volatile int dialogs;
     private volatile @Nullable Inventory chest;
     private volatile @Nullable Component displayName;
@@ -119,6 +123,16 @@ final class FakePlayer implements InvocationHandler {
             }
             case "getScheduler" -> {
                 return proxy(EntityScheduler.class, this::schedule);
+            }
+            case "getListeningPluginChannels" -> {
+                return this.channels;
+            }
+            case "sendPluginMessage" -> this.modMessage = new String((byte[]) args[2], StandardCharsets.UTF_8);
+            case "getWorld" -> {
+                return this.plugin.getServer().getWorlds().getFirst();
+            }
+            case "isDead" -> {
+                return false;
             }
             case "sendMessage" -> this.messages.add((Component) args[0]);
             case "showDialog" -> this.dialogs++;
@@ -170,6 +184,16 @@ final class FakePlayer implements InvocationHandler {
 
     void joinWith(String clientBrand) {
         this.brand = clientBrand;
+    }
+
+    /** As a client with a mod that listens to this channel. */
+    void listenTo(String channel) {
+        this.channels = Set.of(channel);
+    }
+
+    /** The last message to the mod. */
+    String modMessage() {
+        return this.modMessage;
     }
 
     /** What a plugin set for the chat, or null. */

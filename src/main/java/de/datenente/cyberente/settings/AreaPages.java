@@ -126,7 +126,7 @@ final class AreaPages {
     }
 
     private Component standard(Player player) {
-        return this.messages.text("settings.standard", name(MenuStyle.of(player)));
+        return this.messages.text("settings.standard", name(MenuStyle.standardOf(player)));
     }
 
     private Component name(AreaStyle style) {

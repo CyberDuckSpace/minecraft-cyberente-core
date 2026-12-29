@@ -53,6 +53,8 @@ public record MenuArea(String id, Component name, MenuIcon icon, List<ExtraStyle
         extras = List.copyOf(extras);
         Set<String> ids = new HashSet<>();
         for (ExtraStyle extra : extras) {
+            if (extra.id().equals(ModStyle.ID))
+                throw new IllegalArgumentException("The core has a style " + extra.id());
             if (!ids.add(extra.id())) throw new IllegalArgumentException("Two styles " + extra.id() + " in " + id);
         }
     }
@@ -65,9 +67,10 @@ public record MenuArea(String id, Component name, MenuIcon icon, List<ExtraStyle
         if (!ID.matcher(id).matches()) throw new IllegalArgumentException("Not an id: " + id);
     }
 
-    /** What the player can choose here, besides the standard. */
+    /** What the player can choose here, besides the standard. The window of our mod is an {@link ExtraStyle}. */
     public List<AreaStyle> styles(Player player) {
-        return Stream.<AreaStyle>concat(Arrays.stream(MenuStyle.values()), this.extras.stream())
+        return Stream.of(List.of(ModStyle.STYLE), Arrays.asList(MenuStyle.values()), this.extras)
+                .<AreaStyle>flatMap(List::stream)
                 .filter(style -> style.isPossible(player))
                 .toList();
     }
@@ -83,12 +86,14 @@ public record MenuArea(String id, Component name, MenuIcon icon, List<ExtraStyle
 
     /** What counts for the player here: his choice, else the standard. To compare with an own {@link ExtraStyle}. */
     public AreaStyle styleOf(Player player) {
-        return chosen(player).orElseGet(() -> MenuStyle.of(player));
+        return chosen(player).orElseGet(() -> MenuStyle.standardOf(player));
     }
 
-    /** How a menu of this area looks. An extra style says nothing about that, so then it is the standard. */
-    MenuStyle menuStyleOf(Player player, MenuStyle usual) {
-        return chosen(player).orElse(null) instanceof MenuStyle style ? style : MenuStyle.of(player, usual);
+    /** How a menu of this area looks. A style of the plugin says nothing about that, so then it is the standard. */
+    AreaStyle menuStyleOf(Player player, MenuStyle usual) {
+        return chosen(player)
+                .filter(style -> style instanceof MenuStyle || style.equals(ModStyle.STYLE))
+                .orElseGet(() -> MenuStyle.standardOf(player, usual));
     }
 
     /**
