@@ -156,6 +156,19 @@ List<Offer> offers = file.list("items", entry -> new Offer(
   falscher Eintrag einer Liste fällt weg, die anderen bleiben.
 - Die Datei des Admins wird deshalb nie überschrieben. Neues aus der Vorlage ergänzt `load(folder, (own, template) -> …)`.
 
+## Beenden
+
+`utils/Shutdown` beendet die Teile eines Plugins in umgekehrter Reihenfolge. Ein Fehler überspringt nicht den Rest, was nie gestartet ist, wird nicht gefragt.
+
+```java
+this.shutdown = new Shutdown(getLogger());        // onEnable, zuerst
+this.missions.start();
+this.shutdown.add("missions", this.missions::close);
+
+this.shutdown.now("tasks", this.scheduler::shutdown);   // onDisable: zuerst die Aufgaben
+this.shutdown.run();
+```
+
 ## Alte Menüs
 
 `MenuDialogs` beschreibt Menüs mit den Teilen eines Formulars von Paper. Es ist abgelöst und bleibt nur, bis CyberEnte und Space umgestellt sind.

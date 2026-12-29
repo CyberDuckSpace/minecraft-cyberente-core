@@ -74,6 +74,7 @@ import de.datenente.cyberente.travel.TravelBlindness;
 import de.datenente.cyberente.updater.UpdateNotifyListener;
 import de.datenente.cyberente.updater.UpdaterModule;
 import de.datenente.cyberente.updater.pack.ResourcePackListener;
+import de.datenente.cyberente.utils.Shutdown;
 import de.datenente.cyberente.utils.worlds.WorldTypes;
 import de.datenente.cyberente.whitelist.WhitelistModule;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
@@ -83,7 +84,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
-import java.util.logging.Level;
 import java.util.logging.Logger;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -116,6 +116,9 @@ public final class CyberEnteCore extends JavaPlugin {
 
     @Getter(AccessLevel.NONE)
     private CoreFolder folder;
+
+    @Getter(AccessLevel.NONE)
+    private @Nullable Shutdown shutdown;
 
     private ServerPlatform platform;
     private TaskScheduler taskScheduler;
@@ -197,6 +200,7 @@ public final class CyberEnteCore extends JavaPlugin {
     @Override
     public void onEnable() {
         Logger logger = getLogger();
+        this.shutdown = new Shutdown(logger);
         this.folder = new CoreFolder(logger, getDataFolder().toPath());
         this.folder.takeOver();
         Path dataFolder = this.folder.path();
@@ -211,6 +215,7 @@ public final class CyberEnteCore extends JavaPlugin {
         this.mySQLConfig = new MySQLConfig(logger, dataFolder);
 
         this.databases = new Databases(logger, this.mySQLConfig, this.taskScheduler);
+        this.shutdown.add("database", this.databases::close);
         this.databases.openDatabaseConnection();
         this.databases.startDatabaseConnectTask();
 
@@ -230,6 +235,7 @@ public final class CyberEnteCore extends JavaPlugin {
                         this.databases.openShared(this.coreConfig.getSharedDatabase(), this, SettingTable.ENTITIES)));
         listen(this.settingStore);
         this.settingStore.start();
+        this.shutdown.add("settings", this.settingStore::stop);
         this.menuAreas = new MenuAreas(this.settingStore);
         this.playerSettings =
                 new PlayerSettings(this.taskScheduler, this.settingStore, this.menus, this.menuAreas, this.messages);
@@ -286,6 +292,7 @@ public final class CyberEnteCore extends JavaPlugin {
         this.npcs =
                 new Npcs(this, dataFolder, this.taskScheduler, this.messages, player -> this.network.isHidden(player));
         this.npcs.start();
+        this.shutdown.add("npcs", this.npcs::stop);
         if (this.switches.isOn(CoreFeature.NPC)) this.npcs.startCommands();
         if (this.coreConfig.isMoneyEnabled()) startMoney();
 
@@ -302,6 +309,7 @@ public final class CyberEnteCore extends JavaPlugin {
                 this.bedrockPlayers,
                 this.playerNames);
         this.network.start(this.npcs);
+        this.shutdown.add("network", this.network::stop);
         if (this.switches.isOn(CoreFeature.PARTY)) startParties();
         if (this.switches.isOn(CoreFeature.FRIENDS)) startFriends();
         if (this.switches.isOn(CoreFeature.NAMES)) startNames();
@@ -325,6 +333,7 @@ public final class CyberEnteCore extends JavaPlugin {
                 this.messages,
                 this.bedrockPlayers);
         this.rootCommand.add(this.whitelistModule.start(this));
+        this.shutdown.add("whitelist", this.whitelistModule::stop);
     }
 
     private void startMoney() {
@@ -355,6 +364,7 @@ public final class CyberEnteCore extends JavaPlugin {
                 this.bedrockPlayers,
                 this.playerNames);
         this.parties.start();
+        this.shutdown.add("parties", this.parties::stop);
     }
 
     private void startFriends() {
@@ -370,6 +380,7 @@ public final class CyberEnteCore extends JavaPlugin {
                 this.bedrockPlayers,
                 this.playerNames);
         this.friends.start();
+        this.shutdown.add("friends", this.friends::stop);
     }
 
     /** Party and friends. */
@@ -387,6 +398,7 @@ public final class CyberEnteCore extends JavaPlugin {
         this.nameModule = new NameModule(
                 this.playerNames, this.platform, this.taskScheduler, this.settingStore, this.menus, this.messages);
         this.nameModule.start(this, this.playerSettings, this.parties != null);
+        this.shutdown.add("names", this.nameModule::stop);
     }
 
     private void startBlindness() {
@@ -452,6 +464,10 @@ public final class CyberEnteCore extends JavaPlugin {
         this.invseeCommand = new InvseeCommand(
                 this.databases.getPlayerDatabase(), this.groupInventories.access(), this.taskScheduler, this.messages);
         listen(this.invseeListener);
+        // Folia: players are on other threads, the last copy is at most a few minutes old
+        if (!this.platform.supportsWorldEntityIteration()) return;
+        this.shutdown.add("inventory copies", this.groupInventories::copyAll);
+        this.shutdown.add("invsee", this.invseeListener::stop);
     }
 
     /** The folder of CyberEnte, only for CyberEnte-Space up to 0.2.2. */
@@ -461,34 +477,16 @@ public final class CyberEnteCore extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        // The first line of onEnable did not run
+        if (this.shutdown == null) return;
         if (this.coreConfig != null && this.coreConfig.isEnabled(CoreFeature.WHITELIST) && !Bukkit.isStopping()) {
-            safely("whitelist lock", () -> WhitelistModule.lockServer(getLogger()));
+            this.shutdown.now("whitelist lock", () -> WhitelistModule.lockServer(getLogger()));
         }
         // Tasks first, so nothing touches state that is torn down below
-        if (this.taskScheduler != null) safely("scheduler shutdown", this.taskScheduler::shutdown);
+        if (this.taskScheduler != null) this.shutdown.now("tasks", this.taskScheduler::shutdown);
         // Running update downloads are cancelled, nothing is moved into the update folder afterwards
-        if (this.updaterModule != null) safely("updater stop", this.updaterModule::stop);
-        if (this.groupInventories != null && this.platform.supportsWorldEntityIteration()) {
-            // Folia: players are on other threads, the last copy is at most a few minutes old
-            safely("invsee stop", this.invseeListener::stop);
-            safely("inventory copies", this.groupInventories::copyAll);
-        }
-        if (this.nameModule != null) safely("names stop", this.nameModule::stop);
-        if (this.parties != null) safely("parties stop", this.parties::stop);
-        if (this.friends != null) safely("friends stop", this.friends::stop);
-        if (this.network != null) safely("network stop", this.network::stop);
-        if (this.whitelistModule != null) safely("whitelist stop", this.whitelistModule::stop);
-        if (this.npcs != null) safely("npcs stop", this.npcs::stop);
-        if (this.settingStore != null) safely("settings stop", this.settingStore::stop);
-        if (this.databases != null) safely("database close", this.databases::close);
-    }
-
-    private void safely(String step, Runnable runnable) {
-        try {
-            runnable.run();
-        } catch (RuntimeException ex) {
-            getLogger().log(Level.WARNING, "Error during " + step + " on disable", ex);
-        }
+        if (this.updaterModule != null) this.shutdown.now("updater", this.updaterModule::stop);
+        this.shutdown.run();
     }
 
     private void listen(Listener listener) {
