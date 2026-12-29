@@ -49,6 +49,7 @@ import org.geysermc.geyser.api.connection.GeyserConnection;
 import org.geysermc.geyser.api.event.bedrock.SessionLoadResourcePacksEvent;
 import org.geysermc.geyser.api.pack.PackCodec;
 import org.geysermc.geyser.api.pack.ResourcePack;
+import org.geysermc.geyser.api.pack.option.ResourcePackOption;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -84,7 +85,12 @@ class GeyserPacksTest {
         when(this.api.connectionByUuid(this.player)).thenReturn(this.connection);
         when(this.event.connection()).thenReturn(this.connection);
         when(this.event.resourcePacks()).thenAnswer(call -> List.copyOf(this.given));
-        doAnswer(call -> this.given.add(call.getArgument(0))).when(this.event).register(any());
+        doAnswer(call -> {
+                    this.given.add(call.getArgument(0));
+                    return null;
+                })
+                .when(this.event)
+                .register(any(), any(ResourcePackOption[].class));
         this.given.add(pack(BedrockPacks.CYBERENTE, 4, 2, 0));
     }
 
@@ -113,7 +119,7 @@ class GeyserPacksTest {
     void switchedOffNobodyGetsThePackForForms() {
         GeyserPacks known = new GeyserPacks(QUIET, Optional::empty);
         known.onJoin(this.event);
-        verify(this.event, never()).register(any());
+        verify(this.event, never()).register(any(), any(ResourcePackOption[].class));
         assertEquals(Optional.of(Version.of(4, 2, 0)), known.version(this.player, BedrockPacks.CYBERENTE));
         assertEquals(Optional.empty(), known.version(this.player, BedrockPacks.FORMS));
         assertEquals(Optional.empty(), known.version(UUID.randomUUID(), BedrockPacks.CYBERENTE));
@@ -126,7 +132,7 @@ class GeyserPacksTest {
         assertEquals(Optional.of(Version.of(4, 3, 0)), known.version(this.player, BedrockPacks.FORMS));
         // Already there, for example from the folder of Geyser
         known.onJoin(this.event);
-        verify(this.event, times(1)).register(any());
+        verify(this.event, times(1)).register(any(), any(ResourcePackOption[].class));
     }
 
     /** Geyser would throw the player out. */

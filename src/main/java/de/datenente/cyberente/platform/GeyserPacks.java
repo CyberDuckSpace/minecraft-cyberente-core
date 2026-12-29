@@ -46,12 +46,16 @@ import org.geysermc.geyser.api.event.bedrock.SessionLoadResourcePacksEvent;
 import org.geysermc.geyser.api.pack.PackCodec;
 import org.geysermc.geyser.api.pack.ResourcePack;
 import org.geysermc.geyser.api.pack.ResourcePackManifest;
+import org.geysermc.geyser.api.pack.option.ResourcePackOption;
 import org.jspecify.annotations.Nullable;
 
 /** {@link BedrockPacks} with Geyser. Without Geyser this class cannot even be loaded. */
 final class GeyserPacks implements BedrockPacks.Source {
 
     private record Loaded(FileTime changed, ResourcePack pack) {}
+
+    /** Geyser 2.13 has no way to register a pack without them. */
+    private static final ResourcePackOption<?>[] NO_OPTIONS = {};
 
     private final Logger logger;
     private final Supplier<Optional<Path>> forms;
@@ -107,7 +111,7 @@ final class GeyserPacks implements BedrockPacks.Source {
         // Somebody may have put it into the folder of Geyser
         if (file.isEmpty() || event.resourcePacks().stream().anyMatch(pack -> isForms(pack))) return;
         ResourcePack pack = load(file.get());
-        if (isForms(pack)) event.register(pack);
+        if (isForms(pack)) event.register(pack, NO_OPTIONS);
     }
 
     private static boolean isForms(ResourcePack pack) {
