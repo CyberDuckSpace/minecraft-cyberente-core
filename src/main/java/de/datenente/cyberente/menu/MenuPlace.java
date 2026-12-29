@@ -35,6 +35,17 @@ public final class MenuPlace {
 
     private String search = "";
 
+    /**
+     * To start further back, for example after {@code /update list 2}.
+     *
+     * @param page from 1; one that does not exist becomes the nearest
+     */
+    public static MenuPlace onPage(int page) {
+        MenuPlace place = new MenuPlace();
+        place.turnTo(Math.max(page, 1) - 1);
+        return place;
+    }
+
     int page() {
         return this.page;
     }

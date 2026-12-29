@@ -75,4 +75,11 @@ class MenuPageTest {
         assertEquals("lobby", place.search());
         assertEquals(0, place.page());
     }
+
+    @Test
+    void aMenuCanStartFurtherBack() {
+        assertEquals(2, MenuPlace.onPage(3).page());
+        assertEquals(0, MenuPlace.onPage(0).page());
+        assertEquals(0, MenuPlace.onPage(Integer.MIN_VALUE).page());
+    }
 }

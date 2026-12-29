@@ -27,6 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import de.datenente.cyberente.menu.MenuArea;
 import de.datenente.cyberente.menu.MenuIcon;
@@ -35,6 +36,7 @@ import de.datenente.cyberente.preferences.SettingStore;
 import java.util.List;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
+import org.bukkit.entity.Player;
 import org.junit.jupiter.api.Test;
 
 class MenuAreasTest {
@@ -44,6 +46,7 @@ class MenuAreasTest {
     private static final PluginTab SPACE = new PluginTab("space", Component.text("Space"), ICON);
 
     private final MenuAreas areas = new MenuAreas(mock(SettingStore.class));
+    private final Player player = mock(Player.class);
 
     private static MenuArea area(String id) {
         return new MenuArea(id, Component.text(id), ICON);
@@ -54,10 +57,23 @@ class MenuAreasTest {
         this.areas.add(CORE, area("people"));
         this.areas.add(SPACE, area("missions"));
         this.areas.add(CORE, area("trade"));
-        assertEquals(List.of(CORE, SPACE), this.areas.plugins());
+        assertEquals(List.of(CORE, SPACE), this.areas.plugins(this.player));
         assertEquals(
                 List.of("people", "trade"),
-                this.areas.of(CORE).stream().map(entry -> entry.area().id()).toList());
+                this.areas.of(CORE, this.player).stream()
+                        .map(entry -> entry.area().id())
+                        .toList());
+    }
+
+    @Test
+    void hiddenAreasAreOnlyForTheirPlayers() {
+        MenuArea updates = this.areas.add(CORE, area("updates"), viewer -> viewer.hasPermission("update"));
+        assertEquals(List.of(), this.areas.plugins(this.player));
+        assertEquals(List.of(), this.areas.shownTo(this.player));
+        assertEquals(List.of(updates), this.areas.all());
+        when(this.player.hasPermission("update")).thenReturn(true);
+        assertEquals(List.of(CORE), this.areas.plugins(this.player));
+        assertEquals(1, this.areas.of(CORE, this.player).size());
     }
 
     @Test

@@ -59,12 +59,12 @@ final class AreaPages {
         this.messages = messages;
     }
 
-    /** The button on the first page; empty while no plugin has an area. */
+    /** The button on the first page; empty while there is no area for the player. */
     Optional<MenuEntry> entry(Player player, Consumer<Player> back) {
-        List<PluginTab> plugins = this.areas.plugins();
+        List<PluginTab> plugins = this.areas.plugins(player);
         if (plugins.isEmpty()) return Optional.empty();
-        long own = this.areas.all().stream()
-                .filter(area -> area.chosen(player).isPresent())
+        long own = this.areas.shownTo(player).stream()
+                .filter(entry -> entry.area().chosen(player).isPresent())
                 .count();
         Component value =
                 own == 0 ? this.messages.text("settings.unset") : this.messages.text("settings.areas.own", own);
@@ -78,13 +78,13 @@ final class AreaPages {
                 .oneColumn()
                 .searchable()
                 .back(back);
-        List<PluginTab> plugins = this.areas.plugins();
+        List<PluginTab> plugins = this.areas.plugins(player);
         if (plugins.size() > 1) {
             for (PluginTab tab : plugins) {
                 menu.tab(tab.entry(tab.is(plugin), clicker -> this.showAreas(clicker, tab, back)));
             }
         }
-        for (MenuAreas.Entry entry : this.areas.of(plugin)) {
+        for (MenuAreas.Entry entry : this.areas.of(plugin, player)) {
             MenuArea area = entry.area();
             Component label = this.messages.text("settings.entry", area.name(), value(player, area));
             menu.button(MenuEntry.of(
