@@ -56,6 +56,8 @@ import de.datenente.cyberente.platform.AfkState;
 import de.datenente.cyberente.platform.BedrockPlayers;
 import de.datenente.cyberente.platform.ResourcePackPlayers;
 import de.datenente.cyberente.platform.ServerPlatform;
+import de.datenente.cyberente.preferences.SettingStore;
+import de.datenente.cyberente.preferences.SettingTable;
 import de.datenente.cyberente.restart.CriticalWork;
 import de.datenente.cyberente.restart.ServerRestart;
 import de.datenente.cyberente.root.RootCommand;
@@ -129,7 +131,10 @@ public final class CyberEnteCore extends JavaPlugin {
     private PluginTab pluginTab;
 
     /** The areas of {@code /settings}; other plugins add theirs. */
-    private final MenuAreas menuAreas = new MenuAreas();
+    private MenuAreas menuAreas;
+
+    /** What players choose for themselves, the same on all servers. */
+    private SettingStore settingStore;
 
     /** Pictures in inventories with real items: what they are for and what belongs into a slot. */
     private SlotPictures slotPictures;
@@ -209,7 +214,16 @@ public final class CyberEnteCore extends JavaPlugin {
         this.slotPictures = new SlotPictures(this.taskScheduler);
         listen(this.slotPictures);
         this.pluginTab = new PluginTab("core", this.messages.text("plugin.core"), MenuIcon.of(Material.NETHER_STAR));
-        this.playerSettings = new PlayerSettings(this.taskScheduler, this.menus, this.menuAreas, this.messages);
+        this.settingStore = new SettingStore(
+                logger,
+                this.taskScheduler,
+                new SettingTable(
+                        this.databases.openShared(this.coreConfig.getSharedDatabase(), this, SettingTable.ENTITIES)));
+        listen(this.settingStore);
+        this.settingStore.start();
+        this.menuAreas = new MenuAreas(this.settingStore);
+        this.playerSettings =
+                new PlayerSettings(this.taskScheduler, this.settingStore, this.menus, this.menuAreas, this.messages);
         this.settingsCommand = new SettingsCommand(this.playerSettings, this.messages);
 
         this.serverRestart = new ServerRestart(
@@ -358,8 +372,8 @@ public final class CyberEnteCore extends JavaPlugin {
     }
 
     private void startNames() {
-        this.nameModule =
-                new NameModule(this.playerNames, this.platform, this.taskScheduler, this.menus, this.messages);
+        this.nameModule = new NameModule(
+                this.playerNames, this.platform, this.taskScheduler, this.settingStore, this.menus, this.messages);
         this.nameModule.start(this, this.playerSettings, this.parties != null);
     }
 
@@ -453,6 +467,7 @@ public final class CyberEnteCore extends JavaPlugin {
         if (this.network != null) safely("network stop", this.network::stop);
         if (this.whitelistModule != null) safely("whitelist stop", this.whitelistModule::stop);
         if (this.npcs != null) safely("npcs stop", this.npcs::stop);
+        if (this.settingStore != null) safely("settings stop", this.settingStore::stop);
         if (this.databases != null) safely("database close", this.databases::close);
     }
 

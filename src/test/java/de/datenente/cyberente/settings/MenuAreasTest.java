@@ -26,10 +26,12 @@ package de.datenente.cyberente.settings;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.mock;
 
 import de.datenente.cyberente.menu.MenuArea;
 import de.datenente.cyberente.menu.MenuIcon;
 import de.datenente.cyberente.menu.PluginTab;
+import de.datenente.cyberente.preferences.SettingStore;
 import java.util.List;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
@@ -41,7 +43,7 @@ class MenuAreasTest {
     private static final PluginTab CORE = new PluginTab("core", Component.text("Core"), ICON);
     private static final PluginTab SPACE = new PluginTab("space", Component.text("Space"), ICON);
 
-    private final MenuAreas areas = new MenuAreas();
+    private final MenuAreas areas = new MenuAreas(mock(SettingStore.class));
 
     private static MenuArea area(String id) {
         return new MenuArea(id, Component.text(id), ICON);

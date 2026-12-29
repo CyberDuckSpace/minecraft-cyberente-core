@@ -172,7 +172,7 @@ final class SettingsChecks {
         // Only with areas of the core there are tabs
         if (!player.lastMessage().contains("Prüfbereich")) player.click(player.line("Testplugin"));
         CoreServerTest.eventually(
-                () -> player.lastMessage().contains("Prüfbereich: Standard (Chat)"), "no area in the list");
+                () -> player.lastMessage().contains("Prüfbereich: nicht eingestellt"), "no area in the list");
         player.click(player.line("Prüfbereich"));
         CoreServerTest.eventually(() -> player.lastMessage().contains("Tasten: eigene"), "no settings of the area");
         player.click(player.line("Inventar"));

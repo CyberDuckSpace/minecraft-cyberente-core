@@ -67,7 +67,7 @@ final class AreaPages {
                 .filter(area -> area.chosen(player).isPresent())
                 .count();
         Component value =
-                own == 0 ? this.messages.text("settings.areas.none") : this.messages.text("settings.areas.own", own);
+                own == 0 ? this.messages.text("settings.unset") : this.messages.text("settings.areas.own", own);
         Component label = this.messages.text("settings.entry", this.messages.text("settings.areas.label"), value);
         return Optional.of(MenuEntry.of(
                 label, Material.GLOW_ITEM_FRAME, clicker -> this.showAreas(clicker, plugins.getFirst(), back)));
@@ -101,13 +101,13 @@ final class AreaPages {
         Optional<AreaStyle> current = area.chosen(player);
         Menu.Builder menu = Menu.list(area.name()).oneColumn().back(back);
         menu.button(MenuEntry.of(standard(player), Material.ITEM_FRAME, clicker -> {
-                    area.reset(clicker);
+                    this.areas.reset(clicker, area);
                     again.accept(clicker);
                 })
                 .withChosen(current.isEmpty()));
         for (AreaStyle style : area.styles(player)) {
             menu.button(MenuEntry.of(name(style), icon(style), clicker -> {
-                        area.choose(clicker, style);
+                        this.areas.choose(clicker, area, style);
                         again.accept(clicker);
                     })
                     .withChosen(current.filter(style::equals).isPresent()));
@@ -122,11 +122,11 @@ final class AreaPages {
     }
 
     private Component value(Player player, MenuArea area) {
-        return area.chosen(player).map(this::name).orElseGet(() -> standard(player));
+        return area.chosen(player).map(this::name).orElseGet(() -> this.messages.text("settings.unset"));
     }
 
     private Component standard(Player player) {
-        return this.messages.text("settings.areas.standard", name(MenuStyle.of(player)));
+        return this.messages.text("settings.standard", name(MenuStyle.of(player)));
     }
 
     private Component name(AreaStyle style) {

@@ -49,6 +49,11 @@ public record PlayerSetting(
         Predicate<Player> shown,
         BiConsumer<Player, Runnable> onClick) {
 
+    /** The same, but only these players get it. */
+    public PlayerSetting onlyFor(Predicate<Player> players) {
+        return new PlayerSetting(this.label, this.icon, this.value, this.shown.and(players), this.onClick);
+    }
+
     /** @param again shows the menu the button is in, from any thread */
     MenuEntry button(Messages messages, Player player, Consumer<Player> again) {
         Component text = messages.text("settings.entry", this.label, this.value.apply(player));

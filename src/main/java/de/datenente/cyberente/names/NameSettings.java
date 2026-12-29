@@ -29,6 +29,7 @@ import de.datenente.cyberente.menu.MenuEntry;
 import de.datenente.cyberente.menu.MenuInput;
 import de.datenente.cyberente.menu.Menus;
 import de.datenente.cyberente.messages.Messages;
+import de.datenente.cyberente.preferences.SettingStore;
 import de.datenente.cyberente.settings.PlayerSetting;
 import java.util.Optional;
 import net.kyori.adventure.text.Component;
@@ -42,12 +43,14 @@ final class NameSettings {
     /** The text field with the own style. */
     private static final String INPUT = "style";
 
+    private final SettingStore store;
     private final PlayerNames names;
     private final NameDisplay display;
     private final Menus menus;
     private final Messages messages;
 
-    NameSettings(PlayerNames names, NameDisplay display, Menus menus, Messages messages) {
+    NameSettings(SettingStore store, PlayerNames names, NameDisplay display, Menus menus, Messages messages) {
+        this.store = store;
         this.names = names;
         this.display = display;
         this.menus = menus;
@@ -70,8 +73,7 @@ final class NameSettings {
                 player -> this.messages.text(choice(player).showsParty() ? "common.on" : "common.off"),
                 player -> true,
                 (player, reopen) -> {
-                    NameChoice before = choice(player);
-                    save(player, new NameChoice(before.style(), !before.showsParty()));
+                    this.store.choose(player, NameChoice.PARTY, !NameChoice.PARTY.of(player));
                     reopen.run();
                 });
     }
@@ -146,7 +148,8 @@ final class NameSettings {
     }
 
     private void saveStyle(Player player, @Nullable NameStyle style) {
-        save(player, new NameChoice(style, choice(player).showsParty()));
+        if (style == null) this.store.reset(player, NameChoice.STYLE);
+        else this.store.choose(player, NameChoice.STYLE, style.tags());
         this.messages.send(player, "names.saved", this.names.of(player));
     }
     // endregion
@@ -155,9 +158,9 @@ final class NameSettings {
         return this.names.choice(player.getUniqueId());
     }
 
-    private void save(Player player, NameChoice choice) {
-        choice.save(player);
-        this.names.remember(player, choice);
+    /** After a change, here or on another server. */
+    void update(Player player) {
+        this.names.remember(player, NameChoice.load(player));
         this.display.update(player);
     }
 }

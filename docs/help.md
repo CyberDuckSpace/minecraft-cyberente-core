@@ -8,7 +8,7 @@ dort, solange Geld, Bank, Geld als Item, Netzwerk, Party, Freunde, Whitelist, da
 - `/settings` zeigt, was du für dich einstellen kannst.
 - Art der Menüs: als Formular, als Inventar oder im Chat zum Anklicken. Direkt geht es mit
   `/settings menu <dialog|chest|chat>`.
-- Die Wahl gilt auf diesem Server als Standard für alle Menüs. Menüs mit Eingabefeldern bleiben Formulare. Den Chat gibt es nur
+- Die Wahl gilt auf allen Servern als Standard für alle Menüs. Menüs mit Eingabefeldern bleiben Formulare. Den Chat gibt es nur
   auf Java.
 - Unter „Einzelne Bereiche“ wählst du für jeden Bereich etwas Eigenes, zum Beispiel Party und Freunde als Inventar und den Rest als Formular.
 - Aussehen deines Namens: fertige Farben und Verläufe oder ein eigener Stil mit Tags wie `<gradient:#00e5ff:#69f0ae><bold>`. Zu

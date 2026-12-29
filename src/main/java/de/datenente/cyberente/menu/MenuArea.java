@@ -23,6 +23,7 @@
  */
 package de.datenente.cyberente.menu;
 
+import de.datenente.cyberente.preferences.Setting;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
@@ -31,9 +32,7 @@ import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import net.kyori.adventure.text.Component;
-import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
-import org.bukkit.persistence.PersistentDataType;
 
 /**
  * Menus that belong together, for example those of the party. The player chooses in {@code /settings} how they look;
@@ -46,7 +45,8 @@ import org.bukkit.persistence.PersistentDataType;
 public record MenuArea(String id, Component name, MenuIcon icon, List<ExtraStyle> extras) {
 
     private static final Pattern ID = Pattern.compile("[a-z0-9_-]+");
-    private static final String KEY = "menu_style/";
+    /** In front of the id, where the style is saved. */
+    private static final String SETTING = "menu_style/";
 
     public MenuArea {
         checkId(id);
@@ -77,7 +77,7 @@ public record MenuArea(String id, Component name, MenuIcon icon, List<ExtraStyle
      * or nobody knows it any more. It stays saved, so it is back when it is possible again.
      */
     public Optional<AreaStyle> chosen(Player player) {
-        String id = player.getPersistentDataContainer().get(key(), PersistentDataType.STRING);
+        String id = setting().chosen(player).orElse(null);
         return styles(player).stream().filter(style -> style.id().equals(id)).findFirst();
     }
 
@@ -91,16 +91,11 @@ public record MenuArea(String id, Component name, MenuIcon icon, List<ExtraStyle
         return chosen(player).orElse(null) instanceof MenuStyle style ? style : MenuStyle.of(player, usual);
     }
 
-    public void choose(Player player, AreaStyle style) {
-        player.getPersistentDataContainer().set(key(), PersistentDataType.STRING, style.id());
-    }
-
-    /** Back to the standard. */
-    public void reset(Player player) {
-        player.getPersistentDataContainer().remove(key());
-    }
-
-    private NamespacedKey key() {
-        return new NamespacedKey("cyberente", KEY + this.id);
+    /**
+     * The id of the {@link AreaStyle}; not set for the standard. {@code MenuAreas#add} adds it to the settings of the
+     * players.
+     */
+    public Setting<String> setting() {
+        return Setting.text(SETTING + this.id, "");
     }
 }

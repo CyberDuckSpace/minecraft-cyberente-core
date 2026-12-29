@@ -28,10 +28,14 @@ import de.datenente.cyberente.menu.MenuEntry;
 import de.datenente.cyberente.menu.MenuStyle;
 import de.datenente.cyberente.menu.Menus;
 import de.datenente.cyberente.messages.Messages;
+import de.datenente.cyberente.preferences.Setting;
+import de.datenente.cyberente.preferences.SettingStore;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
+import net.kyori.adventure.text.Component;
+import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
 
@@ -40,15 +44,10 @@ import org.jspecify.annotations.Nullable;
  * ({@link MenuAreas}) are behind it. Other plugins add their settings while they are being enabled:
  *
  * <pre>{@code
- * core.getPlayerSettings().add(new PlayerSetting(
- *         messages.text(SIDEBAR),
- *         Material.OAK_SIGN,
- *         player -> messages.text(sidebars.isHidden(player) ? "common.off" : "common.on"),
- *         player -> player.hasPermission(SidebarCommand.PERMISSION),
- *         (player, reopen) -> {
- *             sidebars.toggle(player);
- *             reopen.run();
- *         }));
+ * PlayerSettings settings = core.getPlayerSettings();
+ * core.getSettingStore().add(SIDEBAR, sidebars::update);
+ * settings.add(settings.onOff(messages.text(TITLE), Material.OAK_SIGN, SIDEBAR)
+ *         .onlyFor(player -> player.hasPermission(SidebarCommand.PERMISSION)));
  * }</pre>
  */
 public final class PlayerSettings {
@@ -57,17 +56,21 @@ public final class PlayerSettings {
     public static final String PERMISSION = "cyberente.settings";
 
     private final TaskScheduler scheduler;
+    private final SettingStore store;
     private final Menus menus;
     private final Messages messages;
     private final MenuStyleSetting menuStyle;
     private final AreaPages areaPages;
     private final List<PlayerSetting> settings = new CopyOnWriteArrayList<>();
 
-    public PlayerSettings(TaskScheduler scheduler, Menus menus, MenuAreas areas, Messages messages) {
+    public PlayerSettings(
+            TaskScheduler scheduler, SettingStore store, Menus menus, MenuAreas areas, Messages messages) {
         this.scheduler = scheduler;
+        this.store = store;
         this.menus = menus;
         this.messages = messages;
-        this.menuStyle = new MenuStyleSetting(menus, messages);
+        this.menuStyle = new MenuStyleSetting(store, menus, messages);
+        store.add(MenuStyle.setting());
         add(this.menuStyle.entry());
         this.areaPages = new AreaPages(scheduler, areas, menus, messages);
     }
@@ -76,6 +79,35 @@ public final class PlayerSettings {
     public void add(PlayerSetting setting) {
         this.settings.add(setting);
     }
+
+    // region Entries
+    /**
+     * One of the values of a choice.
+     *
+     * @param icon its item for players who see menus as chest
+     */
+    public record Option<T>(T value, Component name, Material icon) {}
+
+    /**
+     * An entry for a {@link Setting} with a few values, also for "not set". For {@link #add} or
+     * {@link MenuAreas#addSetting}; the setting has to be in the {@link SettingStore}.
+     */
+    public <T> PlayerSetting choice(Component label, Material icon, Setting<T> setting, List<Option<T>> options) {
+        ChoicePage<T> page = new ChoicePage<>(this.store, this.menus, this.messages, label, setting, options);
+        return new PlayerSetting(label, icon, page::value, player -> true, page::show);
+    }
+
+    /** The same for on and off. */
+    public PlayerSetting onOff(Component label, Material icon, Setting<Boolean> setting) {
+        return choice(
+                label,
+                icon,
+                setting,
+                List.of(
+                        new Option<>(true, this.messages.text("common.on"), Material.LIME_DYE),
+                        new Option<>(false, this.messages.text("common.off"), Material.GRAY_DYE)));
+    }
+    // endregion
 
     /** Shows the settings. On the player's thread. */
     public void open(Player player) {

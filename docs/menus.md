@@ -84,6 +84,34 @@ Menus menus = core.getMenus().in(vehicles);       // zeigt Menüs in der Art die
 - `ExtraStyle` ist eine Art, die nur dieser Bereich hat. Was sie tut, macht das Plugin und fragt `area.styleOf(player)`.
 - Was überall gilt, kommt mit `core.getPlayerSettings().add(…)` auf die erste Seite.
 
+## Einstellungen eines Spielers
+
+Alles, was ein Spieler für sich wählt, speichert `preferences/`: ein Weg für alle Plugins, gültig auf allen Servern der gemeinsamen Datenbank
+(Tabelle `player_settings`). Bis er wählt, ist es **nicht eingestellt** und der Standard gilt.
+
+```java
+static final Setting<Boolean> SIDEBAR = Setting.flag("sidebar", true)
+        .takenFrom(player -> player.getPersistentDataContainer().has(HIDDEN) ? Optional.of(false) : Optional.empty());
+
+// onEnable
+core.getSettingStore().add(SIDEBAR, player -> sidebars.update(player));
+PlayerSettings settings = core.getPlayerSettings();
+settings.add(settings.onOff(messages.text(TITLE), Material.OAK_SIGN, SIDEBAR)
+        .onlyFor(player -> player.hasPermission(PERMISSION)));
+
+// überall, im Thread des Spielers
+if (SIDEBAR.of(player)) …                                      // was gilt
+SIDEBAR.chosen(player)                                         // leer = nicht eingestellt
+core.getSettingStore().choose(player, SIDEBAR, false);         // oder reset(player, SIDEBAR)
+```
+
+- **Arten:** `flag`, `oneOf` (Enum), `text`, sonst `of` mit eigener Umwandlung in Text. Für mehrere Werte gibt es `settings.choice(…)`.
+- **Alte Werte:** `takenFrom` liest, wo das Plugin bisher gespeichert hat. Sie werden einmal übernommen; haben zwei Server verschiedene, gilt der, auf dem der Spieler
+  zuerst beitritt.
+- **Ohne Datenbank** geht alles weiter: Der Spieler trägt eine Kopie bei sich. Was er dann wählt, kommt in die Datenbank, sobald sie wieder da ist. Es gilt immer
+  die neueste Wahl, die Uhren der Server müssen also ungefähr stimmen.
+- Kurz nach dem Beitritt kann eine Wahl vom anderen Server eintreffen, dafür ist der zweite Wert von `add`.
+
 ## Alte Menüs
 
 `MenuDialogs` beschreibt Menüs mit den Teilen eines Formulars von Paper. Es ist abgelöst und bleibt nur, bis CyberEnte und Space umgestellt sind.

@@ -135,6 +135,7 @@ public final class CoreServerTest extends ServerTestPlugin {
                     MoneyChecks.booksThroughVault(core);
                     return true;
                 }));
+        new SettingStoreChecks(this, core).run();
         new NetworkChecks(this, core).run();
         new PartyChecks(this, core).run();
         new FriendChecks(this, core).run();

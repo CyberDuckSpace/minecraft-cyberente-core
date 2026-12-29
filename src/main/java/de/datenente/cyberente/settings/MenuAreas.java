@@ -23,11 +23,14 @@
  */
 package de.datenente.cyberente.settings;
 
+import de.datenente.cyberente.menu.AreaStyle;
 import de.datenente.cyberente.menu.MenuArea;
 import de.datenente.cyberente.menu.PluginTab;
+import de.datenente.cyberente.preferences.SettingStore;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
+import org.bukkit.entity.Player;
 
 /**
  * The areas of {@code /settings}. A plugin adds each of its areas once while it is being enabled and shows its menus with
@@ -45,10 +48,16 @@ public final class MenuAreas {
     record Entry(PluginTab plugin, MenuArea area, List<PlayerSetting> settings) {}
 
     private final List<Entry> entries = new CopyOnWriteArrayList<>();
+    private final SettingStore store;
+
+    public MenuAreas(SettingStore store) {
+        this.store = store;
+    }
 
     /** @return the same area, for {@link de.datenente.cyberente.menu.Menus#in} */
     public MenuArea add(PluginTab plugin, MenuArea area) {
         if (find(area.id()).isPresent()) throw new IllegalArgumentException("There already is an area " + area.id());
+        this.store.add(area.setting());
         this.entries.add(new Entry(plugin, area, new CopyOnWriteArrayList<>()));
         return area;
     }
@@ -66,6 +75,16 @@ public final class MenuAreas {
                 .orElseThrow(() -> new IllegalArgumentException("There is no area " + area.id()))
                 .settings()
                 .add(setting);
+    }
+
+    /** On the player's thread. */
+    void choose(Player player, MenuArea area, AreaStyle style) {
+        this.store.choose(player, area.setting(), style.id());
+    }
+
+    /** Back to the standard. On the player's thread. */
+    void reset(Player player, MenuArea area) {
+        this.store.reset(player, area.setting());
     }
 
     /** All of them, in the order they were added. */
