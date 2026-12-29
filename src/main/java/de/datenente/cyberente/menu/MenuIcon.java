@@ -73,6 +73,8 @@ public record MenuIcon(Material type, @Nullable ItemStack like) {
         copy(DataComponentTypes.ITEM_MODEL, item);
         copy(DataComponentTypes.CUSTOM_MODEL_DATA, item);
         copy(DataComponentTypes.DYED_COLOR, item);
+        // Where the needle of a compass points to
+        copy(DataComponentTypes.LODESTONE_TRACKER, item);
         copy(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, item);
         return item;
     }
