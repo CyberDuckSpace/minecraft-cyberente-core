@@ -11,7 +11,7 @@ und Tod und in Listen wie `/party list`. Die Wahl gilt auf allen Servern, wie di
 - **Party:** Wer in einer Party ist, hat ein Zeichen neben dem Namen. Im Chat zeigt es beim Darüberfahren Leiter und Mitglieder,
   ein Klick öffnet die eigene Party. Jeder kann es bei sich abschalten.
 
-Anfangs aus, dann sind alle Namen schlicht. Einschalten mit `/cyberente enable names` (Permission `cyberente.features`) oder
+Anfangs aus, dann sind alle Namen schlicht. Einschalten mit `/core features enable names` (Permission `cyberente.features`) oder
 `"names": {"enabled": true}` in `plugins/CyberEnte-Core/config.json`, dann neu starten.
 
 ## Für andere Plugins

@@ -6,7 +6,7 @@ bleibt, wie es ist.
 ## Einschalten
 
 1. Jedem Server in `plugins/CyberEnte-Core/config.json` einen eigenen Namen geben (`network.server`), auch ohne Netzwerk.
-2. `/cyberente enable whitelist` (Permission `cyberente.features`) auf jedem Server, dann neu starten. Noch darf jeder herein.
+2. `/core features enable whitelist` (Permission `cyberente.features`) auf jedem Server, dann neu starten. Noch darf jeder herein.
 3. `/cyberente whitelist on` auf einem Server. Die anderen folgen von selbst.
 4. `/whitelist off` auf jedem Server. Sonst gelten beide Listen, und neue Spieler müssen auf beiden stehen. Neue Server ab Minecraft
    26.3 haben die von Minecraft an.

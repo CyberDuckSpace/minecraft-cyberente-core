@@ -3,7 +3,7 @@
 Spieler tun sich zusammen, auch wenn sie auf verschiedenen Servern sind. Gespeichert wird in der gemeinsamen Datenbank
 (`network.database` in `config.json`, leer = die eigene). Ohne Verbindung zu anderen Servern geht alles auf dem einen Server.
 
-Anfangs aus. Einschalten mit `/cyberente enable party` (Permission `cyberente.features`) oder `"party": {"enabled": true}` in
+Anfangs aus. Einschalten mit `/core features enable party` (Permission `cyberente.features`) oder `"party": {"enabled": true}` in
 `config.json`, dann neu starten. Solange sie aus ist, gibt es keine Befehle und keine Tabellen.
 
 ## Befehle

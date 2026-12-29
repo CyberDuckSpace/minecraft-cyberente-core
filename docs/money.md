@@ -53,7 +53,7 @@ einzahlen, auf dem anderen abheben.
 
 ## Geld als Item
 
-Anfangs aus. Einschalten mit `/cyberente enable coins` (Permission `cyberente.features`) oder `"coins": {"enabled": true}` in
+Anfangs aus. Einschalten mit `/core features enable coins` (Permission `cyberente.features`) oder `"coins": {"enabled": true}` in
 `config.json`, gilt nach einem Neustart.
 
 - **Abheben:** `/coins withdraw` öffnet eine Auswahl, `/coins withdraw 250` geht direkt. Man bekommt ein Item über „250 Space
@@ -81,7 +81,7 @@ Anfangs aus. Einschalten mit `/cyberente enable coins` (Permission `cyberente.fe
 | `/coins history <spieler> [seite]` | | Buchungen eines anderen | `cyberente.money.others` | OP |
 | `/coins admin add\|set\|remove <spieler> <betrag>` | | Geld geben, abziehen, festlegen. Steht mit Namen des Admins im Protokoll | `cyberente.money.manage` | OP |
 | `/coins withdraw [betrag]` | | Hebt Geld [als Item](#geld-als-item) ab (nur mit `coins`) | `cyberente.money.withdraw` | alle |
-| `/give <spieler> cyberente:space_coin <wert> [anzahl]`, `/item …` | | Gibt ein Item mit neuem Geld (nur mit `coins`). Steht mit Namen des Admins im Protokoll | `cyberente.give` | OP |
+| `/give <spieler> cyberente:space_coin <wert> [anzahl]` | | Gibt ein Item mit neuem Geld (nur mit `coins`). Steht mit Namen des Admins im Protokoll | `cyberente.give` | OP |
 | `/coins pay <spieler> <betrag>` | `/pay` | Gibt einem Spieler von deinem Geld, auch wenn er offline ist | `cyberente.pay` | alle |
 | `/bank` | | Öffnet die Bank (nur mit `bank`) | `cyberente.bank` | alle |
 | `/bank deposit\|withdraw <betrag\|all>` | | Zahlt ein oder hebt ab | `cyberente.bank` | alle |

@@ -127,14 +127,17 @@ enum Feature implements Switch<Feature> { … }             // id, messageKey, g
 
 Switches<Feature> features = new Switches<>(Feature.class, config);   // config: SwitchStore<Feature>
 SwitchCommands<Feature> part =
-        core.getSwitchBoard().add(space, PERMISSION, "/space", features, messages);
-// im Befehl: part.execute(sender, wörter) und part.arguments(node, nodes)
+        core.getSwitchBoard().add(space, PERMISSION, "/space features", features, messages);
+RootCommand root = new RootCommand("space", List.of(), PERMISSION, beschreibung, space.name(), messages)
+        .add(new FeaturesSubcommand(part, messages))
+        .add(new VersionSubcommand("space", PERMISSION, messages));
 
 if (features.isOn(Feature.LOBBY)) …                       // wirkt sofort, überall fragen
 features.onChange(Feature.LOBBY, on -> …);                // auf- und abbauen
 ```
 
 - `add` in `onEnable`, das Plugin bekommt den Teil seines Befehls zurück. Ohne Wörter öffnet er das Fenster, die Konsole bekommt eine Liste.
+- **Hauptbefehle** baut `root/RootCommand`: `/core`, `/cyberente` und `/space` haben alle `features` und `version`, eigene Teile sind ein `RootPart`.
 - **Gruppen** sind Textschlüssel. Core hat `features.group.people`, `.travel`, `.economy` und `.admin`, eigene stehen in den Texten des Plugins.
 - **`needsRestart`:** `isOn` bleibt bis zum Neustart, wie es beim Start war. Alle Schalter von Core sind so.
 - `SwitchedCommand` und `SwitchedRecipe` sind Befehle und Rezepte, die es nur mit ihrer Funktion gibt.

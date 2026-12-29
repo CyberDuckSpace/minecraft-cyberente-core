@@ -1,7 +1,14 @@
 # ❓ Hilfe für Spieler
 
 Dieselben Texte wie `/cyberente help <thema>` im Spiel (`src/main/resources/storage/help.json`). Themen und Zeilen fehlen
-dort, solange Geld, Bank, Geld als Item, Netzwerk, Party, Freunde, Whitelist, das Aussehen der Namen oder die Blindheit beim Reisen aus sind.
+dort, solange Geld, Bank, Geld als Item, Netzwerk, Party, Whitelist oder das Aussehen der Namen aus sind.
+
+## 🔌 Funktionen schalten – `/cyberente help core` (oder `schalter`)
+
+- `/core features`, `/cyberente features` und `/space features` öffnen dasselbe Fenster, jedes beim eigenen Plugin. Oben wechselst
+  du zwischen den Plugins.
+- Anklicken schaltet um. Beim Drüberfahren steht, was die Funktion tut und ob sie erst nach einem Neustart wirkt.
+- Direkt geht es mit `/core features enable <funktion>` und `disable`, genauso bei den anderen beiden.
 
 ## ⚙️ Einstellungen – `/cyberente help settings` (oder `einstellungen`)
 
@@ -14,7 +21,6 @@ dort, solange Geld, Bank, Geld als Item, Netzwerk, Party, Freunde, Whitelist, da
 - Aussehen deines Namens: fertige Farben und Verläufe oder ein eigener Stil mit Tags wie `<gradient:#00e5ff:#69f0ae><bold>`. Zu
   sehen im Chat, in der Spielerliste und in Meldungen.
 - Bist du in einer Party, steht ein Zeichen neben deinem Namen. Das schaltest du mit „Party am Namen zeigen“ ab.
-- Beim Teleportieren und beim Reisen mit einem Raumschiff wird es kurz dunkel. Das schaltest du mit „Kurz blind beim Reisen“ ab.
 
 ## 💰 Geld – `/cyberente help money` (oder `geld`, `coins`)
 
@@ -45,18 +51,6 @@ dort, solange Geld, Bank, Geld als Item, Netzwerk, Party, Freunde, Whitelist, da
   mit `/party kick` hinaus und ändern `/party settings`.
 - Mitglieder können sich nicht verletzen, außer es ist eingeschaltet. Wer 30 Minuten offline ist, ist nicht mehr dabei.
   `/party leave` verlässt die Party.
-
-## 👋 Freunde – `/cyberente help friends` (oder `friend`, `freunde`)
-
-- `/friend` öffnet das Menü: wer online ist und auf welchem Server, Anfragen und neue Freunde.
-- `/friend add <spieler>` schickt eine Anfrage, auch wenn der Spieler offline oder auf einem anderen Server ist. Mit
-  `/friend cancel` ziehst du sie zurück.
-- Beantworten: anklicken oder `/friend accept` und `/friend deny`. Offene Anfragen zeigt `/friend requests`, deine Freunde
-  `/friend list`.
-- `/friend jump <spieler>` bringt dich auf den Server eines Freundes. Direkt zum Spieler geht es dann mit `/tpa`.
-- In `/settings` oder mit `/friend toggle` stellst du ein: Anfragen bekommen, nachspringen erlauben, Online-Status zeigen,
-  Meldungen im Chat. Das gilt auf allen Servern.
-- `/friend remove <spieler>` beendet eine Freundschaft.
 
 ## 🧍 NPCs (nur OPs) – `/cyberente help npc` (oder `npcs`)
 
@@ -117,8 +111,8 @@ dort, solange Geld, Bank, Geld als Item, Netzwerk, Party, Freunde, Whitelist, da
   (Welten, Plugins, Backup) und `confirm` auf eine neue Minecraft-Version. Die Server-Jar wird unter ihrem Namen
   ersetzt (die alte liegt in `plugins/CyberEnte-Core/backup/`) und wirkt erst nach dem Neustart. Nur stabile Builds, außer
   `server.preReleases` erlaubt beta/alpha (`/update prereleases server beta`).
-- Bis zum Neustart erinnert dich ein Hinweis beim Join. `/cyberente restart [sekunden|cancel]` beendet
-  den Server mit Countdown (Standard 30 Sekunden); das Panel startet ihn danach neu.
+- Bis zum Neustart erinnert dich ein Hinweis beim Join. `/cyberente restart [sekunden|now|cancel]` beendet
+  den Server mit Countdown (Standard 30 Sekunden), mit `now` sofort; das Panel startet ihn danach neu.
 - Automatischer Neustart nach automatischen Installationen (Standard aus): `/update autorestart empty on|off`
   = Neustart, wenn eine Minute niemand online war; `/update autorestart countdown on|off` = Neustart mit
   angekündigtem Countdown (3 Minuten), wenn Spieler online sind. Beide an: leer nach der Minute, sonst Countdown. Nie während einer Installation oder Welt-Aktion; `/cyberente restart cancel` bricht ab.
