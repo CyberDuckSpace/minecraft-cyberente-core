@@ -35,6 +35,7 @@ import java.util.regex.Pattern;
  */
 record HistoryPage(List<HistoryEntry> entries, int number, int pages) {
 
+    /** In the console. */
     static final int SIZE = 8;
 
     private static final Pattern WHOLE_NUMBER = Pattern.compile("[+-]?\\d+");
@@ -49,8 +50,8 @@ record HistoryPage(List<HistoryEntry> entries, int number, int pages) {
         }
     }
 
-    static int pages(long bookings) {
-        return Math.clamp(Math.ceilDiv(bookings, SIZE), 1, Integer.MAX_VALUE);
+    static int pages(long bookings, int size) {
+        return Math.clamp(Math.ceilDiv(bookings, size), 1, Integer.MAX_VALUE);
     }
 
     /** The page itself or the nearest one that exists. */

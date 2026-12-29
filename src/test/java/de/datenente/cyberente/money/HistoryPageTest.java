@@ -44,10 +44,10 @@ class HistoryPageTest {
 
     @Test
     void theLastPageMayBeShort() {
-        assertEquals(1, HistoryPage.pages(0));
-        assertEquals(1, HistoryPage.pages(HistoryPage.SIZE));
-        assertEquals(2, HistoryPage.pages(HistoryPage.SIZE + 1L));
-        assertEquals(Integer.MAX_VALUE, HistoryPage.pages(Long.MAX_VALUE));
+        assertEquals(1, HistoryPage.pages(0, HistoryPage.SIZE));
+        assertEquals(1, HistoryPage.pages(HistoryPage.SIZE, HistoryPage.SIZE));
+        assertEquals(2, HistoryPage.pages(HistoryPage.SIZE + 1L, HistoryPage.SIZE));
+        assertEquals(Integer.MAX_VALUE, HistoryPage.pages(Long.MAX_VALUE, HistoryPage.SIZE));
     }
 
     @Test

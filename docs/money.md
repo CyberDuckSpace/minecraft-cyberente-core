@@ -94,12 +94,14 @@ Ohne Datenbank kommt nur ein Hinweis, gebucht wird nichts.
 
 ## Verlauf
 
-`/coins history` zeigt acht Buchungen je Seite: wie viel dazukam (grün) oder wegging (rot), wofür, mit wem, wie viel danach da war und
-wann. Auf Java stehen Uhrzeit, Server und genauer Kontostand im Hover, geblättert wird mit den Pfeilen; auf Bedrock steht alles in der
-Zeile, dazu der Befehl für die nächste Seite. Der Weg dorthin ist auch der Knopf unter `/coins` und im Menü der Bank.
+`/coins history` ist ein Menü, das Neueste zuerst: wie viel dazukam (grün) oder wegging (rot), wofür, mit wem, wie viel danach da war
+und wann. Uhrzeit, Server und genauer Kontostand stehen im Hover und nach einem Klick auf die Buchung. Der Weg dorthin ist auch der Knopf
+unter `/coins` und im Menü der Bank.
 
-- **Seiten:** Was es nicht gibt, wird die nächstgelegene Seite. Eine Zahl allein ist immer eine Seite; heißt ein Spieler wie eine Zahl, die
-  Seite dazuschreiben: `/coins history 123 1`.
+- **Seiten:** Das Menü blättert in den neuesten 200 Buchungen, „Ältere Buchungen“ am Ende holt die nächsten 200. `/coins history 3` beginnt
+  auf Seite 3, wie viel auf eine passt, hängt von der Art des Menüs ab. Was es nicht gibt, wird die nächstgelegene Seite. Eine Zahl allein ist immer
+  eine Seite; heißt ein Spieler wie eine Zahl, die Seite dazuschreiben: `/coins history 123 1`.
+- **Konsole:** `/coins history <spieler> [seite]` schreibt acht Buchungen je Seite als Text.
 - **Mit Bank** hat jeder Server eigenes Geld: Der Stand danach gilt für den Server, der dabeisteht. Gezeigt werden die Buchungen aller Server.
 - **Gründe** aus dem [Protokoll](#protokoll) stehen auf Deutsch da (`money.history.…` in `messages.json`), unbekannte wie gespeichert. Ein
   Item mit neuem Geld erscheint erst, wenn es jemand einzahlt.

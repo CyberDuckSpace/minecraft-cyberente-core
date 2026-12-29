@@ -25,18 +25,18 @@ package de.datenente.cyberente.money;
 
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import de.datenente.cyberente.commands.brigadier.Nodes;
+import de.datenente.cyberente.menu.MenuPlace;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.names.PlayerNames;
 import de.datenente.cyberente.platform.BedrockPlayers;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
-import java.time.Instant;
 import java.util.List;
 import java.util.OptionalInt;
 import net.kyori.adventure.text.Component;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
-/** {@code /coins history [spieler] [seite]} */
+/** {@code /coins history [spieler] [seite]}: a {@link HistoryMenu}, for the console lines. */
 final class HistoryCommand {
 
     static final String WORD = "history";
@@ -48,6 +48,7 @@ final class HistoryCommand {
     private final AccountAnswers answers;
     private final PlayerNames names;
     private final HistoryView view;
+    private final HistoryMenu menu;
     private final Messages messages;
 
     HistoryCommand(
@@ -56,12 +57,14 @@ final class HistoryCommand {
             AccountAnswers answers,
             PlayerNames names,
             HistoryView view,
+            HistoryMenu menu,
             Messages messages) {
         this.history = history;
         this.settings = settings;
         this.answers = answers;
         this.names = names;
         this.view = view;
+        this.menu = menu;
         this.messages = messages;
     }
 
@@ -89,19 +92,9 @@ final class HistoryCommand {
     }
 
     /** @param page from 1; one that does not exist becomes the nearest */
-    void showOwn(CommandSender sender, int page) {
-        if (!(sender instanceof Player player)) {
-            this.usage(sender);
-            return;
-        }
-        this.answers.answer(sender, this.history.page(player.getUniqueId(), page), found -> {
-            if (found.entries().isEmpty()) {
-                this.messages.send(sender, "money.history.empty");
-                return;
-            }
-            Component title = this.messages.text("money.history.title", this.settings.currency());
-            this.show(sender, title, found, COMMAND);
-        });
+    private void showOwn(CommandSender sender, int page) {
+        if (sender instanceof Player player) this.menu.openOwn(player, MenuPlace.onPage(page), null);
+        else this.usage(sender);
     }
 
     private void showOther(CommandSender sender, String name, int page) {
@@ -113,35 +106,30 @@ final class HistoryCommand {
             this.messages.send(sender, "money.own-only");
             return;
         }
-        this.answers.find(
-                sender,
-                name,
-                account -> this.answers.answer(sender, this.history.page(account.player(), page), found -> {
-                    Component shown = this.names.of(account.player(), account.name());
-                    if (found.entries().isEmpty()) {
-                        this.messages.send(sender, "money.history.empty-other", shown);
-                        return;
-                    }
-                    Component title = this.messages.text("money.history.title-other", this.settings.currency(), shown);
-                    this.show(sender, title, found, COMMAND + account.name() + " ");
-                }));
+        this.answers.find(sender, name, account -> {
+            if (sender instanceof Player player) this.menu.openOther(player, account, MenuPlace.onPage(page));
+            else this.print(sender, account, page);
+        });
     }
 
-    private void show(CommandSender sender, Component title, HistoryPage page, String command) {
-        this.view
-                .lines(title, page, number -> command + number, chat(sender), Instant.now())
-                .forEach(sender::sendMessage);
-    }
-
-    private static HistoryView.Chat chat(CommandSender sender) {
-        boolean clicks = sender instanceof Player player && !BedrockPlayers.hasBedrockClient(player);
-        return clicks ? HistoryView.Chat.JAVA : HistoryView.Chat.PLAIN;
+    private void print(CommandSender sender, Account account, int page) {
+        this.answers.answer(sender, this.history.page(account.player(), page, HistoryPage.SIZE), found -> {
+            Component shown = this.names.of(account.player(), account.name());
+            if (found.entries().isEmpty()) {
+                this.messages.send(sender, "money.history.empty-other", shown);
+                return;
+            }
+            Component title = this.messages.text("money.history.title-other", this.settings.currency(), shown);
+            this.view
+                    .lines(title, found, number -> COMMAND + account.name() + " " + number)
+                    .forEach(sender::sendMessage);
+        });
     }
 
     /** The way here behind the balance in the chat. */
     Component hint(Player player) {
-        return this.messages.text(
-                chat(player) == HistoryView.Chat.JAVA ? "money.history.hint" : "money.history.hint.bedrock");
+        boolean bedrock = BedrockPlayers.hasBedrockClient(player);
+        return this.messages.text(bedrock ? "money.history.hint.bedrock" : "money.history.hint");
     }
 
     void arguments(LiteralArgumentBuilder<CommandSourceStack> root, Nodes nodes) {

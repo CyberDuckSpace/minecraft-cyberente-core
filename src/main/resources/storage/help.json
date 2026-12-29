@@ -38,7 +38,7 @@
       "title": "Geld",
       "lines": [
         "<yellow>/coins</yellow> zeigt dein Geld. Große Beträge sind gekürzt: 1,5k sind 1.500, 2M sind 2.000.000.",
-        "<yellow>/coins history</yellow> zeigt, woher dein Geld kam und wohin es ging, das Neueste zuerst. Weiter zurück geht es mit <yellow>/coins history 2</yellow>.",
+        "<yellow>/coins history</yellow> zeigt, woher dein Geld kam und wohin es ging, das Neueste zuerst. Ein Klick auf eine Buchung zeigt Uhrzeit, Server und Kontostand.",
         "<yellow>/coins pay \\<spieler> \\<betrag></yellow> oder kurz <yellow>/pay</yellow> gibt einem Spieler davon, auch wenn er offline ist.",
         "Geld bekommst du zum Start, jeden Tag beim Betreten und für aktive Spielzeit.",
         { "feature": "bank", "text": "Mit einer Bank hat jeder Server eigenes Geld. <yellow>/bank</yellow> oder ein Klick auf die Bank-Figur öffnet sie: auf einem Server einzahlen, auf dem anderen abheben." },
