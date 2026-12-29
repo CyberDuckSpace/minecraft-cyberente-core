@@ -26,6 +26,8 @@ package de.datenente.cyberente.core;
 import de.datenente.cyberente.commands.brigadier.BrigadierCommands;
 import de.datenente.cyberente.configuration.MySQLConfig;
 import de.datenente.cyberente.configuration.WorldsConfig;
+import de.datenente.cyberente.features.SwitchBoard;
+import de.datenente.cyberente.features.Switches;
 import de.datenente.cyberente.friends.Friends;
 import de.datenente.cyberente.hibernate.Databases;
 import de.datenente.cyberente.inventories.GroupInventories;
@@ -138,6 +140,13 @@ public final class CyberEnteCore extends JavaPlugin {
 
     /** Pictures in inventories with real items: what they are for and what belongs into a slot. */
     private SlotPictures slotPictures;
+
+    /** What the core itself can switch on and off. */
+    @Getter(AccessLevel.NONE)
+    private Switches<CoreFeature> switches;
+
+    /** The window with the switches of all plugins; they add theirs. */
+    private SwitchBoard switchBoard;
 
     /** Only for plugins that do not use {@link #menus} yet. */
     private MenuDialogs menuDialogs;
@@ -260,8 +269,11 @@ public final class CyberEnteCore extends JavaPlugin {
                 this.extraItems,
                 this.taskScheduler,
                 this.messages);
-        this.rootCommand.add(new SwitchSubcommand(this.coreConfig, this.messages));
-        if (this.coreConfig.isEnabled(CoreFeature.WHITELIST)) startWhitelist();
+        this.rootCommand.add(new SwitchSubcommand(
+                this.switchBoard.add(
+                        this.pluginTab, SwitchSubcommand.PERMISSION, "/cyberente", this.switches, this.messages),
+                this.messages));
+        if (this.switches.isOn(CoreFeature.WHITELIST)) startWhitelist();
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> {
             BrigadierCommands.register(
                     event.registrar(),
@@ -274,7 +286,7 @@ public final class CyberEnteCore extends JavaPlugin {
         this.npcs =
                 new Npcs(this, dataFolder, this.taskScheduler, this.messages, player -> this.network.isHidden(player));
         this.npcs.start();
-        if (this.coreConfig.isEnabled(CoreFeature.NPC)) this.npcs.startCommands();
+        if (this.switches.isOn(CoreFeature.NPC)) this.npcs.startCommands();
         if (this.coreConfig.isMoneyEnabled()) startMoney();
 
         this.network = new Network(
@@ -290,10 +302,10 @@ public final class CyberEnteCore extends JavaPlugin {
                 this.bedrockPlayers,
                 this.playerNames);
         this.network.start(this.npcs);
-        if (this.coreConfig.isEnabled(CoreFeature.PARTY)) startParties();
-        if (this.coreConfig.isEnabled(CoreFeature.FRIENDS)) startFriends();
-        if (this.coreConfig.isEnabled(CoreFeature.NAMES)) startNames();
-        if (this.coreConfig.isEnabled(CoreFeature.BLINDNESS)) startBlindness();
+        if (this.switches.isOn(CoreFeature.PARTY)) startParties();
+        if (this.switches.isOn(CoreFeature.FRIENDS)) startFriends();
+        if (this.switches.isOn(CoreFeature.NAMES)) startNames();
+        if (this.switches.isOn(CoreFeature.BLINDNESS)) startBlindness();
     }
 
     /** Players of other servers never are: those do not tell about them. */
@@ -322,7 +334,7 @@ public final class CyberEnteCore extends JavaPlugin {
                 this.coreConfig.getSharedDatabase(),
                 this.coreConfig.getServerName(),
                 this.coreConfig.getMoneySettings(),
-                this.coreConfig.isEnabled(CoreFeature.COINS),
+                this.switches.isOn(CoreFeature.COINS),
                 this.taskScheduler,
                 this.messages,
                 areaMenus("trade", "settings.area.trade", Material.EMERALD),

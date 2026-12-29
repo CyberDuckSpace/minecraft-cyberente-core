@@ -134,6 +134,7 @@ public final class Menus {
             return;
         }
         if (!showSimple(player, menu)) {
+            ChestMenu.close(player);
             new DialogMenu(this.scheduler).show(player, page(menu, DialogMenu.PAGE));
         }
     }
@@ -144,11 +145,12 @@ public final class Menus {
         return switch (styleOf(player)) {
             case DIALOG -> false;
             case CHEST -> {
-                MenuPage page = page(menu, ChestLayout.perPage(menu.buttons().size()));
+                MenuPage page = page(menu, ChestLayout.perPage(searched(menu).size()));
                 new ChestMenu(this.scheduler, page, page.exit() == null ? close() : page.exit()).open(player);
                 yield true;
             }
             case CHAT -> {
+                ChestMenu.close(player);
                 player.sendMessage(
                         new ChatMenu(this.scheduler, this.messages).text(page(menu, ChatMenu.PAGE), Viewer.of(player)));
                 yield true;
@@ -159,7 +161,8 @@ public final class Menus {
     // region Pages
     private MenuPage page(Menu menu, int perPage) {
         MenuPlace place = menu.place();
-        List<MenuEntry> found = MenuPage.matching(menu.buttons(), place.search());
+        List<MenuEntry> found =
+                place.search().isEmpty() ? menu.buttons() : MenuPage.matching(searched(menu), place.search());
         int pages = MenuPage.pages(found.size(), perPage);
         // The list may have become shorter
         int page = Math.clamp(place.page(), 0, pages - 1);
@@ -202,8 +205,12 @@ public final class Menus {
                 show(player, menu);
             });
         }
-        if (!menu.searchable() || menu.buttons().size() < MenuPage.SEARCH_FROM) return null;
+        if (!menu.searchable() || searched(menu).size() < MenuPage.SEARCH_FROM) return null;
         return MenuEntry.of(this.messages.text("menu.search"), Material.SPYGLASS, player -> ask(player, menu));
+    }
+
+    private static List<MenuEntry> searched(Menu menu) {
+        return menu.searched().isEmpty() ? menu.buttons() : menu.searched();
     }
 
     private void ask(Player player, Menu menu) {

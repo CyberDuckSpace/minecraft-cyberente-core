@@ -42,6 +42,7 @@ import org.jspecify.annotations.Nullable;
  * @param columns of the buttons in a window
  * @param staysOpen a window stays after a click until the next menu replaces it, so the mouse does not jump
  * @param searchable whether a long list has a search
+ * @param searched what it looks through instead of the buttons; empty for the buttons
  * @param place where the player is in the list
  */
 public record Menu(
@@ -56,6 +57,7 @@ public record Menu(
         int columns,
         boolean staysOpen,
         boolean searchable,
+        List<MenuEntry> searched,
         MenuPlace place) {
 
     /** Short buttons next to each other. */
@@ -79,6 +81,7 @@ public record Menu(
         inputs = List.copyOf(inputs);
         tabs = List.copyOf(tabs);
         buttons = List.copyOf(buttons);
+        searched = List.copyOf(searched);
         if (tabs.size() > MAX_TABS) throw new IllegalArgumentException("Too many tabs: " + tabs.size());
     }
 
@@ -113,7 +116,19 @@ public record Menu(
             @Nullable MenuEntry exit,
             int columns) {
         return new Menu(
-                kind, title, texts, inputs, List.of(), buttons, exit, null, columns, false, false, new MenuPlace());
+                kind,
+                title,
+                texts,
+                inputs,
+                List.of(),
+                buttons,
+                exit,
+                null,
+                columns,
+                false,
+                false,
+                List.of(),
+                new MenuPlace());
     }
 
     /** For a list. */
@@ -129,6 +144,7 @@ public record Menu(
         private int columns = COLUMNS;
         private boolean staysOpen;
         private boolean searchable;
+        private List<MenuEntry> searched = List.of();
         private MenuPlace place = new MenuPlace();
 
         private Builder(Component title) {
@@ -194,6 +210,12 @@ public record Menu(
             return this;
         }
 
+        /** For a list of groups: the search finds what is in them. */
+        public Builder searchable(List<MenuEntry> all) {
+            this.searched = all;
+            return searchable();
+        }
+
         /** For a menu that is shown again after a click: give it the same place, and the player stays on his page. */
         public Builder place(MenuPlace place) {
             this.place = place;
@@ -213,6 +235,7 @@ public record Menu(
                     this.columns,
                     this.staysOpen,
                     this.searchable,
+                    this.searched,
                     this.place);
         }
     }

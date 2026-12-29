@@ -25,6 +25,7 @@ package de.datenente.cyberente.servertest;
 
 import de.datenente.cyberente.core.CoreFeature;
 import de.datenente.cyberente.core.CyberEnteCore;
+import de.datenente.cyberente.menu.MenuStyle;
 import de.datenente.cyberente.utils.serialization.NbtInventory;
 import de.datenente.cyberente.utils.worlds.CustomWorldCreator;
 import java.io.InputStream;
@@ -76,6 +77,7 @@ public final class CoreServerTest extends ServerTestPlugin {
             check("/" + line + " works without CyberEnte", () -> command(line));
         }
         check("features are listed and switched", () -> switchesFeatures(core));
+        check("the window switches features", () -> switchesInTheWindow(core));
         check("/item has our items and those of Minecraft", this::extendsItem);
         check(
                 "/give has our items and those of Minecraft",
@@ -146,10 +148,28 @@ public final class CoreServerTest extends ServerTestPlugin {
     private void switchesFeatures(CyberEnteCore core) throws Exception {
         command("cyberente enable");
         command("cyberente disable names");
-        isTrue(!core.getCoreConfig().isEnabled(CoreFeature.NAMES), "still on");
+        eventually(() -> !core.getCoreConfig().isEnabled(CoreFeature.NAMES), "still on");
         isTrue(core.getCoreConfig().isEnabled(CoreFeature.PARTY), "switched the other one");
         command("cyberente enable names");
-        isTrue(core.getCoreConfig().isEnabled(CoreFeature.NAMES), "still off");
+        eventually(() -> core.getCoreConfig().isEnabled(CoreFeature.NAMES), "still off");
+    }
+
+    /** The core waits for a restart, and the window says so. */
+    private void switchesInTheWindow(CyberEnteCore core) throws Exception {
+        FakePlayer player = new FakePlayer(this);
+        onServer(() -> {
+            MenuStyle.setting().saveHere(player.player(), MenuStyle.CHEST);
+            return core.getRootCommand().execute(player.player(), "cyberente", new String[] {"enable"});
+        });
+        isTrue(player.chest().contains("names: an"), player.chest());
+        for (String state : List.of("names: aus nach Neustart", "names: an")) {
+            onServer(() -> {
+                player.clickItem("names");
+                return true;
+            });
+            eventually(() -> player.chest().contains(state + "\n"), "not " + state + ": " + player.chest());
+        }
+        isTrue(core.getCoreConfig().isEnabled(CoreFeature.NAMES), "not switched back");
     }
 
     private void extendsItem() throws Exception {

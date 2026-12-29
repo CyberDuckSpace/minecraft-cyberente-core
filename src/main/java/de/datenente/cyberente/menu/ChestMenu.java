@@ -137,6 +137,12 @@ final class ChestMenu implements InventoryHolder {
         player.openInventory(this.inventory);
     }
 
+    /** One that stays open would be behind a menu of another style. */
+    static void close(Player player) {
+        Inventory open = player.getOpenInventory().getTopInventory();
+        if (open != null && open.getHolder(false) instanceof ChestMenu) player.closeInventory();
+    }
+
     @Override
     public Inventory getInventory() {
         return this.inventory;

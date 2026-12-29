@@ -24,10 +24,10 @@ menus.show(player, Menu.list(messages.text(TITLE))
 
 - **Zurück und Schließen** stehen immer unten. `back(…)` zeigt „Zurück“, ohne steht dort „Schließen“.
 - **Seiten:** Passt eine Liste nicht (Formular 40, Inventar 36, Chat 14), wird sie geblättert.
-- **Suche:** `searchable()` gibt Listen ab 10 Knöpfen eine Suche in Texten und Hinweisen. Namen, die erst das Spiel übersetzt, findet sie nicht.
+- **Suche:** `searchable()` gibt Listen ab 10 Knöpfen eine Suche in Texten und Hinweisen, `searchable(alle)` sucht in dem, was hinter Gruppen liegt. Namen, die erst das Spiel übersetzt, findet sie nicht.
 - **Gewählt:** `entry.withChosen(true)` setzt den grünen Haken, im Inventar leuchtet das Item.
 - **Reiter:** `tab(…)`, höchstens 7, auf jeder Seite; der offene ist „gewählt“.
-- **Hinweise** stehen beim Drüberfahren. Auf Bedrock ist ein kurzer (bis 60 Zeichen) die zweite Zeile des Knopfs.
+- **Hinweise** stehen beim Drüberfahren. Auf Bedrock ist ein kurzer (bis 90 Zeichen, ohne Umbruch) die zweite Zeile des Knopfs.
 
 **Beachten:**
 
@@ -111,6 +111,29 @@ core.getSettingStore().choose(player, SIDEBAR, false);         // oder reset(pla
 - **Ohne Datenbank** geht alles weiter: Der Spieler trägt eine Kopie bei sich. Was er dann wählt, kommt in die Datenbank, sobald sie wieder da ist. Es gilt immer
   die neueste Wahl, die Uhren der Server müssen also ungefähr stimmen.
 - Kurz nach dem Beitritt kann eine Wahl vom anderen Server eintreffen, dafür ist der zweite Wert von `add`.
+
+## Schalter
+
+Was ein Admin an- und ausschaltet, beschreibt ein Enum mit `features/Switch`. Alle Plugins teilen sich ein Fenster: Reiter je Plugin, Gruppen ab 12 Schaltern,
+Zustand und Hinweise („wirkt nach Neustart“, „braucht erst lobby“), Suche.
+
+```java
+enum Feature implements Switch<Feature> { … }             // id, messageKey, groupKey, parent, needsRestart
+
+Switches<Feature> features = new Switches<>(Feature.class, config);   // config: SwitchStore<Feature>
+SwitchCommands<Feature> part =
+        core.getSwitchBoard().add(space, PERMISSION, "/space", features, messages);
+// im Befehl: part.execute(sender, wörter) und part.arguments(node, nodes)
+
+if (features.isOn(Feature.LOBBY)) …                       // wirkt sofort, überall fragen
+features.onChange(Feature.LOBBY, on -> …);                // auf- und abbauen
+```
+
+- `add` in `onEnable`, das Plugin bekommt den Teil seines Befehls zurück. Ohne Wörter öffnet er das Fenster, die Konsole bekommt eine Liste.
+- **Gruppen** sind Textschlüssel. Core hat `features.group.people`, `.travel`, `.economy` und `.admin`, eigene stehen in den Texten des Plugins.
+- **`needsRestart`:** `isOn` bleibt bis zum Neustart, wie es beim Start war. Alle Schalter von Core sind so.
+- `SwitchedCommand` und `SwitchedRecipe` sind Befehle und Rezepte, die es nur mit ihrer Funktion gibt.
+- Die Texte `messages` müssen die von Core hinter sich haben (`new Messages(…, core.getMessages())`).
 
 ## Alte Menüs
 

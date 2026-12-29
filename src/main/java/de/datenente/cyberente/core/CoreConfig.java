@@ -26,6 +26,7 @@ package de.datenente.cyberente.core;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import de.datenente.cyberente.configuration.BoundedConfig;
+import de.datenente.cyberente.features.SwitchStore;
 import de.datenente.cyberente.money.MoneySettings;
 import de.datenente.cyberente.network.NetworkSettings;
 import de.datenente.cyberente.network.ServerAddress;
@@ -40,7 +41,7 @@ import java.util.regex.Pattern;
  * {@code plugins/CyberEnte-Core/config.json}: settings of the core. {@code restart} was in the {@code config.json} of CyberEnte
  * before and is taken from there once.
  */
-public final class CoreConfig extends BoundedConfig<CoreObject> {
+public final class CoreConfig extends BoundedConfig<CoreObject> implements SwitchStore<CoreFeature> {
 
     static final String FILE_NAME = "config.json";
 
@@ -127,6 +128,16 @@ public final class CoreConfig extends BoundedConfig<CoreObject> {
 
     public boolean isEnabled(CoreFeature feature) {
         return feature.in(this.getStorage()).isEnabled();
+    }
+
+    @Override
+    public boolean isOn(CoreFeature feature) {
+        return isEnabled(feature);
+    }
+
+    @Override
+    public void set(CoreFeature feature, boolean on) {
+        setEnabled(feature, on);
     }
 
     /** Saved at once, but only the next start of the server looks at it. */

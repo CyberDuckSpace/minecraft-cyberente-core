@@ -25,35 +25,28 @@ package de.datenente.cyberente.root;
 
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import de.datenente.cyberente.commands.brigadier.Nodes;
-import de.datenente.cyberente.core.CoreConfig;
 import de.datenente.cyberente.core.CoreFeature;
-import de.datenente.cyberente.messages.ChatList;
+import de.datenente.cyberente.features.SwitchCommands;
 import de.datenente.cyberente.messages.Messages;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import java.util.List;
-import java.util.Locale;
-import java.util.Optional;
 import java.util.stream.Stream;
-import net.kyori.adventure.text.event.ClickEvent;
 import org.bukkit.command.CommandSender;
 
-/**
- * {@code /cyberente enable|disable [feature]}: switches a {@link CoreFeature} for the next start of the server, without a
- * feature it lists them.
- */
+/** {@code /cyberente enable|disable [feature]}: the switches of the core; without a feature it opens their window. */
 public final class SwitchSubcommand implements RootPart {
 
     /** The one of {@code /cyberente features} in CyberEnte, which declares it. For OPs without that plugin too. */
-    static final String PERMISSION = "cyberente.features";
+    public static final String PERMISSION = "cyberente.features";
 
     private static final String ENABLE = "enable";
     private static final String DISABLE = "disable";
 
-    private final CoreConfig config;
+    private final SwitchCommands<CoreFeature> switches;
     private final Messages messages;
 
-    public SwitchSubcommand(CoreConfig config, Messages messages) {
-        this.config = config;
+    public SwitchSubcommand(SwitchCommands<CoreFeature> switches, Messages messages) {
+        this.switches = switches;
         this.messages = messages;
     }
 
@@ -77,37 +70,7 @@ public final class SwitchSubcommand implements RootPart {
             this.messages.send(sender, "common.no-permission");
             return;
         }
-        if (args.length == 1) {
-            list(sender);
-            return;
-        }
-        String word = args[1];
-        Optional<CoreFeature> feature = args.length == 2 ? CoreFeature.byId(word) : Optional.empty();
-        if (feature.isEmpty()) {
-            this.messages.send(sender, "common.usage", this.messages.raw("command.cyberente.enable.usage"));
-            return;
-        }
-        boolean enable = args[0].toLowerCase(Locale.ROOT).equals(ENABLE);
-        this.config.setEnabled(feature.get(), enable);
-        this.messages.send(
-                sender,
-                enable ? "core.feature.enabled" : "core.feature.disabled",
-                this.messages.text(feature.get().messageKey()));
-    }
-
-    private void list(CommandSender sender) {
-        ChatList list = new ChatList(this.messages);
-        sender.sendMessage(list.title(this.messages.text("core.feature.header")));
-        for (CoreFeature feature : CoreFeature.values()) {
-            boolean on = this.config.isEnabled(feature);
-            String command = "/cyberente " + (on ? DISABLE : ENABLE) + " " + feature.id();
-            sender.sendMessage(list.row(this.messages
-                    .text(
-                            on ? "core.feature.on" : "core.feature.off",
-                            this.messages.text(feature.messageKey()),
-                            command)
-                    .clickEvent(ClickEvent.runCommand(command))));
-        }
+        this.switches.execute(sender, args.length == 1 ? List.of() : List.of(args));
     }
 
     @Override

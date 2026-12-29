@@ -64,7 +64,7 @@ final class DialogMenu {
     static final int PAGE = 40;
 
     /** A longer hint does not fit on a button. */
-    private static final int MAX_BEDROCK_HINT = 60;
+    private static final int MAX_BEDROCK_HINT = 90;
 
     private final TaskScheduler scheduler;
 

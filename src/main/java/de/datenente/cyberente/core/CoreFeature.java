@@ -23,39 +23,55 @@
  */
 package de.datenente.cyberente.core;
 
+import de.datenente.cyberente.features.Switch;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
 
 /** What is off until an admin switches it on, in {@code config.json} or with {@code /cyberente enable}. */
-public enum CoreFeature {
-    PARTY("party", "core.feature.party", CoreObject::getParty),
-    FRIENDS("friends", "core.feature.friends", CoreObject::getFriends),
-    NAMES("names", "core.feature.names", CoreObject::getNames),
-    BLINDNESS("blindness", "core.feature.blindness", CoreObject::getBlindness),
-    NPC("npc", "core.feature.npc", CoreObject::getNpc),
-    COINS("coins", "core.feature.coins", CoreObject::getCoins),
-    WHITELIST("whitelist", "core.feature.whitelist", CoreObject::getWhitelist);
+public enum CoreFeature implements Switch<CoreFeature> {
+    PARTY("party", "core.feature.party", "features.group.people", CoreObject::getParty),
+    FRIENDS("friends", "core.feature.friends", "features.group.people", CoreObject::getFriends),
+    NAMES("names", "core.feature.names", "features.group.people", CoreObject::getNames),
+    BLINDNESS("blindness", "core.feature.blindness", "features.group.travel", CoreObject::getBlindness),
+    NPC("npc", "core.feature.npc", "features.group.admin", CoreObject::getNpc),
+    COINS("coins", "core.feature.coins", "features.group.economy", CoreObject::getCoins),
+    WHITELIST("whitelist", "core.feature.whitelist", "features.group.admin", CoreObject::getWhitelist);
 
     private final String id;
     private final String messageKey;
+    private final String groupKey;
     private final Function<CoreObject, CoreObject.Switch> place;
 
-    CoreFeature(String id, String messageKey, Function<CoreObject, CoreObject.Switch> place) {
+    CoreFeature(String id, String messageKey, String groupKey, Function<CoreObject, CoreObject.Switch> place) {
         this.id = id;
         this.messageKey = messageKey;
+        this.groupKey = groupKey;
         this.place = place;
     }
 
     /** Its name in the file and in commands. */
+    @Override
     public String id() {
         return this.id;
     }
 
     /** Message key of what it is. */
+    @Override
     public String messageKey() {
         return this.messageKey;
+    }
+
+    @Override
+    public Optional<String> groupKey() {
+        return Optional.of(this.groupKey);
+    }
+
+    /** Database, commands and listeners of a feature are only set up at the start. */
+    @Override
+    public boolean needsRestart() {
+        return true;
     }
 
     public static List<String> ids() {
