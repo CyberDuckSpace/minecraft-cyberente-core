@@ -35,6 +35,7 @@ import de.datenente.cyberente.inventories.LockedItemsListener;
 import de.datenente.cyberente.items.ExtraItems;
 import de.datenente.cyberente.items.ExtraRegistry;
 import de.datenente.cyberente.items.ItemListSender;
+import de.datenente.cyberente.menu.BedrockForms;
 import de.datenente.cyberente.menu.MenuArea;
 import de.datenente.cyberente.menu.MenuIcon;
 import de.datenente.cyberente.menu.Menus;
@@ -52,6 +53,7 @@ import de.datenente.cyberente.network.Network;
 import de.datenente.cyberente.npc.Npcs;
 import de.datenente.cyberente.party.Parties;
 import de.datenente.cyberente.platform.AfkState;
+import de.datenente.cyberente.platform.BedrockPacks;
 import de.datenente.cyberente.platform.BedrockPlayers;
 import de.datenente.cyberente.platform.ResourcePackPlayers;
 import de.datenente.cyberente.platform.ServerPlatform;
@@ -132,6 +134,9 @@ public final class CyberEnteCore extends JavaPlugin {
     private WorldsConfig worldsConfig;
     private Databases databases;
     private BedrockPlayers bedrockPlayers;
+    /** Which packs a Bedrock player has got from Geyser. */
+    private final BedrockPacks bedrockPacks = new BedrockPacks();
+
     private ResourcePackPlayers resourcePackPlayers;
     /** Shows menus with the texts of the core. */
     private Menus menus;
@@ -227,6 +232,11 @@ public final class CyberEnteCore extends JavaPlugin {
         this.switchBoard = new SwitchBoard(this.taskScheduler, this.menus, this.messages, logger);
         listen(Menus.chestClicks());
         new ModWindows(this, this.taskScheduler).start();
+        BedrockForms forms =
+                new BedrockForms(() -> this.switches.isOn(CoreFeature.BEDROCK_FORMS), this.bedrockPacks, dataFolder);
+        // The first tick is after the start: nobody can join before, and Geyser is there
+        this.taskScheduler.runGlobalLater(() -> forms.start(this), 1);
+        this.switches.onChange(CoreFeature.BEDROCK_FORMS, on -> forms.warnWithoutPack(logger));
         this.slotPictures = new SlotPictures(this.taskScheduler);
         listen(this.slotPictures);
         this.pluginTab = new PluginTab("core", this.messages.text("plugin.core"), MenuIcon.of(Material.NETHER_STAR));

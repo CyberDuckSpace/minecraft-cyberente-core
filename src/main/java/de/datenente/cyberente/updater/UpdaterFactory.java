@@ -121,8 +121,8 @@ final class UpdaterFactory {
         }
         if (packSettings.enabled()) {
             Version.parse(this.plugin.getPluginMeta().getVersion())
-                    .map(version ->
-                            new ResourcePackTarget(logger, packSettings, http, installer, this.state, version.major()))
+                    .map(version -> new ResourcePackTarget(
+                            logger, packSettings, http, installer, this.state, this.dataDirectory, version.major()))
                     .ifPresent(targets::add);
         }
         return new Updater(

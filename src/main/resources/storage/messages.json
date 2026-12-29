@@ -168,6 +168,7 @@
   "money.top.empty": "<gray>Noch hat niemand Geld.</gray>",
   "money.top.entry": "<gray>{0}.</gray> <yellow>{1}</yellow> <gray>\u2013</gray> <white>{2}</white>",
   "money.top.header": "<gold>Die reichsten Spieler:</gold>",
+  "core.feature.bedrock-forms": "Dunkle Formulare auf Bedrock",
   "core.feature.coins": "Geld als Item (/coins withdraw)",
   "core.feature.names": "Aussehen der Namen",
   "core.feature.npc": "NPCs aufstellen (/npc)",

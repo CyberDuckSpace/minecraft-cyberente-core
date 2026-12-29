@@ -74,7 +74,14 @@ final class DialogMenu {
 
     void show(Player player, MenuPage menu) {
         Viewer viewer = Viewer.of(player);
-        DialogBase base = base(menu);
+        Component title = title(menu.title());
+        DialogBase base = base(
+                menu,
+                viewer == Viewer.BEDROCK
+                        ? BedrockForms.find()
+                                .map(forms -> forms.title(player.getUniqueId(), title))
+                                .orElse(title)
+                        : title);
         DialogType type = type(menu, viewer);
         player.showDialog(Dialog.create(builder -> builder.empty().base(base).type(type)));
     }
@@ -83,10 +90,10 @@ final class DialogMenu {
         return title.colorIfAbsent(NamedTextColor.GOLD).decorate(TextDecoration.BOLD);
     }
 
-    private static DialogBase base(MenuPage menu) {
+    private static DialogBase base(MenuPage menu, Component title) {
         boolean page = menu.kind() == Menu.Kind.PAGE || menu.kind() == Menu.Kind.TEXT;
         int width = page ? WIDE : TEXT;
-        DialogBase.Builder base = DialogBase.builder(title(menu.title()))
+        DialogBase.Builder base = DialogBase.builder(title)
                 .body(menu.texts().stream()
                         .<DialogBody>map(text -> DialogBody.plainMessage(text, width))
                         .toList())
