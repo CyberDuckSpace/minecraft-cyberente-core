@@ -36,12 +36,10 @@ import de.datenente.cyberente.items.ExtraItems;
 import de.datenente.cyberente.items.ExtraRegistry;
 import de.datenente.cyberente.items.ItemListSender;
 import de.datenente.cyberente.menu.MenuArea;
-import de.datenente.cyberente.menu.MenuDialogs;
 import de.datenente.cyberente.menu.MenuIcon;
 import de.datenente.cyberente.menu.Menus;
 import de.datenente.cyberente.menu.PluginTab;
 import de.datenente.cyberente.menu.SlotPictures;
-import de.datenente.cyberente.menu.TextPage;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.messages.MovedTexts;
 import de.datenente.cyberente.money.CoinItems;
@@ -156,9 +154,6 @@ public final class CyberEnteCore extends JavaPlugin {
     /** The window with the switches of all plugins; they add theirs. */
     private SwitchBoard switchBoard;
 
-    /** Only for plugins that do not use {@link #menus} yet. */
-    private MenuDialogs menuDialogs;
-
     /** {@code /settings}; other plugins add their entries. */
     private PlayerSettings playerSettings;
 
@@ -229,8 +224,7 @@ public final class CyberEnteCore extends JavaPlugin {
         this.bedrockPlayers = new BedrockPlayers(logger);
         this.resourcePackPlayers = new ResourcePackPlayers(this.bedrockPlayers);
         listen(this.resourcePackPlayers);
-        this.menuDialogs = new MenuDialogs(this.taskScheduler, this.messages);
-        this.menus = this.menuDialogs.menus();
+        this.menus = new Menus(this.taskScheduler, this.messages);
         listen(Menus.chestClicks());
         this.slotPictures = new SlotPictures(this.taskScheduler);
         listen(this.slotPictures);
@@ -281,7 +275,7 @@ public final class CyberEnteCore extends JavaPlugin {
                 new Npcs(this, dataFolder, this.taskScheduler, this.messages, player -> this.network.isHidden(player));
         this.npcs.start();
         this.shutdown.add("npcs", this.npcs::stop);
-        if (this.switches.isOn(CoreFeature.NPC)) this.npcs.startCommands();
+        if (this.switches.isOn(CoreFeature.NPC)) this.npcs.startCommands(this.menus);
         if (this.coreConfig.isMoneyEnabled()) startMoney();
 
         this.network = new Network(
@@ -291,9 +285,7 @@ public final class CyberEnteCore extends JavaPlugin {
                 this.coreConfig.getSharedDatabase(),
                 this.taskScheduler,
                 this.messages,
-                this.coreConfig.getNetworkSettings().enabled()
-                        ? areaMenus("travel", "settings.area.travel", Material.COMPASS)
-                        : this.menus,
+                this.coreConfig.getNetworkSettings().enabled() ? getTravelMenus() : this.menus,
                 this.bedrockPlayers,
                 this.playerNames);
         this.network.start(this.npcs);
@@ -317,7 +309,7 @@ public final class CyberEnteCore extends JavaPlugin {
                         this.messages))
                 .add(new VersionSubcommand(ROOT_NAME, FEATURES_PERMISSION, this.messages));
         this.commands = List.of(
-                new UpdateCommand(this.updaterModule, this.messages, new TextPage(this.menus), this.bedrockPlayers),
+                new UpdateCommand(this.updaterModule, this.messages, this.menus),
                 new SettingsCommand(this.playerSettings, this.messages));
         GiveSubcommand give = new GiveSubcommand(this.extraItems, this.taskScheduler, this.messages);
         this.giveCommand = new GiveCommand(give, this.messages);
@@ -381,6 +373,11 @@ public final class CyberEnteCore extends JavaPlugin {
     }
 
     /** For the menus of party and friends. */
+    /** For the menus that lead somewhere: servers, homes, warps. */
+    public Menus getTravelMenus() {
+        return areaMenus("travel", "settings.area.travel", Material.COMPASS);
+    }
+
     public Menus getPeopleMenus() {
         return areaMenus("people", "settings.area.people", Material.PLAYER_HEAD);
     }

@@ -24,14 +24,15 @@
 package de.datenente.cyberente.servertest;
 
 import de.datenente.cyberente.core.CyberEnteCore;
+import de.datenente.cyberente.menu.Menu;
 import de.datenente.cyberente.menu.MenuArea;
-import de.datenente.cyberente.menu.MenuDialogs;
+import de.datenente.cyberente.menu.MenuEntry;
 import de.datenente.cyberente.menu.MenuIcon;
+import de.datenente.cyberente.menu.MenuInput;
 import de.datenente.cyberente.menu.MenuStyle;
 import de.datenente.cyberente.menu.PluginTab;
 import de.datenente.cyberente.settings.MenuAreas;
 import de.datenente.cyberente.settings.PlayerSetting;
-import io.papermc.paper.registry.data.dialog.input.DialogInput;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -195,17 +196,16 @@ final class SettingsChecks {
 
     private void keepsInputs() throws Exception {
         FakePlayer player = new FakePlayer(this.test);
-        MenuDialogs dialogs = this.core.getMenuDialogs();
         this.test.onServer(() -> {
             MenuStyle.CHAT.save(player.player());
-            dialogs.show(
-                    player.player(),
-                    Component.text("Test"),
-                    List.of(),
-                    List.of(DialogInput.text("name", Component.text("Name")).build()),
-                    List.of(dialogs.button(Component.text("Ok"), (clicker, view) -> {})),
-                    1,
-                    null);
+            this.core
+                    .getMenus()
+                    .show(
+                            player.player(),
+                            Menu.list(Component.text("Test"))
+                                    .input(new MenuInput.Text("name", Component.text("Name"), 20))
+                                    .button(MenuEntry.of(Component.text("Ok"), Material.STONE, clicker -> {}))
+                                    .build());
             return true;
         });
         CoreServerTest.isTrue(player.dialogs() == 1 && player.messages() == 0, "not a dialog");

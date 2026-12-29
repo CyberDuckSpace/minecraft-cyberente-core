@@ -44,9 +44,6 @@ import org.jetbrains.annotations.NotNull;
 /** {@code /party}: the menu, and everything in it as subcommand. */
 final class PartyCommand extends Command implements TreeCommand {
 
-    /** After the name of the inviter: joins although something is lost. */
-    static final String CONFIRM = "confirm";
-
     private static final String INVITE = "invite";
     private static final String ACCEPT = "accept";
     private static final String DENY = "deny";
@@ -139,8 +136,7 @@ final class PartyCommand extends Command implements TreeCommand {
     }
 
     private void accept(Player player, List<String> words) {
-        boolean confirmed = words.size() == 2 && words.get(1).equalsIgnoreCase(CONFIRM);
-        this.control.accept(player, first(words), confirmed, this.menu::confirmJoin);
+        this.control.accept(player, first(words), false, this.menu::confirmJoin);
     }
 
     private void chat(Player player, List<String> words) {

@@ -115,7 +115,7 @@ public final class Parties {
         this.state = new SharedState(this.logger, "Parties", database, transactions, link);
         this.actions = new PartyActions(this.state, changes);
         PartyControl control = new PartyControl(
-                this, this.book, this.actions, whereabouts, this::warnings, bedrockPlayers, scheduler, names, messages);
+                this, this.book, this.actions, whereabouts, this::warnings, scheduler, names, messages);
         this.menu = new PartyMenu(this.book, this.actions, control, whereabouts, network, menus, names, messages);
         this.display = new PartyDisplay(this.book, network, bedrockPlayers, this.menu, scheduler, names, messages);
         this.commands = List.of(

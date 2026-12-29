@@ -228,7 +228,7 @@ final class PartyMenu {
 
     /** What the player loses, with a button to join anyway. */
     void confirmJoin(Player player, List<Component> warnings, String inviter) {
-        List<MenuEntry> buttons = List.of(button("party.button.accept-anyway", Material.LIME_DYE, "", clicker -> {
+        List<MenuEntry> buttons = List.of(button("party.menu.accept-anyway", Material.LIME_DYE, "", clicker -> {
             this.control.accept(clicker, inviter, true, this::confirmJoin);
         }));
         submenu(player, "party.menu.title", warnings, buttons, this::open);

@@ -26,13 +26,11 @@ package de.datenente.cyberente.updater.command;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import de.datenente.cyberente.commands.brigadier.Nodes;
 import de.datenente.cyberente.commands.brigadier.TreeCommand;
-import de.datenente.cyberente.menu.TextPage;
+import de.datenente.cyberente.menu.Menus;
 import de.datenente.cyberente.messages.ChatList;
 import de.datenente.cyberente.messages.Messages;
-import de.datenente.cyberente.platform.BedrockPlayers;
 import de.datenente.cyberente.restart.ServerRestart;
-import de.datenente.cyberente.updater.EntryInfo;
-import de.datenente.cyberente.updater.EntryInfoView;
+import de.datenente.cyberente.updater.EntryInfoMenu;
 import de.datenente.cyberente.updater.Updater;
 import de.datenente.cyberente.updater.UpdaterModule;
 import de.datenente.cyberente.updater.server.ServerCommands;
@@ -40,10 +38,8 @@ import io.papermc.paper.command.brigadier.CommandSourceStack;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
-import net.kyori.adventure.text.Component;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
-import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -55,7 +51,7 @@ import org.jetbrains.annotations.NotNull;
  *   <li>{@code check}: check now, install what has {@code autoUpdate} and show what is left ({@link Updater#check})
  *   <li>{@code list [page]}: every entry of the last check, in pages ({@link Updater#list})
  *   <li>{@code info <entry>}: switches, source, versions of the last check and backups of one entry
- *       ({@link UpdaterModule#info}); the switches are clickable with the manage permission
+ *       ({@link UpdaterModule#info}); with the manage permission the switches are buttons
  *   <li>{@code install <target>}: install the update of one target ({@link Updater#install})
  *   <li>{@code install all}: install every update that can be installed
  * </ul>
@@ -108,20 +104,16 @@ public final class UpdateCommand extends Command implements TreeCommand {
 
     final UpdaterModule updater;
     final Messages messages;
-    final TextPage page;
-    final BedrockPlayers bedrockPlayers;
-    final EntryInfoView infoView;
+    private final EntryInfoMenu infoMenu;
     final UpdateSwitchCommands switches;
     final UpdateNodes nodes;
 
-    public UpdateCommand(UpdaterModule updater, Messages messages, TextPage page, BedrockPlayers bedrockPlayers) {
+    public UpdateCommand(UpdaterModule updater, Messages messages, Menus menus) {
         super(NAME, messages.raw("command.update.description"), messages.raw("command.update.syntax"), List.of());
         this.setPermission(Updater.PERMISSION);
         this.updater = updater;
         this.messages = messages;
-        this.page = page;
-        this.bedrockPlayers = bedrockPlayers;
-        this.infoView = new EntryInfoView(messages);
+        this.infoMenu = new EntryInfoMenu(menus, messages);
         this.switches = new UpdateSwitchCommands(updater, messages, this::showUsage);
         this.nodes = new UpdateNodes(updater);
     }
@@ -223,7 +215,7 @@ public final class UpdateCommand extends Command implements TreeCommand {
         server.install(sender, version, confirmed);
     }
 
-    /** {@code info <entry>}: chat lines (switches clickable with the manage permission) or a dialog on Bedrock. */
+    /** {@code info <entry>}: a menu, for the console lines. */
     void info(CommandSender sender, String entry) {
         if (SERVER.equalsIgnoreCase(entry) && sender.hasPermission(ServerCommands.PERMISSION)) {
             this.updater.server().info(sender, sender.hasPermission(UpdaterModule.MANAGE_PERMISSION));
@@ -235,24 +227,8 @@ public final class UpdateCommand extends Command implements TreeCommand {
                         sender, "updater.manage.unknown-entry", entry, String.join(", ", this.updater.entryKeys()));
                 return;
             }
-            showInfo(sender, info.get());
+            this.infoMenu.show(sender, info.get());
         });
-    }
-
-    void showInfo(CommandSender sender, EntryInfo info) {
-        boolean manage = sender.hasPermission(UpdaterModule.MANAGE_PERMISSION);
-        if (sender instanceof Player player && this.bedrockPlayers.isBedrock(player)) {
-            List<Component> lines = this.infoView.lines(info, EntryInfoView.Style.FORM);
-            List<TextPage.CommandButton> buttons = manage
-                    ? this.infoView.actions(info).stream()
-                            .map(action -> new TextPage.CommandButton(action.label(), action.command()))
-                            .toList()
-                    : List.of();
-            this.page.show(player, lines.getFirst(), lines.subList(1, lines.size()), buttons);
-            return;
-        }
-        EntryInfoView.Style style = manage ? EntryInfoView.Style.CHAT_MANAGE : EntryInfoView.Style.CHAT;
-        for (Component line : this.infoView.lines(info, style)) sender.sendMessage(line);
     }
 
     /** A wrong or incomplete subcommand: the help, headed "how to use it". */

@@ -23,6 +23,7 @@
  */
 package de.datenente.cyberente.npc;
 
+import de.datenente.cyberente.menu.Menus;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import java.nio.file.Path;
@@ -141,10 +142,10 @@ public final class Npcs {
     }
 
     /** {@code /npc} and the NPCs that run commands. */
-    public void startCommands() {
+    public void startCommands(Menus menus) {
         register(new CommandKind(COMMAND_KIND, null, this.messages, Player::performCommand));
         register(new CommandKind(ADMIN_COMMAND_KIND, ADMIN_PERMISSION, this.messages, this::runAsConsole));
-        NpcList list = new NpcList(this.file, this.placed, this.role, this.messages);
+        NpcList list = new NpcList(this.file, this.placed, this.role, menus, this.messages);
         this.commands = List.of(
                 new NpcCommand(this.file, this.kinds, this.placed, this.clicks, list, this.scheduler, this.messages));
     }
