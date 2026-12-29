@@ -80,7 +80,7 @@ permissions:
     description: Erlaubt /cyberente restart - Server-Neustart mit Countdown oder sofort (now) starten oder abbrechen.
     default: op
   cyberente.whitelist:
-    description: Erlaubt /cyberente whitelist - Spieler auf die gemeinsame Whitelist setzen und entfernen, sie ansehen und an- oder ausschalten.
+    description: Erlaubt /whitelist - Spieler auf die gemeinsame Whitelist setzen und entfernen, sie ansehen und an- oder ausschalten.
     default: op
   cyberente.give:
     description: Erlaubt /give mit Items der CyberEnte-Plugins und von Minecraft an sich oder andere geben.

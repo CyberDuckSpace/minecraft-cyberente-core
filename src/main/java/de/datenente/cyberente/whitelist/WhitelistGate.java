@@ -23,6 +23,7 @@
  */
 package de.datenente.cyberente.whitelist;
 
+import com.destroystokyo.paper.event.profile.ProfileWhitelistVerifyEvent;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.network.Person;
 import java.time.Duration;
@@ -39,8 +40,8 @@ import org.bukkit.event.player.AsyncPlayerPreLoginEvent;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Lets only players of the whitelist in. OPs always get in, without asking the database; without an answer nobody else does.
- * The server calls this on a thread for logins, so it may wait.
+ * Lets only players of the whitelist in. OPs always get in, without asking the database; without an answer nobody else does,
+ * also those on the whitelist of the server. The server calls this on a thread for logins, so it may wait.
  */
 final class WhitelistGate implements Listener {
 
@@ -84,6 +85,15 @@ final class WhitelistGate implements Listener {
             this.whitelist.rename(new Person(id, event.getName()));
         }
         event.allow();
+    }
+
+    /**
+     * Then the server looks at its own whitelist, which may be some seconds behind. The database has just let this player in, so
+     * that counts. Until somebody switches the list the server decides itself.
+     */
+    @EventHandler
+    public void onVerify(ProfileWhitelistVerifyEvent event) {
+        if (this.whitelist.last().switched()) event.setWhitelisted(true);
     }
 
     /** Null without an answer. The database logs its failures itself. */
