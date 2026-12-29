@@ -84,6 +84,11 @@ public record Party(UUID id, List<PartyMember> members, Set<PartySetting> settin
         return leads(player) || (contains(player) && has(PartySetting.MISSIONS));
     }
 
+    /** Whether this member may drive and open the vehicles of the owner; everybody else in the party may ride. */
+    public boolean mayDrive(UUID player, UUID owner) {
+        return contains(player) && contains(owner) && (player.equals(owner) || !has(PartySetting.PASSENGERS));
+    }
+
     /** Without this member; only while others are left. */
     Party without(UUID player) {
         return new Party(

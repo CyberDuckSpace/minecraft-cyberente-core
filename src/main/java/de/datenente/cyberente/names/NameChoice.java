@@ -25,6 +25,7 @@ package de.datenente.cyberente.names;
 
 import de.datenente.cyberente.preferences.Setting;
 import java.util.Optional;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.persistence.PersistentDataType;
@@ -34,11 +35,12 @@ import org.jspecify.annotations.Nullable;
  * What a player chose for his name, from his settings. On his thread.
  *
  * @param style null for the usual look
+ * @param headColor of the name above the head; null for the one of the style
  * @param showsParty whether his party is marked beside the name
  */
-record NameChoice(@Nullable NameStyle style, boolean showsParty) {
+record NameChoice(@Nullable NameStyle style, @Nullable NamedTextColor headColor, boolean showsParty) {
 
-    static final NameChoice DEFAULT = new NameChoice(null, true);
+    static final NameChoice DEFAULT = new NameChoice(null, null, true);
 
     // Up to Core 4.3
     private static final NamespacedKey OLD_STYLE = new NamespacedKey("cyberente", "name_style");
@@ -48,6 +50,9 @@ record NameChoice(@Nullable NameStyle style, boolean showsParty) {
     static final Setting<String> STYLE = Setting.text("name_style", "")
             .takenFrom(player ->
                     Optional.ofNullable(player.getPersistentDataContainer().get(OLD_STYLE, PersistentDataType.STRING)));
+
+    /** The name of the color; not set for the one of the style. */
+    static final Setting<String> HEAD_COLOR = Setting.text("name_head_color", "");
 
     static final Setting<Boolean> PARTY = Setting.flag("name_party", true)
             .takenFrom(player ->
@@ -59,6 +64,8 @@ record NameChoice(@Nullable NameStyle style, boolean showsParty) {
                 .map(NameStyle::new)
                 .filter(saved -> saved.problem(player.getName()).isEmpty())
                 .orElse(null);
-        return new NameChoice(style, PARTY.of(player));
+        NamedTextColor headColor =
+                HEAD_COLOR.chosen(player).map(NamedTextColor.NAMES::value).orElse(null);
+        return new NameChoice(style, headColor, PARTY.of(player));
     }
 }

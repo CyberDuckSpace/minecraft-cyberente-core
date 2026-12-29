@@ -31,8 +31,10 @@ import de.datenente.cyberente.menu.Menus;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.preferences.SettingStore;
 import de.datenente.cyberente.settings.PlayerSetting;
+import java.util.Objects;
 import java.util.Optional;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
@@ -78,12 +80,61 @@ final class NameSettings {
                 });
     }
 
+    // region Above the head
+    /** On its own, because Minecraft only has one of a few colors there. */
+    PlayerSetting headColor() {
+        return new PlayerSetting(
+                this.messages.text("names.menu.head"),
+                Material.PLAYER_HEAD,
+                player -> aboveHead(player, choice(player).headColor()),
+                player -> true,
+                this::chooseHeadColor);
+    }
+
+    private Component aboveHead(Player player, @Nullable NamedTextColor color) {
+        return color == null
+                ? this.messages.text("names.menu.head-like-style")
+                : Component.text(player.getName(), color);
+    }
+
+    private void chooseHeadColor(Player player, Runnable back) {
+        NamedTextColor current = choice(player).headColor();
+        Menu.Builder menu = Menu.list(this.messages.text("names.menu.head"))
+                .text(this.messages.text("names.menu.head-hint"))
+                .back(clicker -> back.run());
+        menu.button(headButton(aboveHead(player, null), Material.PAPER, null, current, back));
+        for (NamePreset preset : NamePreset.values()) {
+            preset.color().ifPresent(color -> {
+                Component label = this.messages.text(
+                        "names.menu.preset", aboveHead(player, color), this.messages.text(preset.getMessageKey()));
+                menu.button(headButton(label, preset.getIcon(), color, current, back));
+            });
+        }
+        this.menus.show(player, menu.build());
+    }
+
+    private MenuEntry headButton(
+            Component label,
+            Material icon,
+            @Nullable NamedTextColor color,
+            @Nullable NamedTextColor current,
+            Runnable back) {
+        return MenuEntry.of(label, icon, clicker -> {
+                    if (color == null) this.store.reset(clicker, NameChoice.HEAD_COLOR);
+                    else this.store.choose(clicker, NameChoice.HEAD_COLOR, color.toString());
+                    this.messages.send(clicker, "names.head-saved", aboveHead(clicker, color));
+                    back.run();
+                })
+                .withChosen(Objects.equals(color, current));
+    }
+    // endregion
+
     // region Style
     private void chooseStyle(Player player, Runnable back) {
         NameStyle current = choice(player).style();
         String name = player.getName();
         Menu.Builder menu = Menu.list(this.messages.text("names.menu.style"))
-                .text(this.messages.text("names.menu.hint"))
+                .text(this.messages.text("names.menu.style-hint"))
                 .back(clicker -> back.run());
         menu.button(styleButton(this.messages.text("names.menu.standard"), Material.PAPER, null, current, back));
         menu.button(MenuEntry.of(

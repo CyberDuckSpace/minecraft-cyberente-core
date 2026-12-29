@@ -39,7 +39,12 @@ public enum PartySetting {
     /** When the leader switches the server, the others come along. */
     TOGETHER("together", "party.setting.together", true),
     /** Members can hurt each other. */
-    DAMAGE("damage", "party.setting.damage", false);
+    DAMAGE("damage", "party.setting.damage", false),
+    /**
+     * Members only ride in the vehicles of each other, see {@link Party#mayDrive}. The other way round it would be missing in
+     * the parties from before.
+     */
+    PASSENGERS("passengers", "party.setting.passengers", false);
 
     private static final String SEPARATOR = ",";
 

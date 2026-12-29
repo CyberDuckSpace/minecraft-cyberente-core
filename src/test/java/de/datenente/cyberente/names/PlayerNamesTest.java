@@ -83,17 +83,28 @@ class PlayerNamesTest {
 
     @Test
     void theStyleShowsUntilThePlayerLeaves() {
-        this.names.remember(this.lea, new NameChoice(RED, true));
+        this.names.remember(this.lea, new NameChoice(RED, null, true));
         assertEquals(RED.on("Lea"), this.names.of(this.lea));
         assertEquals(Optional.of(NamedTextColor.RED), this.names.teamColor(LEA));
         this.names.forget(LEA);
         assertEquals(Component.text("Lea"), this.names.of(this.lea));
     }
 
+    @Test
+    void theColorAboveTheHeadIsAChoiceOfItsOwn() {
+        this.names.remember(this.lea, new NameChoice(RED, NamedTextColor.AQUA, true));
+        assertEquals(Optional.of(NamedTextColor.AQUA), this.names.teamColor(LEA));
+        assertEquals(RED.on("Lea"), this.names.of(this.lea));
+
+        this.names.remember(this.lea, new NameChoice(null, NamedTextColor.AQUA, true));
+        assertEquals(Optional.of(NamedTextColor.AQUA), this.names.teamColor(LEA));
+        assertFalse(this.names.isSpecial(LEA), "chat and tab list stay plain");
+    }
+
     /** Lists show him as offline, and there names have no style. */
     @Test
     void theStyleDoesNotGiveAwayHiddenPlayers() {
-        this.names.remember(this.lea, new NameChoice(RED, true));
+        this.names.remember(this.lea, new NameChoice(RED, null, true));
         this.hidden = true;
         assertEquals(Component.text("Lea"), this.names.of(LEA, "Lea"));
         assertEquals(RED.on("Lea"), this.names.of(this.lea), "his own lines stay as they are");
@@ -103,7 +114,7 @@ class PlayerNamesTest {
 
     @Test
     void thePartyMarkComesAndGoes() {
-        this.names.remember(this.lea, new NameChoice(RED, true));
+        this.names.remember(this.lea, new NameChoice(RED, null, true));
         assertEquals(this.names.of(this.lea), this.names.withParty(this.lea));
 
         this.party = Optional.of(party(
@@ -116,7 +127,7 @@ class PlayerNamesTest {
         String hover = plain((Component) ((HoverEvent<?>) mark.hoverEvent()).value());
         assertTrue(hover.contains("Party von Tom") && hover.contains("Mit Lea"), hover);
 
-        this.names.remember(this.lea, new NameChoice(RED, false));
+        this.names.remember(this.lea, new NameChoice(RED, null, false));
         assertEquals(this.names.of(this.lea), this.names.withParty(this.lea));
         this.names.remember(this.lea, NameChoice.DEFAULT);
         assertTrue(this.names.isSpecial(LEA));

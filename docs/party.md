@@ -30,6 +30,7 @@ Permission für alles: `cyberente.party` (Standard: jeder).
 | `missions` | an | alle dürfen Missionen annehmen (CyberEnte-Space) |
 | `together` | an | beim Serverwechsel des Leiters kommen die anderen mit |
 | `damage` | aus | Mitglieder können einander verletzen, auch mit Pfeilen |
+| `passengers` | aus | In Fahrzeugen anderer Mitglieder nur mitfahren, statt sie zu fahren, einzupacken und zu öffnen (CyberEnte-Space ab 2.3.0) |
 
 ## Regeln
 

@@ -36,6 +36,7 @@ import org.bukkit.scoreboard.Team;
 final class NameChecks {
 
     private static final String STYLE = "Aussehen deines Namens";
+    private static final String HEAD = "Farbe über deinem Kopf";
     private static final String PARTY = "Party am Namen zeigen";
 
     private final CoreServerTest test;
@@ -56,6 +57,7 @@ final class NameChecks {
         this.test.check("the mark of a party can be switched off", this::hidesTheParty);
         if (this.core.getPlatform().supportsScoreboards()) {
             this.test.check("the name above the head leaves other teams alone", this::leavesOtherTeamsAlone);
+            this.test.check("the name above the head has a color of its own", this::colorsOnlyAboveTheHead);
         }
     }
 
@@ -134,5 +136,37 @@ final class NameChecks {
         choose(player, "Standard");
         TimeUnit.MILLISECONDS.sleep(100);
         CoreServerTest.isTrue(this.test.onServer(() -> board.getTeams().isEmpty()), "teams stay behind");
+    }
+
+    private void colorsOnlyAboveTheHead() throws Exception {
+        FakePlayer player = open();
+        chooseHead(player, "(Hellblau)");
+        Scoreboard board = Bukkit.getScoreboardManager().getMainScoreboard();
+        CoreServerTest.eventually(
+                () -> board.getEntryTeam("Fake") != null
+                        && NamedTextColor.AQUA.equals(board.getEntryTeam("Fake").color()),
+                "not aqua above the head");
+        CoreServerTest.isTrue(player.displayName() == null, "the chat has a color");
+        CoreServerTest.isTrue(
+                Component.text("Fake", NamedTextColor.WHITE).equals(player.listName()), "the tab list has a color");
+        choose(player, "(Rot)");
+        CoreServerTest.isTrue(
+                NamedTextColor.AQUA.equals(
+                        this.test.onServer(() -> board.getEntryTeam("Fake").color())),
+                "the style changed the color above the head");
+        chooseHead(player, "wie der Name");
+        CoreServerTest.eventually(
+                () -> NamedTextColor.RED.equals(board.getEntryTeam("Fake").color()),
+                "not the color of the style again");
+        choose(player, "Standard");
+        TimeUnit.MILLISECONDS.sleep(100);
+        CoreServerTest.isTrue(this.test.onServer(() -> board.getTeams().isEmpty()), "a team stays behind");
+    }
+
+    private void chooseHead(FakePlayer player, String color) throws Exception {
+        player.click(player.line(HEAD));
+        CoreServerTest.eventually(() -> player.lastMessage().contains(color), "no colors");
+        player.click(player.line(color));
+        CoreServerTest.eventually(() -> player.lastMessage().contains(STYLE + ": Fake"), "no settings after it");
     }
 }
