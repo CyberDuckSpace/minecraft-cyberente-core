@@ -63,7 +63,10 @@ final class MenuStyleSetting {
         boolean isSet = MenuStyle.setting().chosen(player).isPresent();
         MenuStyle current = MenuStyle.of(player);
         Menu.Builder menu = Menu.list(this.messages.text("settings.menus.label"))
-                .text(this.messages.text("settings.menus.standard-hint"))
+                .text(this.messages.text(
+                        ModStyle.isPossible(player)
+                                ? "settings.menus.standard-hint-mod"
+                                : "settings.menus.standard-hint"))
                 .oneColumn()
                 .back(clicker -> back.run());
         menu.button(MenuEntry.of(

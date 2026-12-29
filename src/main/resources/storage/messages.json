@@ -396,6 +396,7 @@
     "settings.areas.own": "{0} eigene",
   "settings.menus.label": "Art der Menüs",
   "settings.menus.standard-hint": "<gray>Gilt für alle Menüs, für die du nichts Eigenes gewählt hast. Eingaben und lange Texte bleiben Formulare.</gray>",
+  "settings.menus.standard-hint-mod": "<gray>Gilt für alle Menüs, für die du nichts Eigenes gewählt hast.</gray>",
   "settings.menus.dialog": "Formular",
   "settings.menus.chest": "Inventar",
   "settings.menus.chat": "Chat",
