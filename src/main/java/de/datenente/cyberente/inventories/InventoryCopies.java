@@ -153,7 +153,7 @@ final class InventoryCopies {
                 .toArray();
         data.set(this.appliedKey, PersistentDataType.LONG_ARRAY, done);
         player.saveData();
-        this.logger.info("Changed items of " + player.getName() + " from /invsee: " + applied.size() + " applied, "
+        this.logger.info("Changed items of " + player.getName() + " from /player: " + applied.size() + " applied, "
                 + skipped.size() + " skipped");
         this.run(player.getUniqueId(), "finish the changed items", () -> {
             this.store.finish(applied, EditState.APPLIED);

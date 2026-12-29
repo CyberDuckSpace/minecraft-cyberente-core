@@ -38,7 +38,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.hibernate.Session;
 
-/** Copies of the inventories and the changes from {@code /invsee}. Blocks like {@link GroupInventoryDatabase}. */
+/** Copies of the inventories and the changes from {@code /player}. Blocks like {@link GroupInventoryDatabase}. */
 public class InventoryEditDatabase implements EditStore {
 
     private static final String PLAYER = "playerUuid";

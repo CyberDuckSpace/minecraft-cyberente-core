@@ -43,7 +43,7 @@ import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Items that are on their way to or from an editor of {@code /invsee}, one file per trade in {@code inventory/owed/}.
+ * Items that are on their way to or from an editor of {@code /player}, one file per trade in {@code inventory/owed/}.
  * The file goes away once the editor has the items; what a crash, a server stop or a quit leaves behind is handed out on
  * the next join. After a crash in the middle of a trade an item may exist twice, but none is lost.
  */
@@ -111,7 +111,7 @@ final class OwedItems {
             }
             player.saveData();
             this.delete(file);
-            this.logger.info(player.getName() + " got back the items of an interrupted /invsee change");
+            this.logger.info(player.getName() + " got back the items of an interrupted /player change");
         }
     }
 

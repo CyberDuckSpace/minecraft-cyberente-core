@@ -62,7 +62,7 @@ public final class GroupInventories {
     /** Finds what the events miss: regrouped worlds, waiting switches, world changes on Folia (no event there). */
     private static final long CHECK_PERIOD_TICKS = 20;
 
-    /** A crash loses the copy for {@code /invsee} of at most this time, never items. */
+    /** A crash loses the copy for {@code /player} of at most this time, never items. */
     private static final long COPY_PERIOD_TICKS = 5 * 60 * 20;
 
     private final TaskScheduler scheduler;
@@ -176,7 +176,7 @@ public final class GroupInventories {
         return this.sessions.get(player.getUniqueId());
     }
 
-    /** Copies the items for {@code /invsee} and makes the changes from there. */
+    /** Copies the items for {@code /player} and makes the changes from there. */
     private void synchronize(Player player) {
         PlayerSession session = this.session(player);
         if (session == null) return;

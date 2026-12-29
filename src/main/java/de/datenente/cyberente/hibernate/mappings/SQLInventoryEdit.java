@@ -32,7 +32,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.jspecify.annotations.Nullable;
 
-/** One changed slot from {@code /invsee}: the log, and for offline players the change that is still to be made. */
+/** One changed slot from {@code /player}: the log, and for offline players the change that is still to be made. */
 @NoArgsConstructor
 @Getter
 @Setter

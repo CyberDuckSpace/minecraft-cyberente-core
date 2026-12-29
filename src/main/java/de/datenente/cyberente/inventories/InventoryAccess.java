@@ -47,7 +47,7 @@ import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Reads and changes the items of any player for {@code /invsee}. Online players are changed in the game, offline ones
+ * Reads and changes the items of any player for {@code /player}. Online players are changed in the game, offline ones
  * through the database: the change is stored and made on the next join.
  *
  * <p>All futures complete on the viewer's thread, or on another one if the viewer has left. They never fail.

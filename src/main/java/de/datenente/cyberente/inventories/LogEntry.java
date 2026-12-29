@@ -27,7 +27,7 @@ import java.time.LocalDateTime;
 import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.Nullable;
 
-/** One line of the log of {@code /invsee}. */
+/** One line of the log of {@code /player}. */
 public record LogEntry(
         LocalDateTime time,
         String editor,
