@@ -98,7 +98,7 @@ final class UpdaterFactory {
 
     /** The pack sender with the current configuration. */
     ResourcePackSender resourcePackSender() {
-        return new ResourcePackSender(packSettings(), this.state, this.bedrockPlayers);
+        return new ResourcePackSender(packSettings(), this.state, this.bedrockPlayers, this.messages);
     }
 
     /** Updater off (default): no pack either. */

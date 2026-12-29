@@ -107,7 +107,8 @@ dort, solange Geld, Bank, Geld als Item, Netzwerk, Party, Freunde, Whitelist, da
   `/update installmissing <plugin|all> on|off`), installiert der Updater es nach denselben Regeln direkt in
   `plugins/`; die Liste zeigt es als „nicht installiert“.
 - Resource Pack: Java-Spieler bekommen das neue Pack beim nächsten Join, die Bedrock-Dateien liegen bei
-  Geyser und brauchen einen Neustart.
+  Geyser und brauchen einen Neustart. Lehnt jemand es ab oder lädt es auch
+  beim zweiten Versuch nicht, steht im Chat ein Link dazu.
 - Server-Software (Paper/Folia, Recht `cyberente.update.server`), nur per Befehl: `/update server` zeigt den
   neuesten Build der laufenden Minecraft-Version und neuere Versionen. `/update server install` installiert
   den neuesten Build der laufenden Version, `/update server install <version>` wechselt nach einem Hinweis

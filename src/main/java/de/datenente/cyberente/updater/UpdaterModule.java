@@ -185,6 +185,11 @@ public final class UpdaterModule {
         this.resourcePackSender.send(player);
     }
 
+    /** For a player without the pack: what is missing and the link to it. */
+    public void offerResourcePack(Player player) {
+        this.resourcePackSender.offer(player);
+    }
+
     /** On join of an OP: available updates and the restart notice. */
     public void notifyJoin(Player player) {
         this.updater.notifyJoin(player);
