@@ -45,7 +45,8 @@ dort, solange Geld, Bank, Geld als Item, Netzwerk, Party, Whitelist oder das Aus
 - `/party` (kurz `/p`) öffnet das Menü. `/party invite <spieler>` lädt jemanden ein, auch von einem anderen Server. Bis zu
   8 Spieler passen hinein.
 - Eine Einladung gilt 60 Sekunden: anklicken oder `/party accept` und `/party deny`.
-- `/pc <text>` schreibt nur an deine Party. `/party list` zeigt, wer dabei ist und wo.
+- `/pc <text>` schreibt nur an deine Party. `/party list` zeigt, wer dabei ist und wo; der Leiter
+  verwaltet dort die Mitglieder.
 - Wechselt der Leiter den Server, kommen alle auf seinem Server mit. `/party follow` schaltet das für dich aus und wieder an.
 - Der Leiter macht mit `/party promote` Co-Leiter und übergibt mit `/party transfer` die Leitung. Co-Leiter laden ein, werfen
   mit `/party kick` hinaus und ändern `/party settings`.

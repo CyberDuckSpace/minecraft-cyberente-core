@@ -93,7 +93,7 @@ final class PartyCommand extends Command implements TreeCommand {
                 Map.entry(PROMOTE, withName((player, name) -> control.withMember(player, name, actions::promote))),
                 Map.entry(DEMOTE, withName((player, name) -> control.withMember(player, name, actions::demote))),
                 Map.entry(TRANSFER, withName((player, name) -> control.withMember(player, name, actions::transfer))),
-                Map.entry(LIST, (player, words) -> control.list(player)),
+                Map.entry(LIST, (player, words) -> menu.openMembers(player)),
                 Map.entry(CHAT, this::chat),
                 Map.entry(FOLLOW, this::follow),
                 Map.entry(SETTINGS, this::settings));

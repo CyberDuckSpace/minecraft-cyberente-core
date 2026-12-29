@@ -19,7 +19,7 @@ Permission für alles: `cyberente.party` (Standard: jeder).
 | `/party kick <mitglied>` | Leiter, Co-Leiter | wirft hinaus, Co-Leiter nur einfache Mitglieder |
 | `/party promote`, `demote <mitglied>` | Leiter | macht zum Co-Leiter und zurück |
 | `/party transfer <mitglied>` | Leiter | übergibt die Leitung und bleibt Co-Leiter |
-| `/party list` | alle | Mitglieder mit Rolle und Server |
+| `/party list` | alle | Menü der Mitglieder mit Rolle und Server; ein Klick zeigt, was man mit dem Mitglied tun darf, sonst das Menü der Party |
 | `/party chat <text>`, `/pc <text>` | alle | schreibt nur an die Party |
 | `/party follow [on\|off]` | alle | beim Serverwechsel des Leiters mitkommen |
 | `/party settings [<einstellung> on\|off]` | Leiter, Co-Leiter | Einstellungen |

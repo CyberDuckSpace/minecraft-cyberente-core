@@ -23,7 +23,6 @@
  */
 package de.datenente.cyberente.party;
 
-import de.datenente.cyberente.messages.ChatList;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.names.PlayerNames;
 import de.datenente.cyberente.network.Person;
@@ -206,28 +205,19 @@ final class PartyControl {
     // endregion
 
     // region List
-    void list(Player player) {
-        if (!isReady(player)) return;
-        Optional<Party> party = this.book.of(player.getUniqueId());
-        if (party.isEmpty()) {
-            this.messages.send(player, PartyProblem.NO_PARTY.messageKey());
-            return;
-        }
-        player.sendMessage(new ChatList(this.messages)
-                .title(this.messages.text(
-                        "party.list.header", party.get().members().size(), PartyRules.MAX_MEMBERS)));
-        describe(party.get()).forEach(player::sendMessage);
+    /** A line per member. */
+    List<Component> describe(Party party) {
+        return leaderFirst(party).stream().map(this::describe).toList();
     }
 
-    /** A line per member, the leader first. */
-    List<Component> describe(Party party) {
+    static List<PartyMember> leaderFirst(Party party) {
         return party.members().stream()
                 .sorted(Comparator.comparing(PartyMember::role))
-                .map(this::describe)
                 .toList();
     }
 
-    private Component describe(PartyMember member) {
+    /** Name, role and server. */
+    Component describe(PartyMember member) {
         Component name = this.names.of(member.id(), member.name());
         Component role = this.messages.text(member.role().messageKey());
         return this.whereabouts

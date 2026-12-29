@@ -330,7 +330,6 @@
   "party.list.online": "<green>\u25CF</green> <white>{0}</white> <dark_gray>\u00B7</dark_gray> {1} <dark_gray>\u00B7</dark_gray> <aqua>{2}</aqua>",
   "party.menu.accept": "<green>Annehmen:</green> {0}",
   "party.menu.accept-anyway": "<yellow>Trotzdem beitreten</yellow>",
-  "party.menu.alone": "<gray>Außer dir ist noch niemand dabei.</gray>",
   "party.menu.demote": "Zurückstufen",
   "party.menu.deny": "<red>Ablehnen:</red> {0}",
   "party.menu.follow-off": "Mitkommen: <red>aus</red>",
