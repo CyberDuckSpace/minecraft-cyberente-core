@@ -120,8 +120,8 @@ public final class SwitchBoard {
     private <S extends Enum<S> & Switch<S>> Component title(View<S> view) {
         Component plugin = view.list().plugin().name();
         return view.group() == null
-                ? this.messages.text("features.title", plugin)
-                : this.messages.text("features.title-group", plugin, nameOf(view.list(), view.group()));
+                ? this.messages.text("features.heading", plugin)
+                : this.messages.text("features.heading-group", plugin, nameOf(view.list(), view.group()));
     }
 
     private static Component nameOf(SwitchList<?> list, SwitchList.Group<?> group) {

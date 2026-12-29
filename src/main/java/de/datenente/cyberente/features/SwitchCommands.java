@@ -75,7 +75,7 @@ public final class SwitchCommands<S extends Enum<S> & Switch<S>> {
         if (feature.isEmpty()) {
             this.messages.send(
                     sender,
-                    "features.unknown",
+                    "features.not-found",
                     name,
                     String.join(", ", this.list.switches().words()));
             return;
@@ -93,7 +93,7 @@ public final class SwitchCommands<S extends Enum<S> & Switch<S>> {
     private void print(CommandSender sender) {
         ChatList look = new ChatList(this.messages);
         sender.sendMessage(look.title(
-                this.messages.text("features.title", this.list.plugin().name())));
+                this.messages.text("features.heading", this.list.plugin().name())));
         for (SwitchList.Group<S> group : this.list.groups()) {
             for (S feature : group.features()) {
                 sender.sendMessage(
