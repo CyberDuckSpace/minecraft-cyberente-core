@@ -50,9 +50,12 @@ class CoreConfigTest {
     }
 
     @Test
-    void featuresAreOffUntilSwitchedOn(@TempDir Path folder) {
+    void featuresAreOffUntilSwitchedOnExceptForTheBlindness(@TempDir Path folder) {
         CoreConfig config = new CoreConfig(LOGGER, folder, folder.resolveSibling("CyberEnte"));
-        for (CoreFeature feature : CoreFeature.values()) assertFalse(config.isEnabled(feature), feature.id());
+        for (CoreFeature feature : CoreFeature.values()) {
+            boolean isOn = feature == CoreFeature.BLINDNESS;
+            assertEquals(isOn, config.isEnabled(feature), feature.id());
+        }
         config.setEnabled(CoreFeature.PARTY, true);
         CoreConfig again = new CoreConfig(LOGGER, folder, folder.resolveSibling("CyberEnte"));
         assertTrue(again.isEnabled(CoreFeature.PARTY));

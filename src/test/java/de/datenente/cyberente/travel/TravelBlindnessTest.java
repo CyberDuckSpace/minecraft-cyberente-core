@@ -25,11 +25,19 @@ package de.datenente.cyberente.travel;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
+import de.datenente.cyberente.messages.Messages;
 import org.bukkit.Location;
 import org.bukkit.World;
+import org.bukkit.entity.Player;
+import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerTeleportEvent.TeleportCause;
+import org.bukkit.persistence.PersistentDataContainer;
 import org.junit.jupiter.api.Test;
 
 class TravelBlindnessTest {
@@ -42,17 +50,28 @@ class TravelBlindnessTest {
     }
 
     @Test
-    void anotherWorldOrALongWayIsTravel() {
-        Location sameSpot = new Location(mock(World.class), 0, 64, 0);
-        assertTrue(TravelBlindness.isTravel(TeleportCause.PLUGIN, this.here, sameSpot));
-        assertTrue(TravelBlindness.isTravel(TeleportCause.COMMAND, this.here, away(TravelBlindness.MIN_DISTANCE)));
+    void aLongWayByCommandIsTravel() {
+        assertTrue(TravelBlindness.isFarTravel(TeleportCause.COMMAND, this.here, away(TravelBlindness.MIN_DISTANCE)));
+        assertTrue(TravelBlindness.isFarTravel(TeleportCause.PLUGIN, this.here, away(500)));
     }
 
     @Test
     void gettingOutAndPearlsAreNot() {
-        assertFalse(TravelBlindness.isTravel(TeleportCause.PLUGIN, this.here, away(3)));
-        assertFalse(TravelBlindness.isTravel(TeleportCause.ENDER_PEARL, this.here, away(50)));
-        assertFalse(TravelBlindness.isTravel(
-                TeleportCause.NETHER_PORTAL, this.here, new Location(mock(World.class), 0, 64, 0)));
+        assertFalse(TravelBlindness.isFarTravel(TeleportCause.PLUGIN, this.here, away(3)));
+        assertFalse(TravelBlindness.isFarTravel(TeleportCause.ENDER_PEARL, this.here, away(50)));
+    }
+
+    @Test
+    void anotherWorldRespectsTheChoiceOfThePlayer() {
+        TravelBlindness blindness = new TravelBlindness(mock(Messages.class));
+        Location elsewhere = new Location(mock(World.class), 500, 64, 0);
+        assertFalse(TravelBlindness.isFarTravel(TeleportCause.PLUGIN, this.here, elsewhere), "has its own event");
+
+        Player player = mock(Player.class);
+        PersistentDataContainer data = mock(PersistentDataContainer.class);
+        when(player.getPersistentDataContainer()).thenReturn(data);
+        when(data.has(any())).thenReturn(true);
+        blindness.onChangedWorld(new PlayerChangedWorldEvent(player, this.world));
+        verify(player, never()).addPotionEffect(any());
     }
 }

@@ -32,6 +32,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.event.player.PlayerTeleportEvent.TeleportCause;
 import org.bukkit.persistence.PersistentDataContainer;
@@ -40,8 +41,9 @@ import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 
 /**
- * Makes players blind for a moment when they travel, by a command of any plugin or with a ship. The effect ends on its own,
- * also for somebody who leaves meanwhile. Folia has no event for such teleports: nothing happens there.
+ * Makes players blind for a moment when they come into another world, no matter how, and when they travel far in the same
+ * one, by a command of any plugin or with a ship. The effect ends on its own, also for somebody who leaves meanwhile. Folia
+ * has no event for such teleports: nothing happens there.
  */
 public final class TravelBlindness implements Listener {
 
@@ -82,16 +84,27 @@ public final class TravelBlindness implements Listener {
         else data.remove(OFF);
     }
 
-    /** The chunks are loaded by now, so it starts right with the change. A longer blindness stays. */
+    /** Also through portals and after death. */
+    @EventHandler
+    public void onChangedWorld(PlayerChangedWorldEvent event) {
+        blind(event.getPlayer());
+    }
+
+    /** The chunks are loaded by now, so it starts right with the change. */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onTeleport(PlayerTeleportEvent event) {
-        Player player = event.getPlayer();
-        if (!isTravel(event.getCause(), event.getFrom(), event.getTo()) || !isOn(player)) return;
+        if (isFarTravel(event.getCause(), event.getFrom(), event.getTo())) blind(event.getPlayer());
+    }
+
+    /** A longer blindness stays. */
+    private static void blind(Player player) {
+        if (!isOn(player)) return;
         player.addPotionEffect(new PotionEffect(PotionEffectType.BLINDNESS, DURATION_TICKS, 0, false, false, false));
     }
 
-    static boolean isTravel(TeleportCause cause, Location from, Location to) {
+    /** Within one world; another one has its own event. */
+    static boolean isFarTravel(TeleportCause cause, Location from, Location to) {
         if (cause != TeleportCause.PLUGIN && cause != TeleportCause.COMMAND) return false;
-        return !from.getWorld().equals(to.getWorld()) || from.distanceSquared(to) >= MIN_DISTANCE * MIN_DISTANCE;
+        return from.getWorld().equals(to.getWorld()) && from.distanceSquared(to) >= MIN_DISTANCE * MIN_DISTANCE;
     }
 }
