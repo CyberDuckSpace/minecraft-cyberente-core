@@ -69,6 +69,9 @@ final class EntryInfoReader {
                 installed,
                 available,
                 state,
+                status.filter(found -> found.state() == UpdateStatus.State.INSTALLABLE)
+                        .isPresent(),
+                status.map(found -> found.target().details(found.candidates())).orElseGet(List::of),
                 backups.summary(files),
                 this.config.getBackupRetention(),
                 this.state.lastCheck().orElse(null));

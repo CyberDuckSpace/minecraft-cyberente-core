@@ -69,6 +69,7 @@ import de.datenente.cyberente.settings.MenuAreas;
 import de.datenente.cyberente.settings.PlayerSettings;
 import de.datenente.cyberente.settings.SettingsCommand;
 import de.datenente.cyberente.updater.UpdateNotifyListener;
+import de.datenente.cyberente.updater.Updater;
 import de.datenente.cyberente.updater.UpdaterModule;
 import de.datenente.cyberente.updater.command.UpdateCommand;
 import de.datenente.cyberente.updater.pack.ResourcePackListener;
@@ -305,7 +306,7 @@ public final class CyberEnteCore extends JavaPlugin {
                         this.messages))
                 .add(new VersionSubcommand(ROOT_NAME, FEATURES_PERMISSION, this.messages));
         this.commands = List.of(
-                new UpdateCommand(this.updaterModule, this.messages, this.menus),
+                new UpdateCommand(this.updaterModule, this.messages, updateMenus()),
                 new SettingsCommand(this.playerSettings, this.messages));
         this.giveCommand =
                 new GiveCommand(new ItemGiver(this.extraItems, this.taskScheduler, this.messages), this.messages);
@@ -376,6 +377,14 @@ public final class CyberEnteCore extends JavaPlugin {
     /** For the menus that lead somewhere: servers, homes, warps. */
     public Menus getTravelMenus() {
         return areaMenus("travel", "settings.area.travel", Material.COMPASS);
+    }
+
+    /** Only those who may use the updater see its area. */
+    private Menus updateMenus() {
+        MenuArea area =
+                new MenuArea("updates", this.messages.text("settings.area.updates"), MenuIcon.of(Material.EMERALD));
+        return this.menus.in(
+                this.menuAreas.add(this.pluginTab, area, player -> player.hasPermission(Updater.PERMISSION)));
     }
 
     /** Menus the player can choose an own style for. */

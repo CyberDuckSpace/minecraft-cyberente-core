@@ -81,12 +81,11 @@ dort, solange Geld, Bank, Geld als Item, Netzwerk, Party, Whitelist oder das Aus
 - Beim Start und danach alle 8 Stunden (`checkOnStart` und `checkIntervalMinutes` in `updater.json`, 0 = nicht regelmäßig)
   prüft das Plugin, ob es neue Versionen gibt: CyberEnte mit Core und Space (GitHub), weitere Plugins aus `updater.json` (Modrinth/GitHub/direkter Link) und das Resource Pack. OPs bekommen
   beim Join einen Hinweis – nur die Einträge mit Update, je eine Zeile.
-- `/update` zeigt nur die Einträge mit Update aus der letzten Prüfung, je eine Zeile mit **[installieren]**
-  zum Anklicken (Hover: Quelle und Zustand; Bedrock: der Befehl zum Abtippen). Ist alles aktuell, kommt nur eine Zeile
-  mit der Anzahl (Hover: wann geprüft wird). `/update list [seite]` zeigt alle Einträge mit Version, Quelle
-  und Zustand, seitenweise zum Blättern. `/update help` listet alle Update-Befehle, die du benutzen darfst.
+- `/update` öffnet ein Menü mit dem, was es seit der letzten Prüfung zu tun gibt, `/update list` mit allen Einträgen. Ein Klick auf
+  einen Eintrag zeigt Quelle, Zustand, Backups und Schalter, dort installierst du auch das Update. Wie das Menü aussieht, wählst du
+  in `/settings`, die Konsole bekommt Text. `/update help` listet alle Update-Befehle, die du benutzen darfst.
 - `/update check` prüft jetzt, installiert danach wie die automatische Prüfung alles mit
-  `autoUpdate: true` und zeigt wie `/update`, was noch offen ist; automatisch Installiertes steht in einer
+  `autoUpdate: true` und schreibt in den Chat, was noch offen ist; automatisch Installiertes steht in einer
   Zeile (Details im Hover).
 - `/update info <eintrag>` zeigt für einen Eintrag alle Schalter, die Quelle, installierte und verfügbare
   Version der letzten Prüfung und die Backups. Mit Schalter-Recht schaltest du die Schalter dort um.

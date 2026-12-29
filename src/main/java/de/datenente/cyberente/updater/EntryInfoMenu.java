@@ -29,15 +29,17 @@ import de.datenente.cyberente.menu.Menus;
 import de.datenente.cyberente.messages.Messages;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.JoinConfiguration;
 import org.bukkit.Material;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
+import org.jspecify.annotations.Nullable;
 
 /**
- * {@code /update info <entry>}: what is known about it and, with {@link UpdaterModule#MANAGE_PERMISSION}, a button for each
- * switch. A click runs the command of the switch, which checks and answers.
+ * {@code /update info <entry>}: what is known about it with a button to install its update and, with
+ * {@link UpdaterModule#MANAGE_PERMISSION}, one for each switch. A click runs the command, which checks and answers.
  */
 public final class EntryInfoMenu {
 
@@ -55,13 +57,17 @@ public final class EntryInfoMenu {
         this.messages = messages;
     }
 
-    /** On the thread of the sender; the console gets lines. */
-    public void show(CommandSender sender, EntryInfo info) {
-        if (sender instanceof Player player) open(player, info);
+    /**
+     * On the thread of the sender; the console gets lines.
+     *
+     * @param back the menu before, null for none
+     */
+    void show(CommandSender sender, EntryInfo info, @Nullable Consumer<Player> back) {
+        if (sender instanceof Player player) open(player, info, back);
         else this.view.lines(info).forEach(sender::sendMessage);
     }
 
-    private void open(Player player, EntryInfo info) {
+    private void open(Player player, EntryInfo info, @Nullable Consumer<Player> back) {
         List<EntrySettings.Switch> switches = info.settings().switches();
         boolean manages = player.hasPermission(UpdaterModule.MANAGE_PERMISSION);
         List<EntrySettings.Switch> changeable =
@@ -69,14 +75,18 @@ public final class EntryInfoMenu {
         List<Component> texts = new ArrayList<>(this.view.facts(info));
         texts.addAll(this.view.switches(
                 switches.stream().filter(entry -> !changeable.contains(entry)).toList()));
-        if (changeable.isEmpty()) {
+        if (changeable.isEmpty() && !info.installable()) {
             Component text = Component.join(JoinConfiguration.newlines(), texts);
-            this.menus.show(player, Menu.text(this.view.title(info), text, this.menus.close()));
+            this.menus.show(
+                    player,
+                    Menu.text(this.view.title(info), text, back == null ? this.menus.close() : this.menus.back(back)));
             return;
         }
         Menu.Builder menu = Menu.list(this.view.title(info)).oneColumn();
         texts.forEach(menu::text);
-        for (EntrySettings.Switch entry : changeable) menu.button(button(info, entry));
+        if (info.installable()) menu.button(install(info));
+        for (EntrySettings.Switch entry : changeable) menu.button(button(info, entry, back));
+        if (back != null) menu.back(back);
         this.menus.show(player, menu.build());
     }
 
@@ -85,13 +95,21 @@ public final class EntryInfoMenu {
         return entry.toggle() != EntrySettings.Toggle.NONE;
     }
 
-    private MenuEntry button(EntryInfo info, EntrySettings.Switch entry) {
+    private MenuEntry install(EntryInfo info) {
+        String command = COMMAND + "install " + info.settings().key();
+        return MenuEntry.of(
+                this.messages.text("updater.menu.install", info.available()),
+                Material.EMERALD,
+                clicker -> clicker.performCommand(command));
+    }
+
+    private MenuEntry button(EntryInfo info, EntrySettings.Switch entry, @Nullable Consumer<Player> back) {
         if (entry.on() == null) {
             String kinds = entry.kinds().isEmpty() ? PreReleases.NONE_WORD : String.join(", ", entry.kinds());
             return MenuEntry.of(
                     this.messages.text("updater.info.button", entry.name(), kinds),
                     Material.WRITABLE_BOOK,
-                    clicker -> this.openKinds(clicker, info, entry));
+                    clicker -> this.openKinds(clicker, info, entry, back));
         }
         String command = command(info.settings(), entry, entry.on() ? OFF : ON);
         return MenuEntry.of(
@@ -104,9 +122,9 @@ public final class EntryInfoMenu {
     }
 
     /** The kinds of pre-releases, each to be added or taken away. */
-    private void openKinds(Player player, EntryInfo info, EntrySettings.Switch entry) {
+    private void openKinds(Player player, EntryInfo info, EntrySettings.Switch entry, @Nullable Consumer<Player> back) {
         Menu.Builder menu = Menu.list(this.messages.text("updater.info.button-kinds", entry.name()))
-                .back(clicker -> this.open(clicker, info));
+                .back(clicker -> this.open(clicker, info, back));
         for (PreReleases.Kind kind : PreReleases.Kind.values()) {
             String command = command(info.settings(), entry, flipped(entry.kinds(), kind.key()));
             menu.button(

@@ -55,6 +55,9 @@ class EntryInfoViewTest {
                 "5.1.0",
                 "5.2.0",
                 MessageLine.of("updater.state.installable"),
+                true,
+                List.of(MessageLine.of(
+                        "updater.pack.sha1", "1", "aa", "2", "bb", MessageLine.of("updater.pack.sha1-other-version"))),
                 new Backups.Summary(2, "ViaVersion-5.0.0.jar", Instant.parse("2026-12-10T10:00:00Z")),
                 Duration.ofDays(7),
                 null);
@@ -91,6 +94,7 @@ class EntryInfoViewTest {
                 "5.1.0",
                 "5.2.0",
                 "installierbar",
+                "andere Version",
                 "noch keine",
                 "ViaVersion-5.0.0.jar",
                 "7 Tage",
@@ -107,6 +111,6 @@ class EntryInfoViewTest {
     void withoutSwitchesThereIsNoHeading() {
         EntryInfoView view = new EntryInfoView(Messages.bundled(Logger.getLogger("test")));
         assertEquals(List.of(), view.switches(List.of()));
-        assertEquals(4, view.facts(info()).size());
+        assertEquals(5, view.facts(info()).size());
     }
 }
