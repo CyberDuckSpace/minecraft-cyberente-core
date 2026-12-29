@@ -150,8 +150,7 @@ final class BankMenu {
                 .button(typed("bank.deposit", Material.GOLD_NUGGET, Move.DEPOSIT))
                 .button(typed("bank.withdraw", Material.EMERALD, Move.WITHDRAW))
                 .button(all("bank.all.deposit", Material.GOLD_BLOCK, Move.DEPOSIT))
-                .button(all("bank.all.withdraw", Material.EMERALD_BLOCK, Move.WITHDRAW))
-                .exit(this.menus.close());
+                .button(all("bank.all.withdraw", Material.EMERALD_BLOCK, Move.WITHDRAW));
         texts.forEach(menu::text);
         if (this.coins != null && player.hasPermission(CoinDesk.PERMISSION)) {
             menu.button(MenuEntry.of(this.messages.text("money.coin.title"), Material.GOLD_NUGGET, this.coins::open));

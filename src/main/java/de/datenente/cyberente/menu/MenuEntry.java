@@ -36,12 +36,25 @@ import org.jspecify.annotations.Nullable;
  * @param icon its item in a chest, elsewhere the picture in front of the text
  * @param hint more about it, for example when the mouse is over it; null for nothing
  * @param onClick runs on the player's thread; null if the button only closes the menu
+ * @param chosen whether it is the one of several that counts now; the core marks it
  */
 public record MenuEntry(
         Component label,
         MenuIcon icon,
         @Nullable Component hint,
-        @Nullable BiConsumer<Player, MenuAnswers> onClick) {
+        @Nullable BiConsumer<Player, MenuAnswers> onClick,
+        boolean chosen) {
+
+    /** Symbol of a button without an own one, in a chest. */
+    static final Material DEFAULT_ICON = Material.PAPER;
+
+    public MenuEntry(
+            Component label,
+            MenuIcon icon,
+            @Nullable Component hint,
+            @Nullable BiConsumer<Player, MenuAnswers> onClick) {
+        this(label, icon, hint, onClick, false);
+    }
 
     public static MenuEntry of(Component label, Material icon, Consumer<Player> onClick) {
         return of(label, MenuIcon.of(icon), onClick);
@@ -63,7 +76,16 @@ public record MenuEntry(
     }
 
     public MenuEntry withHint(@Nullable Component text) {
-        return new MenuEntry(this.label, this.icon, text, this.onClick);
+        return new MenuEntry(this.label, this.icon, text, this.onClick, this.chosen);
+    }
+
+    /** Marked if {@code chosen}. */
+    public MenuEntry withChosen(boolean chosen) {
+        return new MenuEntry(this.label, this.icon, this.hint, this.onClick, chosen);
+    }
+
+    MenuEntry withLabel(Component text) {
+        return new MenuEntry(text, this.icon, this.hint, this.onClick, this.chosen);
     }
 
     boolean onlyCloses() {

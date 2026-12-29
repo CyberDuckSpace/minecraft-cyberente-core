@@ -23,15 +23,15 @@
  */
 package de.datenente.cyberente.friends;
 
-import de.datenente.cyberente.menu.MenuDialogs;
+import de.datenente.cyberente.menu.Menu;
+import de.datenente.cyberente.menu.MenuAnswers;
+import de.datenente.cyberente.menu.MenuEntry;
+import de.datenente.cyberente.menu.MenuInput;
+import de.datenente.cyberente.menu.Menus;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.network.Person;
 import de.datenente.cyberente.network.Whereabouts;
 import de.datenente.cyberente.settings.PlayerSettings;
-import io.papermc.paper.dialog.DialogResponseView;
-import io.papermc.paper.registry.data.dialog.ActionButton;
-import io.papermc.paper.registry.data.dialog.body.DialogBody;
-import io.papermc.paper.registry.data.dialog.input.DialogInput;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -41,7 +41,6 @@ import java.util.function.Function;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
-import org.jspecify.annotations.Nullable;
 
 /** {@code /friend} without anything else: friends, requests and settings to click on. On the player's thread. */
 final class FriendMenu {
@@ -63,7 +62,7 @@ final class FriendMenu {
     private final FriendView view;
     private final Whereabouts whereabouts;
     private final PlayerSettings settings;
-    private final MenuDialogs dialogs;
+    private final Menus menus;
     private final Messages messages;
 
     FriendMenu(
@@ -74,7 +73,7 @@ final class FriendMenu {
             FriendView view,
             Whereabouts whereabouts,
             PlayerSettings settings,
-            MenuDialogs dialogs,
+            Menus menus,
             Messages messages) {
         this.book = book;
         this.actions = actions;
@@ -83,7 +82,7 @@ final class FriendMenu {
         this.view = view;
         this.whereabouts = whereabouts;
         this.settings = settings;
-        this.dialogs = dialogs;
+        this.menus = menus;
         this.messages = messages;
     }
 
@@ -97,7 +96,7 @@ final class FriendMenu {
         if (!this.control.isReady(player)) return;
         UUID id = player.getUniqueId();
         List<Person> friends = this.list.friendsOf(id);
-        List<ActionButton> buttons = new ArrayList<>();
+        List<MenuEntry> buttons = new ArrayList<>();
         int waiting = this.book.requestsTo(id).size();
         if (waiting > 0 || !this.book.requestsOf(id).isEmpty()) {
             buttons.add(button("friend.menu.requests", Material.WRITABLE_BOOK, waiting, this::openRequests));
@@ -107,10 +106,8 @@ final class FriendMenu {
         friends.stream()
                 .skip((long) shown * PAGE_SIZE)
                 .limit(PAGE_SIZE)
-                .map(friend -> this.dialogs.button(
-                        this.list.describe(friend),
-                        Material.PLAYER_HEAD,
-                        (clicker, answer) -> this.openFriend(clicker, friend)))
+                .map(friend -> MenuEntry.of(
+                        this.list.describe(friend), Material.PLAYER_HEAD, clicker -> this.openFriend(clicker, friend)))
                 .forEach(buttons::add);
         if (shown > 0) {
             buttons.add(button("friend.menu.previous", Material.ARROW, "", clicker -> this.open(clicker, shown - 1)));
@@ -126,15 +123,9 @@ final class FriendMenu {
                     "",
                     clicker -> this.settings.open(clicker, this::open)));
         }
-        List<Component> text = friends.isEmpty() ? List.of(this.messages.text("friend.list.none")) : List.of();
-        this.dialogs.show(
-                player,
-                this.messages.text("friend.menu.title"),
-                body(text),
-                List.of(),
-                buttons,
-                MenuDialogs.COLUMNS,
-                null);
+        Menu.Builder menu = Menu.list(this.messages.text("friend.menu.title")).buttons(buttons);
+        if (friends.isEmpty()) menu.text(this.messages.text("friend.list.none"));
+        this.menus.show(player, menu.build());
     }
 
     private void openFriend(Player player, Person friend) {
@@ -142,7 +133,7 @@ final class FriendMenu {
             open(player);
             return;
         }
-        List<ActionButton> buttons = new ArrayList<>();
+        List<MenuEntry> buttons = new ArrayList<>();
         if (this.list.canJump(friend)) {
             buttons.add(button(
                     "friend.menu.jump", Material.ENDER_PEARL, "", clicker -> this.control.jump(clicker, friend)));
@@ -152,7 +143,7 @@ final class FriendMenu {
     }
 
     private void confirmRemove(Player player, Person friend) {
-        List<ActionButton> buttons = List.of(action("friend.menu.remove-now", Material.BARRIER, "", clicker -> {
+        List<MenuEntry> buttons = List.of(action("friend.menu.remove-now", Material.BARRIER, "", clicker -> {
             return this.control.run(clicker, friend, this.actions::remove);
         }));
         Component question = this.messages.text("friend.menu.remove-question", this.view.name(friend));
@@ -163,7 +154,7 @@ final class FriendMenu {
     // region Requests
     private void openRequests(Player player) {
         UUID id = player.getUniqueId();
-        List<ActionButton> buttons = new ArrayList<>();
+        List<MenuEntry> buttons = new ArrayList<>();
         this.book.requestsTo(id).stream().limit(MAX_REQUESTS).forEach(requester -> {
             Component name = this.view.name(requester);
             buttons.add(action("friend.menu.accept", Material.LIME_DYE, name, clicker -> {
@@ -185,7 +176,7 @@ final class FriendMenu {
 
     /** Everybody who can be seen; all others by name. */
     private void openAdd(Player player) {
-        List<ActionButton> buttons = new ArrayList<>();
+        List<MenuEntry> buttons = new ArrayList<>();
         buttons.add(button("friend.menu.type", Material.WRITABLE_BOOK, "", this::typeName));
         addable(player).stream()
                 .limit(MAX_PLAYERS)
@@ -207,24 +198,26 @@ final class FriendMenu {
     }
 
     private void typeName(Player player) {
-        DialogInput input = DialogInput.text(NAME, this.messages.text("friend.menu.type-name"))
-                .width(MenuDialogs.INPUT_WIDTH)
-                .maxLength(MAX_NAME_LENGTH)
-                .build();
-        ActionButton send =
-                this.dialogs.button(this.messages.text("friend.menu.send"), Material.LIME_DYE, this::addTyped);
-        this.dialogs.showSubmenu(player, "friend.menu.add", List.of(), List.of(input), List.of(send), 1, this::openAdd);
+        this.menus.show(
+                player,
+                Menu.list(this.messages.text("friend.menu.add"))
+                        .input(new MenuInput.Text(NAME, this.messages.text("friend.menu.type-name"), MAX_NAME_LENGTH))
+                        .button(MenuEntry.withAnswers(
+                                this.messages.text("friend.menu.send"), Material.LIME_DYE, this::addTyped))
+                        .oneColumn()
+                        .back(this::openAdd)
+                        .build());
     }
 
-    private void addTyped(Player player, @Nullable DialogResponseView answer) {
-        String typed = answer == null ? null : answer.getText(NAME);
-        if (typed == null || typed.isBlank()) openAdd(player);
+    private void addTyped(Player player, MenuAnswers answers) {
+        String typed = answers.text(NAME).orElse("");
+        if (typed.isBlank()) openAdd(player);
         else this.control.afterwards(player, this.control.add(player, typed.strip()), () -> this.open(player));
     }
     // endregion
 
     /** Shows the friends again when it has worked. */
-    private ActionButton action(
+    private MenuEntry action(
             String key, Material icon, Object value, Function<Player, CompletableFuture<Boolean>> run) {
         return button(
                 key,
@@ -233,16 +226,14 @@ final class FriendMenu {
                 clicker -> this.control.afterwards(clicker, run.apply(clicker), () -> this.open(clicker)));
     }
 
-    private ActionButton button(String key, Material icon, Object value, Consumer<Player> onClick) {
-        return this.dialogs.button(this.messages.text(key, value), icon, (clicker, answer) -> onClick.accept(clicker));
+    private MenuEntry button(String key, Material icon, Object value, Consumer<Player> onClick) {
+        return MenuEntry.of(this.messages.text(key, value), icon, onClick);
     }
 
     private void submenu(
-            Player player, String titleKey, List<Component> text, List<ActionButton> buttons, Consumer<Player> back) {
-        this.dialogs.showSubmenu(player, titleKey, body(text), List.of(), buttons, MenuDialogs.COLUMNS, back);
-    }
-
-    private static List<DialogBody> body(List<Component> text) {
-        return text.stream().<DialogBody>map(DialogBody::plainMessage).toList();
+            Player player, String titleKey, List<Component> text, List<MenuEntry> buttons, Consumer<Player> back) {
+        Menu.Builder menu = Menu.list(this.messages.text(titleKey)).buttons(buttons);
+        text.forEach(menu::text);
+        this.menus.show(player, menu.back(back).build());
     }
 }

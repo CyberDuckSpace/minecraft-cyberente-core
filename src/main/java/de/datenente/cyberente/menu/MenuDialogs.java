@@ -39,22 +39,19 @@ import io.papermc.paper.registry.data.dialog.type.ConfirmationType;
 import io.papermc.paper.registry.data.dialog.type.DialogType;
 import io.papermc.paper.registry.data.dialog.type.MultiActionType;
 import io.papermc.paper.registry.data.dialog.type.NoticeType;
-import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.event.ClickCallback;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Listener;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Menus made of the parts of a dialog. New menus use {@link Menus}, which needs none of them; this one stays for those
- * that are not changed yet. A menu is described once, the player decides in
- * {@code /settings} how he sees it ({@link MenuStyle}): as dialog (on Bedrock a form), as chest or as list in the chat.
+ * Menus made of the parts of a dialog. Only for those that are not changed to {@link Menus} yet. A menu is described
+ * once, the player decides in {@code /settings} how he sees it ({@link MenuStyle}): as dialog (on Bedrock a form), as chest or as list in the chat.
  *
  * <pre>{@code
  * List<ActionButton> buttons = List.of(
@@ -79,20 +76,17 @@ import org.jetbrains.annotations.Nullable;
  *
  * <p>Every plugin creates its own with its texts. The keys {@code menu.back}, {@code menu.close}, {@code menu.empty} and
  * {@code menu.chat.*} are texts of the core.
+ *
+ * @deprecated {@link Menus} does the same without parts of a dialog
  */
+@Deprecated
 public final class MenuDialogs {
-
-    /** Button callbacks expire after this time; the menu is built again on every open. */
-    static final Duration CALLBACK_LIFETIME = Duration.ofMinutes(10);
 
     /** Columns of the main menu and of short lists. */
     public static final int COLUMNS = Menu.COLUMNS;
 
     /** Width of text inputs and sliders in pixels. */
     public static final int INPUT_WIDTH = DialogMenu.WIDE;
-
-    /** Symbol of a button without an own one, in a chest. */
-    static final Material DEFAULT_ICON = Material.PAPER;
 
     /** What a button does, for menus shown as chest or in the chat. */
     private record Click(MenuIcon icon, BiConsumer<Player, DialogResponseView> onClick) {}
@@ -116,14 +110,19 @@ public final class MenuDialogs {
         this.menus = new Menus(scheduler, messages, usual);
     }
 
+    /**
+     * Handles the clicks in menus shown as chest; to be registered once, by Core.
+     *
+     * @deprecated {@link Menus#chestClicks}
+     */
+    @Deprecated
+    public static Listener chestClicks() {
+        return Menus.chestClicks();
+    }
+
     /** For menus that are described without dialogs. */
     public Menus menus() {
         return this.menus;
-    }
-
-    /** Handles the clicks in menus shown as chest; to be registered once, by Core. */
-    public static Listener chestClicks() {
-        return new ChestMenu.Clicks();
     }
 
     /** Runs a command as the player, with the same checks as typed in the chat. */
@@ -133,7 +132,7 @@ public final class MenuDialogs {
 
     /** A button whose callback runs on the player's thread; dropped if the player is gone. */
     public ActionButton button(Component label, BiConsumer<Player, DialogResponseView> onClick) {
-        return button(label, DEFAULT_ICON, onClick);
+        return button(label, MenuEntry.DEFAULT_ICON, onClick);
     }
 
     /**
@@ -151,17 +150,10 @@ public final class MenuDialogs {
                     if (!(audience instanceof Player player)) return;
                     this.scheduler.runOn(player, () -> onClick.accept(player, view), null);
                 },
-                clickOptions());
+                Menus.clickOptions());
         ActionButton button = ActionButton.builder(label).action(action).build();
         this.clicks.put(button, new Click(icon, onClick));
         return button;
-    }
-
-    static ClickCallback.Options clickOptions() {
-        return ClickCallback.Options.builder()
-                .uses(1)
-                .lifetime(CALLBACK_LIFETIME)
-                .build();
     }
 
     /** A submenu; its back button runs {@code back}. */
@@ -273,7 +265,7 @@ public final class MenuDialogs {
 
     private ActionButton drawn(ActionButton button, Viewer viewer, boolean wide) {
         Click click = this.clicks.get(button);
-        MenuIcon icon = click == null ? MenuIcon.of(DEFAULT_ICON) : click.icon();
+        MenuIcon icon = click == null ? MenuIcon.of(MenuEntry.DEFAULT_ICON) : click.icon();
         // Only closes the menu
         if (button.action() == null) icon = MenuIcon.of(Material.BARRIER);
         int width = wide && button.width() == DialogMenu.USUAL_BUTTON ? DialogMenu.WIDE_BUTTON : button.width();

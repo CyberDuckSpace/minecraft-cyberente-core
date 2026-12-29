@@ -44,8 +44,9 @@ import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
+import org.jetbrains.annotations.Nullable;
 
-/** A menu as chest ({@link MenuStyle#CHEST}); nothing can be taken out or put in. A click closes it first. */
+/** A menu as chest ({@link MenuStyle#CHEST}); nothing can be taken out or put in. A click closes it first, if it does not stay open. */
 final class ChestMenu implements InventoryHolder {
 
     /** Item descriptions do not wrap by themselves. */
@@ -55,39 +56,50 @@ final class ChestMenu implements InventoryHolder {
     private final Inventory inventory;
     private final Map<Integer, MenuEntry> buttons = new HashMap<>();
 
-    ChestMenu(TaskScheduler scheduler, Component title, List<Component> info, List<MenuEntry> buttons, MenuEntry exit) {
+    private final boolean staysOpen;
+    private final MenuEntry exit;
+
+    /** A window that stays open could be clicked again before the next one is there. */
+    private boolean clicked;
+
+    ChestMenu(TaskScheduler scheduler, MenuPage page, MenuEntry exit) {
         this.scheduler = scheduler;
-        ChestLayout layout = ChestLayout.of(buttons.size());
-        this.inventory = Bukkit.createInventory(this, layout.size(), title);
+        this.staysOpen = page.staysOpen();
+        this.exit = exit;
+        ChestLayout layout = ChestLayout.of(page.buttons().size());
+        this.inventory = Bukkit.createInventory(this, layout.size(), page.title());
+        fill();
+        if (!page.texts().isEmpty()) {
+            this.inventory.setItem(ChestLayout.INFO, InfoItem.of(page.title(), page.texts()));
+        }
+        for (int i = 0; i < page.tabs().size(); i++) put(i, page.tabs().get(i));
+        for (int i = 0; i < page.buttons().size(); i++) {
+            put(layout.buttons().get(i), page.buttons().get(i));
+        }
+        put(layout.previous(), page.previous());
+        put(layout.search(), page.search());
+        put(layout.next(), page.next());
+        put(layout.exit(), exit);
+    }
+
+    private void fill() {
         ItemStack filler = ItemStack.of(Material.GRAY_STAINED_GLASS_PANE);
         filler.setData(
                 DataComponentTypes.TOOLTIP_DISPLAY,
                 TooltipDisplay.tooltipDisplay().hideTooltip(true).build());
-        for (int slot = 0; slot < layout.size(); slot++) this.inventory.setItem(slot, filler);
-        if (!info.isEmpty()) this.inventory.setItem(layout.info(), information(title, info));
-        for (int i = 0; i < buttons.size(); i++) put(layout.buttons().get(i), buttons.get(i));
-        put(layout.exit(), exit);
+        for (int slot = 0; slot < this.inventory.getSize(); slot++) this.inventory.setItem(slot, filler);
     }
 
-    private void put(int slot, MenuEntry button) {
+    private void put(int slot, @Nullable MenuEntry button) {
+        if (button == null) return;
         this.buttons.put(slot, button);
         ItemStack item = button.icon().item();
         item.editMeta(meta -> {
             meta.itemName(button.label());
             if (button.hint() != null) meta.lore(lines(button.hint()));
+            if (button.chosen()) meta.setEnchantmentGlintOverride(true);
         });
         this.inventory.setItem(slot, item);
-    }
-
-    private static ItemStack information(Component title, List<Component> info) {
-        ItemStack item = ItemStack.of(Material.BOOK);
-        item.editMeta(meta -> {
-            meta.itemName(title);
-            List<Component> lore = new ArrayList<>();
-            for (Component text : info) lore.addAll(lines(text));
-            meta.lore(lore);
-        });
-        return item;
     }
 
     /** Short texts keep their colors, long ones are wrapped without. */
@@ -139,7 +151,9 @@ final class ChestMenu implements InventoryHolder {
                 () -> {
                     // A second click in the same tick
                     if (player.getOpenInventory().getTopInventory().getHolder(false) != this) return;
-                    player.closeInventory();
+                    if (this.clicked) return;
+                    this.clicked = true;
+                    if (!this.staysOpen || button == this.exit) player.closeInventory();
                     button.click(player, MenuAnswers.NONE);
                 },
                 null);

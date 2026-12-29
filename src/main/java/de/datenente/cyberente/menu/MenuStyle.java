@@ -32,8 +32,8 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.persistence.PersistentDataType;
 
-/** How a player sees the menus. Saved with the player, on his thread. */
-public enum MenuStyle {
+/** How a player sees the menus; an area of them can have its own ({@link MenuArea}). Saved with the player, on his thread. */
+public enum MenuStyle implements AreaStyle {
     /** A window with buttons, on Bedrock a form. */
     DIALOG,
     /** A chest with an item per button. Menus with text fields stay dialogs. */
@@ -43,6 +43,7 @@ public enum MenuStyle {
 
     private static final NamespacedKey KEY = new NamespacedKey("cyberente", "menu_style");
 
+    @Override
     public String id() {
         return name().toLowerCase(Locale.ROOT);
     }
@@ -75,6 +76,7 @@ public enum MenuStyle {
     }
 
     /** Bedrock cannot click in the chat. */
+    @Override
     public boolean isPossible(Player player) {
         return this != CHAT || !BedrockPlayers.hasBedrockClient(player);
     }

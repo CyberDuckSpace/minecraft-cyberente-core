@@ -29,7 +29,7 @@ import de.datenente.cyberente.hibernate.PluginDatabase;
 import de.datenente.cyberente.hibernate.mappings.SQLNetworkMessage;
 import de.datenente.cyberente.hibernate.mappings.SQLNetworkServer;
 import de.datenente.cyberente.menu.MenuButton;
-import de.datenente.cyberente.menu.MenuDialogs;
+import de.datenente.cyberente.menu.Menus;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.names.PlayerNames;
 import de.datenente.cyberente.npc.Npcs;
@@ -105,7 +105,7 @@ public final class Network {
             String sharedDatabase,
             TaskScheduler scheduler,
             Messages messages,
-            MenuDialogs dialogs,
+            Menus menus,
             BedrockPlayers bedrockPlayers,
             PlayerNames names) {
         this.plugin = plugin;
@@ -137,7 +137,7 @@ public final class Network {
                 messages,
                 new SwitchEffect(scheduler),
                 (player, server) -> this.onSwitch.accept(player, server));
-        this.menu = new ServerMenu(this, dialogs, messages);
+        this.menu = new ServerMenu(this, menus, messages);
         if (settings.enabled()) warnAboutSettings(sharedDatabase);
     }
 

@@ -122,7 +122,10 @@ final class FakePlayer implements InvocationHandler {
             }
             case "sendMessage" -> this.messages.add((Component) args[0]);
             case "showDialog" -> this.dialogs++;
-            case "openInventory" -> this.chest = (Inventory) args[0];
+            case "openInventory" -> {
+                this.chest = (Inventory) args[0];
+                return view();
+            }
             case "closeInventory" -> this.chest = null;
             // Without the resource pack
             case "closeDialog", "getResourcePackStatus" -> {}

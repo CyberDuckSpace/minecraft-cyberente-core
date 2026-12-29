@@ -36,7 +36,12 @@ import de.datenente.cyberente.invsee.InvseeListener;
 import de.datenente.cyberente.items.ExtraItems;
 import de.datenente.cyberente.items.ExtraRegistry;
 import de.datenente.cyberente.items.ItemListSender;
+import de.datenente.cyberente.menu.MenuArea;
+import de.datenente.cyberente.menu.MenuAreas;
 import de.datenente.cyberente.menu.MenuDialogs;
+import de.datenente.cyberente.menu.MenuIcon;
+import de.datenente.cyberente.menu.Menus;
+import de.datenente.cyberente.menu.SlotPictures;
 import de.datenente.cyberente.menu.TextPage;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.money.CoinItems;
@@ -79,6 +84,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.command.Command;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Listener;
@@ -115,7 +121,18 @@ public final class CyberEnteCore extends JavaPlugin {
     private Databases databases;
     private BedrockPlayers bedrockPlayers;
     private ResourcePackPlayers resourcePackPlayers;
+    /** Shows menus with the texts of the core. */
+    private Menus menus;
+
+    /** Menus with a style of their own in {@code /settings}; other plugins add theirs. */
+    private final MenuAreas menuAreas = new MenuAreas();
+
+    /** Pictures in inventories with real items: what they are for and what belongs into a slot. */
+    private SlotPictures slotPictures;
+
+    /** Only for plugins that do not use {@link #menus} yet. */
     private MenuDialogs menuDialogs;
+
     /** {@code /settings}; other plugins add their entries. */
     private PlayerSettings playerSettings;
 
@@ -183,8 +200,11 @@ public final class CyberEnteCore extends JavaPlugin {
         this.resourcePackPlayers = new ResourcePackPlayers(this.bedrockPlayers);
         listen(this.resourcePackPlayers);
         this.menuDialogs = new MenuDialogs(this.taskScheduler, this.messages);
-        listen(MenuDialogs.chestClicks());
-        this.playerSettings = new PlayerSettings(this.taskScheduler, this.menuDialogs.menus(), this.messages);
+        this.menus = this.menuDialogs.menus();
+        listen(Menus.chestClicks());
+        this.slotPictures = new SlotPictures(this.taskScheduler);
+        listen(this.slotPictures);
+        this.playerSettings = new PlayerSettings(this.taskScheduler, this.menus, this.menuAreas, this.messages);
         this.settingsCommand = new SettingsCommand(this.playerSettings, this.messages);
 
         this.serverRestart = new ServerRestart(
@@ -216,7 +236,7 @@ public final class CyberEnteCore extends JavaPlugin {
         this.rootCommand = new RootCommand(
                 this.updaterModule,
                 this.serverRestart,
-                new TextPage(this.menuDialogs, this.messages),
+                new TextPage(this.menus),
                 this.bedrockPlayers,
                 this.extraItems,
                 this.taskScheduler,
@@ -245,7 +265,7 @@ public final class CyberEnteCore extends JavaPlugin {
                 this.coreConfig.getSharedDatabase(),
                 this.taskScheduler,
                 this.messages,
-                this.menuDialogs,
+                this.menus,
                 this.bedrockPlayers,
                 this.playerNames);
         this.network.start(this.npcs);
@@ -284,7 +304,7 @@ public final class CyberEnteCore extends JavaPlugin {
                 this.coreConfig.isEnabled(CoreFeature.COINS),
                 this.taskScheduler,
                 this.messages,
-                this.menuDialogs,
+                this.menus,
                 this.afkState,
                 this.playerNames);
         this.moneyModule.start(this, this.databases, this.npcs, this.extraItems);
@@ -298,7 +318,7 @@ public final class CyberEnteCore extends JavaPlugin {
                 this.network,
                 this.taskScheduler,
                 this.messages,
-                this.menuDialogs,
+                areaMenus("party", "party.menu.title", Material.CAKE),
                 this.bedrockPlayers,
                 this.playerNames);
         this.parties.start();
@@ -312,16 +332,21 @@ public final class CyberEnteCore extends JavaPlugin {
                 this.network,
                 this.taskScheduler,
                 this.messages,
-                this.menuDialogs,
+                areaMenus("friends", "friend.menu.title", Material.PLAYER_HEAD),
                 this.playerSettings,
                 this.bedrockPlayers,
                 this.playerNames);
         this.friends.start();
     }
 
+    /** Menus the player can choose an own style for. */
+    private Menus areaMenus(String id, String nameKey, Material icon) {
+        return this.menus.in(this.menuAreas.add(new MenuArea(id, this.messages.text(nameKey), MenuIcon.of(icon))));
+    }
+
     private void startNames() {
         this.nameModule =
-                new NameModule(this.playerNames, this.platform, this.taskScheduler, this.menuDialogs, this.messages);
+                new NameModule(this.playerNames, this.platform, this.taskScheduler, this.menus, this.messages);
         this.nameModule.start(this, this.playerSettings, this.parties != null);
     }
 

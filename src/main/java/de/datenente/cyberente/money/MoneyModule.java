@@ -27,7 +27,7 @@ import de.datenente.cyberente.commands.brigadier.BrigadierCommands;
 import de.datenente.cyberente.hibernate.Databases;
 import de.datenente.cyberente.hibernate.PluginDatabase;
 import de.datenente.cyberente.items.ExtraItems;
-import de.datenente.cyberente.menu.MenuDialogs;
+import de.datenente.cyberente.menu.Menus;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.names.PlayerNames;
 import de.datenente.cyberente.npc.Npcs;
@@ -73,7 +73,7 @@ public final class MoneyModule implements Listener {
     private final AfkState afkState;
     private final PlayerNames names;
     private final MoneyEarnings earnings;
-    private final MenuDialogs dialogs;
+    private final Menus menus;
     private final CoinStack coinStack;
     private final CoinItems coins;
     private final MoneyHistory history;
@@ -96,12 +96,12 @@ public final class MoneyModule implements Listener {
             boolean makesCoins,
             TaskScheduler scheduler,
             Messages messages,
-            MenuDialogs dialogs,
+            Menus menus,
             AfkState afkState,
             PlayerNames names) {
         this.scheduler = scheduler;
         this.messages = messages;
-        this.dialogs = dialogs;
+        this.menus = menus;
         this.afkState = afkState;
         this.names = names;
         PluginDatabase shared = databases.openShared(sharedDatabase, plugin, MoneyDatabase.entities(settings.bank()));
@@ -135,8 +135,7 @@ public final class MoneyModule implements Listener {
         List<Command> all = new ArrayList<>(List.of(
                 new CoinsCommand(this.service, answers, this.names, pay, history, admin, coinMenu, this.messages),
                 pay));
-        BankMenu bank =
-                new BankMenu(this.service, this.scheduler, this.dialogs.menus(), history, coinMenu, this.messages);
+        BankMenu bank = new BankMenu(this.service, this.scheduler, this.menus, history, coinMenu, this.messages);
         // Also without a bank: the NPCs then say so
         npcs.register(new BankNpc(bank, this.messages));
         if (settings.bank()) all.add(new BankCommand(bank, this.messages));
@@ -157,7 +156,7 @@ public final class MoneyModule implements Listener {
         if (!this.makesCoins) return null;
         CoinGift gift = new CoinGift(this.coins, this.coinStack, plugin.getLogger(), this.messages);
         items.addHandOut(CoinGift.ID, () -> true, CoinGift.choices(), gift);
-        return new CoinMenu(desk, this.service, this.scheduler, this.dialogs.menus(), this.messages);
+        return new CoinMenu(desk, this.service, this.scheduler, this.menus, this.messages);
     }
 
     /** Money as an item; empty if no new ones are made. */

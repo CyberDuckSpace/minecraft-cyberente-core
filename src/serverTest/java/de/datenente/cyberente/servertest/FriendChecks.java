@@ -122,7 +122,7 @@ final class FriendChecks {
                 shared,
                 this.core.getTaskScheduler(),
                 this.core.getMessages(),
-                this.core.getMenuDialogs(),
+                this.core.getMenus(),
                 this.core.getBedrockPlayers(),
                 this.core.getPlayerNames());
         return new Friends(
@@ -132,7 +132,7 @@ final class FriendChecks {
                 network,
                 this.core.getTaskScheduler(),
                 this.core.getMessages(),
-                this.core.getMenuDialogs(),
+                this.core.getMenus(),
                 this.core.getPlayerSettings(),
                 this.core.getBedrockPlayers(),
                 this.core.getPlayerNames());

@@ -23,24 +23,25 @@
  */
 package de.datenente.cyberente.network;
 
-import de.datenente.cyberente.menu.MenuDialogs;
+import de.datenente.cyberente.menu.Menu;
+import de.datenente.cyberente.menu.MenuEntry;
+import de.datenente.cyberente.menu.Menus;
 import de.datenente.cyberente.messages.Messages;
-import io.papermc.paper.registry.data.dialog.ActionButton;
 import java.util.List;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 
-/** A dialog with a button for every other server. */
+/** A menu with a button for every other server. */
 final class ServerMenu {
 
     private final Network network;
-    private final MenuDialogs dialogs;
+    private final Menus menus;
     private final Messages messages;
 
-    ServerMenu(Network network, MenuDialogs dialogs, Messages messages) {
+    ServerMenu(Network network, Menus menus, Messages messages) {
         this.network = network;
-        this.dialogs = dialogs;
+        this.menus = menus;
         this.messages = messages;
     }
 
@@ -53,7 +54,7 @@ final class ServerMenu {
             this.messages.send(player, "network.unavailable");
             return;
         }
-        List<ActionButton> buttons = this.network.servers().stream()
+        List<MenuEntry> buttons = this.network.servers().stream()
                 .filter(server -> !server.name().equals(this.network.serverName()))
                 .map(this::button)
                 .toList();
@@ -61,23 +62,20 @@ final class ServerMenu {
             this.messages.send(player, "network.menu.empty");
             return;
         }
-        this.dialogs.show(
+        this.menus.show(
                 player,
-                this.messages.text("network.menu.title"),
-                List.of(),
-                List.of(),
-                buttons,
-                MenuDialogs.COLUMNS,
-                ActionButton.builder(this.messages.text("menu.close")).build());
+                Menu.list(this.messages.text("network.menu.title"))
+                        .buttons(buttons)
+                        .build());
     }
 
-    private ActionButton button(NetworkServer server) {
+    private MenuEntry button(NetworkServer server) {
         String key = server.online() ? "network.menu.online" : "network.menu.offline";
         Component label =
                 this.messages.text(key, ServerNames.shown(server.name()), server.onlinePlayers(), server.maxPlayers());
-        return this.dialogs.button(
+        return MenuEntry.of(
                 label,
                 server.online() ? Material.LIME_DYE : Material.GRAY_DYE,
-                (clicker, view) -> this.network.switchTo(clicker, server.name()));
+                clicker -> this.network.switchTo(clicker, server.name()));
     }
 }

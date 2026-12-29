@@ -24,6 +24,7 @@
 package de.datenente.cyberente.settings;
 
 import de.datenente.cyberente.menu.Menu;
+import de.datenente.cyberente.menu.MenuAreas;
 import de.datenente.cyberente.menu.MenuEntry;
 import de.datenente.cyberente.menu.MenuStyle;
 import de.datenente.cyberente.menu.Menus;
@@ -37,7 +38,7 @@ import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
 
 /**
- * What a player can choose for himself ({@code /settings}). The first entry is how he sees menus, other plugins add
+ * What a player can choose for himself ({@code /settings}). The first entries are how he sees menus, other plugins add
  * theirs while they are being enabled:
  *
  * <pre>{@code
@@ -63,12 +64,13 @@ public final class PlayerSettings {
     private final MenuStyleSetting menuStyle;
     private final List<PlayerSetting> settings = new CopyOnWriteArrayList<>();
 
-    public PlayerSettings(TaskScheduler scheduler, Menus menus, Messages messages) {
+    public PlayerSettings(TaskScheduler scheduler, Menus menus, MenuAreas areas, Messages messages) {
         this.scheduler = scheduler;
         this.menus = menus;
         this.messages = messages;
         this.menuStyle = new MenuStyleSetting(menus, messages);
         add(this.menuStyle.entry());
+        add(new MenuAreaSetting(areas, menus, messages).entry());
     }
 
     /** Adds an entry below the others. */
@@ -91,13 +93,10 @@ public final class PlayerSettings {
                 .filter(setting -> setting.shown().test(player))
                 .map(setting -> button(player, setting, back))
                 .toList();
-        this.menus.show(
-                player,
-                Menu.list(this.messages.text("settings.title"))
-                        .buttons(buttons)
-                        .oneColumn()
-                        .exit(back == null ? this.menus.close() : this.menus.back(back))
-                        .build());
+        Menu.Builder menu =
+                Menu.list(this.messages.text("settings.title")).buttons(buttons).oneColumn();
+        if (back != null) menu.back(back);
+        this.menus.show(player, menu.build());
     }
 
     private MenuEntry button(Player player, PlayerSetting setting, @Nullable Consumer<Player> back) {
@@ -119,7 +118,7 @@ public final class PlayerSettings {
     }
 
     /**
-     * Saves how the player sees all menus and tells him. On the player's thread.
+     * Saves how the player sees all menus without a choice of their own and tells him. On the player's thread.
      *
      * @return false if he cannot use that style, he is told so
      */

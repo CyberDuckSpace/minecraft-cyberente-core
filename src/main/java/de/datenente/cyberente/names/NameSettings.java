@@ -23,15 +23,13 @@
  */
 package de.datenente.cyberente.names;
 
-import de.datenente.cyberente.menu.MenuDialogs;
+import de.datenente.cyberente.menu.Menu;
+import de.datenente.cyberente.menu.MenuAnswers;
+import de.datenente.cyberente.menu.MenuEntry;
+import de.datenente.cyberente.menu.MenuInput;
+import de.datenente.cyberente.menu.Menus;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.settings.PlayerSetting;
-import io.papermc.paper.dialog.DialogResponseView;
-import io.papermc.paper.registry.data.dialog.ActionButton;
-import io.papermc.paper.registry.data.dialog.body.DialogBody;
-import io.papermc.paper.registry.data.dialog.input.DialogInput;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Optional;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
@@ -46,13 +44,13 @@ final class NameSettings {
 
     private final PlayerNames names;
     private final NameDisplay display;
-    private final MenuDialogs dialogs;
+    private final Menus menus;
     private final Messages messages;
 
-    NameSettings(PlayerNames names, NameDisplay display, MenuDialogs dialogs, Messages messages) {
+    NameSettings(PlayerNames names, NameDisplay display, Menus menus, Messages messages) {
         this.names = names;
         this.display = display;
-        this.dialogs = dialogs;
+        this.menus = menus;
         this.messages = messages;
     }
 
@@ -82,30 +80,30 @@ final class NameSettings {
     private void chooseStyle(Player player, Runnable back) {
         NameStyle current = choice(player).style();
         String name = player.getName();
-        List<ActionButton> buttons = new ArrayList<>();
-        buttons.add(styleButton(this.messages.text("names.menu.standard"), Material.PAPER, null, current, back));
-        buttons.add(this.dialogs.button(
+        Menu.Builder menu = Menu.list(this.messages.text("names.menu.style"))
+                .text(this.messages.text("names.menu.hint"))
+                .back(clicker -> back.run());
+        menu.button(styleButton(this.messages.text("names.menu.standard"), Material.PAPER, null, current, back));
+        menu.button(MenuEntry.of(
                 this.messages.text("names.menu.own"),
                 Material.WRITABLE_BOOK,
-                (clicker, view) -> this.typeStyle(clicker, back)));
+                clicker -> this.typeStyle(clicker, back)));
         for (NamePreset preset : NamePreset.values()) {
             Component label = this.messages.text(
                     "names.menu.preset", preset.getStyle().on(name), this.messages.text(preset.getMessageKey()));
-            buttons.add(styleButton(label, preset.getIcon(), preset.getStyle(), current, back));
+            menu.button(styleButton(label, preset.getIcon(), preset.getStyle(), current, back));
         }
-        List<DialogBody> hint = List.of(DialogBody.plainMessage(this.messages.text("names.menu.hint")));
-        this.dialogs.showSubmenu(
-                player, "names.menu.style", hint, List.of(), buttons, MenuDialogs.COLUMNS, clicker -> back.run());
+        this.menus.show(player, menu.build());
     }
 
-    private ActionButton styleButton(
+    private MenuEntry styleButton(
             Component label, Material icon, @Nullable NameStyle style, @Nullable NameStyle current, Runnable back) {
         boolean chosen = style == null ? current == null : style.equals(current);
-        return this.dialogs.button(
-                chosen ? this.messages.text("settings.chosen", label) : label, icon, (clicker, view) -> {
+        return MenuEntry.of(label, icon, clicker -> {
                     this.saveStyle(clicker, style);
                     back.run();
-                });
+                })
+                .withChosen(chosen);
     }
 
     private void typeStyle(Player player, Runnable back) {
@@ -114,36 +112,29 @@ final class NameSettings {
     }
 
     private void typeStyle(Player player, String typed, Component info, Runnable back) {
-        DialogInput input = DialogInput.text(INPUT, this.messages.text("names.menu.own-input"))
-                .width(MenuDialogs.INPUT_WIDTH)
-                .maxLength(NameStyle.MAX_LENGTH)
-                .initial(typed)
-                .build();
-        ActionButton save = this.dialogs.button(
-                this.messages.text("names.menu.save"),
-                Material.LIME_DYE,
-                (clicker, view) -> this.takeTyped(clicker, view, back));
-        this.dialogs.showSubmenu(
+        this.menus.show(
                 player,
-                "names.menu.own",
-                List.of(DialogBody.plainMessage(info)),
-                List.of(input),
-                List.of(save),
-                1,
-                clicker -> this.chooseStyle(clicker, back));
+                Menu.list(this.messages.text("names.menu.own"))
+                        .text(info)
+                        .input(new MenuInput.Text(
+                                INPUT, this.messages.text("names.menu.own-input"), typed, NameStyle.MAX_LENGTH))
+                        .button(MenuEntry.withAnswers(
+                                this.messages.text("names.menu.save"),
+                                Material.LIME_DYE,
+                                (clicker, answers) -> this.takeTyped(clicker, answers, back)))
+                        .oneColumn()
+                        .back(clicker -> this.chooseStyle(clicker, back))
+                        .build());
     }
 
-    private void takeTyped(Player player, DialogResponseView view, Runnable back) {
-        String text = view.getText(INPUT);
-        String typed = text == null ? "" : text.strip();
+    private void takeTyped(Player player, MenuAnswers answers, Runnable back) {
+        String typed = answers.text(INPUT).orElse("").strip();
         Optional<NameProblem> problem = useTyped(player, typed);
         if (problem.isEmpty()) {
             back.run();
             return;
         }
-        // Bedrock clients can send more than the field takes
-        String again = typed.substring(0, Math.min(typed.length(), NameStyle.MAX_LENGTH));
-        typeStyle(player, again, this.messages.text(problem.get().getMessageKey()), back);
+        typeStyle(player, typed, this.messages.text(problem.get().getMessageKey()), back);
     }
 
     /** Takes a style the player has typed, if it is allowed; nothing means the usual look. */

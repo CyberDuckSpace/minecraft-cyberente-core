@@ -71,10 +71,26 @@ class MenuTest {
     }
 
     @Test
+    void onlyAFewTabsFit() {
+        Menu.Builder menu = Menu.list(LABEL);
+        for (int i = 0; i < Menu.MAX_TABS; i++) menu.tab(MenuEntry.closing(LABEL));
+        assertEquals(Menu.MAX_TABS, menu.build().tabs().size());
+        assertThrows(IllegalArgumentException.class, menu.tab(MenuEntry.closing(LABEL))::build);
+    }
+
+    @Test
+    void whatIsChosenStaysTheSameButton() {
+        MenuEntry entry = MenuEntry.closing(LABEL).withHint(LABEL).withChosen(true);
+        assertTrue(entry.chosen());
+        assertEquals(LABEL, entry.hint());
+        assertFalse(entry.withChosen(false).chosen());
+    }
+
+    @Test
     void withoutButtonsAChestHasRoomForTheTextAndTheExit() {
         ChestLayout layout = ChestLayout.of(0);
         assertEquals(18, layout.size());
-        assertEquals(4, layout.info());
+        assertEquals(8, ChestLayout.INFO);
         assertEquals(13, layout.exit());
     }
 }

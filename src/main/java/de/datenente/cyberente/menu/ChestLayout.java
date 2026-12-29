@@ -26,19 +26,28 @@ package de.datenente.cyberente.menu;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Where the buttons of a menu are in a chest: information on top, buttons centered below, the exit at the bottom. */
-record ChestLayout(int size, int info, List<Integer> buttons, int exit) {
+/**
+ * Where everything of a menu is in a chest: tabs and the i on top, buttons centered below, the exit in the middle of the
+ * last row with the way to the other pages beside it.
+ */
+record ChestLayout(int size, List<Integer> buttons) {
 
     static final int ROW = 9;
-    static final int MIDDLE = ROW / 2;
 
-    /** Rows for buttons; the first and the last row of the chest are for information and exit. */
-    static final int BUTTON_ROWS = 4;
+    private static final int MIDDLE = ROW / 2;
+
+    /** Rows for buttons; the first and the last row of the chest are for everything else. */
+    private static final int BUTTON_ROWS = 4;
 
     /** With a border on both sides, as long as they fit. */
-    static final int NARROW_ROW = 7;
+    private static final int NARROW_ROW = 7;
 
     static final int MAX_BUTTONS = BUTTON_ROWS * ROW;
+
+    /** The corner on the top right. */
+    static final int INFO = ROW - 1;
+
+    private static final int SEARCH = MIDDLE + 2;
 
     static ChestLayout of(int count) {
         if (count < 0 || count > MAX_BUTTONS) throw new IllegalArgumentException("Buttons: " + count);
@@ -50,7 +59,31 @@ record ChestLayout(int size, int info, List<Integer> buttons, int exit) {
             int first = (row + 1) * ROW + (ROW - inRow) / 2;
             for (int i = 0; i < inRow; i++) slots.add(first + i);
         }
-        int size = (rows + 2) * ROW;
-        return new ChestLayout(size, MIDDLE, List.copyOf(slots), size - ROW + MIDDLE);
+        return new ChestLayout((rows + 2) * ROW, List.copyOf(slots));
+    }
+
+    /** Pages have a border, a list that just fits into one chest needs none. */
+    static int perPage(int count) {
+        return count <= MAX_BUTTONS ? MAX_BUTTONS : BUTTON_ROWS * NARROW_ROW;
+    }
+
+    private int lastRow() {
+        return this.size - ROW;
+    }
+
+    int exit() {
+        return lastRow() + MIDDLE;
+    }
+
+    int previous() {
+        return lastRow();
+    }
+
+    int search() {
+        return lastRow() + SEARCH;
+    }
+
+    int next() {
+        return this.size - 1;
     }
 }

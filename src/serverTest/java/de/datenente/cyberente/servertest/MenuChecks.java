@@ -27,12 +27,16 @@ import de.datenente.cyberente.core.CyberEnteCore;
 import de.datenente.cyberente.menu.Menu;
 import de.datenente.cyberente.menu.MenuEntry;
 import de.datenente.cyberente.menu.MenuInput;
+import de.datenente.cyberente.menu.MenuPlace;
 import de.datenente.cyberente.menu.MenuStyle;
 import de.datenente.cyberente.menu.Menus;
+import de.datenente.cyberente.menu.SlotPicture;
+import de.datenente.cyberente.menu.SlotPictures;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
+import org.bukkit.inventory.Inventory;
 
 /** The same menus in all styles, with a player without a client. */
 final class MenuChecks {
@@ -42,11 +46,13 @@ final class MenuChecks {
 
     private final CoreServerTest test;
     private final Menus menus;
+    private final SlotPictures pictures;
     private final AtomicInteger clicks = new AtomicInteger();
 
     MenuChecks(CoreServerTest test, CyberEnteCore core) {
         this.test = test;
-        this.menus = core.getMenuDialogs().menus();
+        this.menus = core.getMenus();
+        this.pictures = core.getSlotPictures();
     }
 
     void run() {
@@ -54,6 +60,9 @@ final class MenuChecks {
         this.test.check("a question is there in every style", this::asks);
         this.test.check("menus take all inputs", this::takesInputs);
         this.test.check("a menu that stays open is a dialog of the game", this::staysOpen);
+        this.test.check("a long list has pages in every style", this::turnsPages);
+        this.test.check("a list has tabs and marks what is chosen", this::marksTheChosen);
+        this.test.check("pictures of slots make room for items", this::showsSlotPictures);
         this.test.check("a menu without buttons is a message", this::saysThatItIsEmpty);
     }
 
@@ -141,6 +150,60 @@ final class MenuChecks {
         FakePlayer chat = show(MenuStyle.CHAT, menu);
         CoreServerTest.isTrue(!chat.lastMessage().contains("Schließen"), "something to close in the chat");
         CoreServerTest.isTrue(show(MenuStyle.CHEST, menu).chest().contains("Schließen"), "no way out of the chest");
+    }
+
+    private void turnsPages() throws Exception {
+        Menu.Builder builder = Menu.list(TITLE).searchable();
+        for (int i = 1; i <= 50; i++) builder.button(button("Nummer " + i + "."));
+        Menu menu = builder.build();
+        CoreServerTest.isTrue(show(MenuStyle.DIALOG, menu).dialogs() == 1, "no dialog");
+
+        FakePlayer chest = show(MenuStyle.CHEST, builder.place(new MenuPlace()).build());
+        CoreServerTest.isTrue(chest.chest().contains("Suchen"), "no search");
+        CoreServerTest.isTrue(chest.chest().contains("Schließen"), "no way out");
+        CoreServerTest.isTrue(!chest.chest().contains("Nummer 50."), "everything on one page");
+        clickItem(chest, "Seite 2");
+        CoreServerTest.eventually(() -> chest.chest().contains("Nummer 50."), "no second page");
+        clickItem(chest, "Seite 1");
+        CoreServerTest.eventually(() -> chest.chest().contains("Nummer 1."), "no way back");
+
+        FakePlayer chat = show(MenuStyle.CHAT, builder.place(new MenuPlace()).build());
+        chat.click(chat.line("Seite 2"));
+        CoreServerTest.eventually(() -> chat.lastMessage().contains("Nummer 20."), "no second page in the chat");
+    }
+
+    private void marksTheChosen() throws Exception {
+        Menu menu = Menu.list(TITLE)
+                .tab(button("Reiter").withChosen(true))
+                .button(button("Wahl").withChosen(true))
+                .button(button("Andere"))
+                .build();
+        CoreServerTest.isTrue(show(MenuStyle.DIALOG, menu).dialogs() == 1, "no dialog");
+        for (MenuStyle style : List.of(MenuStyle.CHEST, MenuStyle.CHAT)) {
+            FakePlayer player = show(style, menu);
+            String seen = player.chest() + player.lastMessage();
+            CoreServerTest.isTrue(seen.contains("\u2714 Wahl") && seen.contains("\u2714 Reiter"), seen);
+            CoreServerTest.isTrue(!seen.contains("\u2714 Andere"), seen);
+        }
+    }
+
+    private void showsSlotPictures() throws Exception {
+        FakePlayer player = new FakePlayer(this.test);
+        player.answer("getScheduler", args -> null);
+        this.test.onServer(() -> {
+            Inventory inventory = this.test.getServer().createInventory(null, 9, TITLE);
+            this.pictures.open(
+                    player.player(),
+                    inventory,
+                    List.of(
+                            new SlotPicture.Info(8, TITLE, TEXTS),
+                            new SlotPicture.Info(0, Component.text("Hilfe"), TEXTS)));
+            CoreServerTest.isTrue(SlotPictures.isPicture(inventory.getItem(8)), "no i");
+            CoreServerTest.isTrue(!SlotPictures.isPicture(inventory.getItem(1)), "a picture too many");
+            player.clickItem("Hilfe");
+            CoreServerTest.isTrue(SlotPictures.isPicture(inventory.getItem(0)), "the i is gone");
+            return true;
+        });
     }
 
     private void saysThatItIsEmpty() throws Exception {

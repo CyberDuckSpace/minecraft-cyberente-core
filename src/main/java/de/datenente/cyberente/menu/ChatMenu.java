@@ -33,13 +33,12 @@ import net.kyori.adventure.text.JoinConfiguration;
 import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.event.ClickEvent;
 import org.bukkit.entity.Player;
-import org.jspecify.annotations.Nullable;
 
 /** A menu as list in the chat ({@link MenuStyle#CHAT}): title, information and a line to click per button. */
 final class ChatMenu {
 
-    /** More would push the title out of the chat, which keeps 100 lines. */
-    static final int MAX_BUTTONS = 40;
+    /** With title and texts as many lines as the open chat shows. */
+    static final int PAGE = 14;
 
     private final TaskScheduler scheduler;
     private final Messages messages;
@@ -52,22 +51,34 @@ final class ChatMenu {
     }
 
     /** One message, so nothing of others gets in between. */
-    Component text(
-            Component title, List<Component> info, List<MenuEntry> buttons, @Nullable MenuEntry exit, Viewer viewer) {
-        TextComponent.Builder text = Component.text().appendNewline().append(this.list.title(title));
-        for (Component line : info) {
+    Component text(MenuPage page, Viewer viewer) {
+        TextComponent.Builder text = Component.text().appendNewline().append(this.list.title(page.title()));
+        appendLine(text, page.tabs());
+        for (Component line : page.texts()) {
             text.appendNewline().append(this.messages.text("menu.chat.info", line));
         }
-        List<Component> lines = buttons.stream()
-                .map(button -> clickable(
-                        this.messages.text("menu.chat.button", MenuIcons.label(button.icon(), button.label(), viewer)),
-                        button))
-                .toList();
-        text.appendNewline().append(Component.join(JoinConfiguration.newlines(), lines));
-        if (exit != null) {
-            text.appendNewline().append(clickable(this.messages.text("menu.chat.exit", exit.label()), exit));
+        for (MenuEntry button : page.buttons()) {
+            Component label = MenuIcons.label(button.icon(), button.label(), viewer);
+            text.appendNewline()
+                    .append(clickable(this.list.row(this.messages.text("menu.chat.button", label)), button));
+        }
+        appendLine(text, page.bar());
+        MenuEntry exit = page.exit();
+        // There is nothing to close in the chat
+        if (exit != null && !exit.onlyCloses()) {
+            text.appendNewline()
+                    .append(clickable(this.list.row(this.messages.text("menu.chat.exit", exit.label())), exit));
         }
         return text.build();
+    }
+
+    /** Short buttons next to each other. */
+    private void appendLine(TextComponent.Builder text, List<MenuEntry> buttons) {
+        if (buttons.isEmpty()) return;
+        List<Component> parts = buttons.stream()
+                .map(button -> clickable(this.messages.text("menu.chat.short", button.label()), button))
+                .toList();
+        text.appendNewline().append(Component.join(JoinConfiguration.spaces(), parts));
     }
 
     private Component clickable(Component line, MenuEntry button) {
@@ -76,10 +87,8 @@ final class ChatMenu {
                     if (!(audience instanceof Player player)) return;
                     this.scheduler.runOn(player, () -> button.click(player, MenuAnswers.NONE), null);
                 },
-                MenuDialogs.clickOptions());
-        return this.list
-                .row(line)
-                .hoverEvent(button.hint() == null ? this.messages.text("menu.chat.hover") : button.hint())
+                Menus.clickOptions());
+        return line.hoverEvent(button.hint() == null ? this.messages.text("menu.chat.hover") : button.hint())
                 .clickEvent(click);
     }
 }

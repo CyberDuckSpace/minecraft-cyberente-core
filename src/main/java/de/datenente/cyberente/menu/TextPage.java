@@ -24,10 +24,6 @@
 package de.datenente.cyberente.menu;
 
 import de.datenente.cyberente.messages.Messages;
-import io.papermc.paper.registry.data.dialog.ActionButton;
-import io.papermc.paper.registry.data.dialog.DialogBase;
-import io.papermc.paper.registry.data.dialog.body.DialogBody;
-import io.papermc.paper.registry.data.dialog.type.DialogType;
 import java.util.List;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.JoinConfiguration;
@@ -35,41 +31,41 @@ import org.bukkit.Material;
 import org.bukkit.entity.Player;
 
 /**
- * A page of text as dialog, with buttons that run commands. For Bedrock players, who have no click and hover events in
+ * A page of text, with buttons that run commands. For Bedrock players, who have no click and hover events in
  * the chat; Geyser shows it as a form.
  */
 public class TextPage {
 
     /** Width of the text in pixels. */
-    public static final int TEXT_WIDTH = 300;
+    public static final int TEXT_WIDTH = DialogMenu.WIDE;
 
     /** @param command the command without the slash, run as the player, who needs its permission */
     public record CommandButton(Component label, String command) {}
 
-    private final MenuDialogs dialogs;
-    private final Messages messages;
+    private final Menus menus;
 
+    public TextPage(Menus menus) {
+        this.menus = menus;
+    }
+
+    /** @deprecated {@link #TextPage(Menus)} */
+    @Deprecated
     public TextPage(MenuDialogs dialogs, Messages messages) {
-        this.dialogs = dialogs;
-        this.messages = messages;
+        this(dialogs.menus());
     }
 
     /** On the player's thread. Without buttons there is only one to close it. */
     public void show(Player player, Component title, List<Component> lines, List<CommandButton> commands) {
-        List<DialogBody> body =
-                List.of(DialogBody.plainMessage(Component.join(JoinConfiguration.newlines(), lines), TEXT_WIDTH));
-        ActionButton close =
-                ActionButton.builder(this.messages.text("menu.close")).build();
+        Component text = Component.join(JoinConfiguration.newlines(), lines);
         if (commands.isEmpty()) {
-            this.dialogs.showDialog(player, DialogBase.builder(title).body(body).build(), DialogType.notice(close));
+            this.menus.show(player, Menu.text(title, text, this.menus.close()));
             return;
         }
-        List<ActionButton> buttons = commands.stream()
-                .map(command -> this.dialogs.button(
-                        command.label(),
-                        Material.WRITABLE_BOOK,
-                        (clicker, view) -> clicker.performCommand(command.command())))
-                .toList();
-        this.dialogs.show(player, title, body, List.of(), buttons, 1, close);
+        Menu.Builder menu = Menu.list(title).text(text).oneColumn().exit(this.menus.close());
+        for (CommandButton command : commands) {
+            menu.button(MenuEntry.of(
+                    command.label(), Material.WRITABLE_BOOK, clicker -> clicker.performCommand(command.command())));
+        }
+        this.menus.show(player, menu.build());
     }
 }

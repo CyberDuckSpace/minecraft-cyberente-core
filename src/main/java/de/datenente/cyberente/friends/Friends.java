@@ -28,7 +28,7 @@ import de.datenente.cyberente.hibernate.Databases;
 import de.datenente.cyberente.hibernate.PluginDatabase;
 import de.datenente.cyberente.hibernate.SharedState;
 import de.datenente.cyberente.hibernate.Transactions;
-import de.datenente.cyberente.menu.MenuDialogs;
+import de.datenente.cyberente.menu.Menus;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.names.PlayerNames;
 import de.datenente.cyberente.network.Network;
@@ -94,7 +94,7 @@ public final class Friends {
             Network network,
             TaskScheduler scheduler,
             Messages messages,
-            MenuDialogs dialogs,
+            Menus menus,
             PlayerSettings playerSettings,
             BedrockPlayers bedrockPlayers,
             PlayerNames names) {
@@ -119,7 +119,7 @@ public final class Friends {
                 new FriendControl(this, this.book, this.actions, lookup, view, network, scheduler, messages);
         FriendList list = new FriendList(this.book, view, control, bedrockPlayers, messages);
         FriendMenu menu = new FriendMenu(
-                this.book, this.actions, control, list, view, whereabouts, playerSettings, dialogs, messages);
+                this.book, this.actions, control, list, view, whereabouts, playerSettings, menus, messages);
         this.settings = new FriendSettings(this.book, control, messages);
         this.commands = List.of(new FriendCommand(this.book, control, list, menu, view, playerSettings, messages));
     }

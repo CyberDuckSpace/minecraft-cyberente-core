@@ -10,7 +10,8 @@
       "lines": [
         "<yellow>/settings</yellow> zeigt, was du für dich einstellen kannst.",
         "Art der Menüs: als Formular, als Inventar oder im Chat zum Anklicken. Direkt geht es mit <yellow>/settings menu \\<dialog|chest|chat></yellow>.",
-        "Die Wahl gilt für alle Menüs auf diesem Server. Menüs mit Eingabefeldern bleiben Formulare. Den Chat gibt es nur auf Java.",
+        "Die Wahl gilt auf diesem Server als Standard für alle Menüs. Menüs mit Eingabefeldern bleiben Formulare. Den Chat gibt es nur auf Java.",
+        "Mit <white>Menüs je Bereich</white> wählst du für einzelne Bereiche etwas Eigenes, zum Beispiel die Party als Inventar und den Rest als Formular.",
         { "feature": "names", "text": "Aussehen deines Namens: fertige Farben und Verläufe oder ein eigener Stil mit Tags wie <white>\\<gradient:#00e5ff:#69f0ae>\\<bold></white>. Zu sehen im Chat, in der Spielerliste und in Meldungen." },
         { "feature": "names", "text": "Bist du in einer Party, steht ein Zeichen neben deinem Namen. Das schaltest du mit <white>Party am Namen zeigen</white> ab." },
         { "feature": "blindness", "text": "Beim Teleportieren und beim Reisen mit einem Raumschiff wird es kurz dunkel. Das schaltest du mit <white>Kurz blind beim Reisen</white> ab." }

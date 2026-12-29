@@ -85,7 +85,7 @@ final class CoinMenu {
                     clicker -> this.desk.withdraw(clicker, amount)));
         }
         menu.button(MenuEntry.of(this.messages.text("money.coin.other"), Material.NAME_TAG, this::ask));
-        this.menus.show(player, menu.exit(this.menus.close()).build());
+        this.menus.show(player, menu.build());
     }
 
     /** The usual amounts the player can pay. */

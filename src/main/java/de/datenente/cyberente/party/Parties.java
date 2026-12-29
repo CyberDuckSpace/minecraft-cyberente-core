@@ -29,7 +29,7 @@ import de.datenente.cyberente.hibernate.PluginDatabase;
 import de.datenente.cyberente.hibernate.SharedState;
 import de.datenente.cyberente.hibernate.Transactions;
 import de.datenente.cyberente.menu.MenuButton;
-import de.datenente.cyberente.menu.MenuDialogs;
+import de.datenente.cyberente.menu.Menus;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.names.PlayerNames;
 import de.datenente.cyberente.network.Network;
@@ -100,7 +100,7 @@ public final class Parties {
             Network network,
             TaskScheduler scheduler,
             Messages messages,
-            MenuDialogs dialogs,
+            Menus menus,
             BedrockPlayers bedrockPlayers,
             PlayerNames names) {
         this.plugin = plugin;
@@ -118,7 +118,7 @@ public final class Parties {
         this.actions = new PartyActions(this.state, changes);
         PartyControl control = new PartyControl(
                 this, this.book, this.actions, whereabouts, this::warnings, bedrockPlayers, scheduler, names, messages);
-        this.menu = new PartyMenu(this.book, this.actions, control, whereabouts, network, dialogs, names, messages);
+        this.menu = new PartyMenu(this.book, this.actions, control, whereabouts, network, menus, names, messages);
         this.display = new PartyDisplay(this.book, network, bedrockPlayers, this.menu, scheduler, names, messages);
         this.commands = List.of(
                 new PartyCommand(this.book, this.actions, control, this.menu, whereabouts, messages),

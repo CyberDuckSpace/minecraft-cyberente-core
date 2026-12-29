@@ -23,13 +23,13 @@
  */
 package de.datenente.cyberente.party;
 
-import de.datenente.cyberente.menu.MenuDialogs;
+import de.datenente.cyberente.menu.Menu;
+import de.datenente.cyberente.menu.MenuEntry;
+import de.datenente.cyberente.menu.Menus;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.names.PlayerNames;
 import de.datenente.cyberente.network.Network;
 import de.datenente.cyberente.network.Whereabouts;
-import io.papermc.paper.registry.data.dialog.ActionButton;
-import io.papermc.paper.registry.data.dialog.body.DialogBody;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -50,7 +50,7 @@ final class PartyMenu {
     private final PartyControl control;
     private final Whereabouts whereabouts;
     private final Network network;
-    private final MenuDialogs dialogs;
+    private final Menus menus;
     private final PlayerNames names;
     private final Messages messages;
 
@@ -60,7 +60,7 @@ final class PartyMenu {
             PartyControl control,
             Whereabouts whereabouts,
             Network network,
-            MenuDialogs dialogs,
+            Menus menus,
             PlayerNames names,
             Messages messages) {
         this.book = book;
@@ -68,7 +68,7 @@ final class PartyMenu {
         this.control = control;
         this.whereabouts = whereabouts;
         this.network = network;
-        this.dialogs = dialogs;
+        this.menus = menus;
         this.names = names;
         this.messages = messages;
     }
@@ -78,8 +78,8 @@ final class PartyMenu {
         if (!this.control.isReady(player)) return;
         UUID id = player.getUniqueId();
         Optional<Party> party = this.book.of(id);
-        List<Component> text = new ArrayList<>();
-        List<ActionButton> buttons = new ArrayList<>();
+        Menu.Builder menu = Menu.list(this.messages.text("party.menu.title"));
+        List<MenuEntry> buttons = new ArrayList<>();
         for (PartyInvite invite : this.book.invitesFor(id)) {
             String inviter = invite.inviter().name();
             Component shown = this.names.of(invite.inviter().id(), inviter);
@@ -91,23 +91,16 @@ final class PartyMenu {
             }));
         }
         if (party.isEmpty()) {
-            text.add(this.messages.text("party.menu.none"));
+            menu.text(this.messages.text("party.menu.none"));
             buttons.add(button("party.menu.invite", Material.PLAYER_HEAD, "", this::openInvite));
         } else {
-            text.addAll(this.control.describe(party.get()));
+            this.control.describe(party.get()).forEach(menu::text);
             addButtons(buttons, party.get(), id);
         }
-        this.dialogs.show(
-                player,
-                this.messages.text("party.menu.title"),
-                body(text),
-                List.of(),
-                buttons,
-                MenuDialogs.COLUMNS,
-                null);
+        this.menus.show(player, menu.buttons(buttons).build());
     }
 
-    private void addButtons(List<ActionButton> buttons, Party party, UUID player) {
+    private void addButtons(List<MenuEntry> buttons, Party party, UUID player) {
         boolean leads = party.leads(player);
         if (leads || party.has(PartySetting.INVITES)) {
             buttons.add(button("party.menu.invite", Material.PLAYER_HEAD, "", this::openInvite));
@@ -137,7 +130,7 @@ final class PartyMenu {
     // region Submenus
     private void openInvite(Player player) {
         Optional<Party> party = this.book.of(player.getUniqueId());
-        List<ActionButton> buttons = this.whereabouts.names().stream()
+        List<MenuEntry> buttons = this.whereabouts.names().stream()
                 .filter(name -> !name.equalsIgnoreCase(player.getName()))
                 .filter(name -> party.flatMap(found -> found.member(name)).isEmpty())
                 .limit(MAX_PLAYERS)
@@ -150,7 +143,7 @@ final class PartyMenu {
     }
 
     private void openMembers(Player player) {
-        List<ActionButton> buttons = this.book.of(player.getUniqueId()).stream()
+        List<MenuEntry> buttons = this.book.of(player.getUniqueId()).stream()
                 .flatMap(party -> party.members().stream())
                 .filter(member -> !member.id().equals(player.getUniqueId()))
                 .map(member -> button("party.menu.name", Material.PLAYER_HEAD, name(member), clicker -> {
@@ -171,7 +164,7 @@ final class PartyMenu {
         }
         Party party = found.get();
         String name = member.get().name();
-        List<ActionButton> buttons = new ArrayList<>();
+        List<MenuEntry> buttons = new ArrayList<>();
         if (PartyRules.promote(party, actor, id).isEmpty()) {
             buttons.add(member("party.menu.promote", Material.GOLDEN_HELMET, name, this.actions::promote));
         }
@@ -194,7 +187,7 @@ final class PartyMenu {
                     this::openMembers);
     }
 
-    private ActionButton member(String key, Material icon, String name, PartyControl.MemberAction action) {
+    private MenuEntry member(String key, Material icon, String name, PartyControl.MemberAction action) {
         return button(key, icon, name, clicker -> {
             this.control.afterwards(clicker, this.control.withMember(clicker, name, action), () -> this.open(clicker));
         });
@@ -209,23 +202,22 @@ final class PartyMenu {
             this.messages.send(player, problem.get().messageKey());
             return;
         }
-        List<ActionButton> buttons = new ArrayList<>();
+        List<MenuEntry> buttons = new ArrayList<>();
         for (PartySetting setting : PartySetting.values()) {
             boolean on = party.get().has(setting);
             Component label = this.messages.text(
                     on ? "party.menu.setting-on" : "party.menu.setting-off", this.messages.text(setting.messageKey()));
-            buttons.add(this.dialogs.button(
+            buttons.add(MenuEntry.of(
                     label,
                     on ? Material.LIME_DYE : Material.GRAY_DYE,
-                    (clicker, view) -> this.control.afterwards(
+                    clicker -> this.control.afterwards(
                             clicker, this.control.set(clicker, setting, !on), () -> this.openSettings(clicker))));
         }
         submenu(player, "party.menu.settings", List.of(), buttons, this::open);
     }
 
     private void confirmLeave(Player player) {
-        List<ActionButton> buttons =
-                List.of(button("party.menu.leave-now", Material.OAK_DOOR, "", this.control::leave));
+        List<MenuEntry> buttons = List.of(button("party.menu.leave-now", Material.OAK_DOOR, "", this.control::leave));
         submenu(
                 player,
                 "party.menu.leave",
@@ -236,7 +228,7 @@ final class PartyMenu {
 
     /** What the player loses, with a button to join anyway. */
     void confirmJoin(Player player, List<Component> warnings, String inviter) {
-        List<ActionButton> buttons = List.of(button("party.button.accept-anyway", Material.LIME_DYE, "", clicker -> {
+        List<MenuEntry> buttons = List.of(button("party.button.accept-anyway", Material.LIME_DYE, "", clicker -> {
             this.control.accept(clicker, inviter, true, this::confirmJoin);
         }));
         submenu(player, "party.menu.title", warnings, buttons, this::open);
@@ -244,19 +236,17 @@ final class PartyMenu {
     // endregion
 
     private void submenu(
-            Player player, String titleKey, List<Component> text, List<ActionButton> buttons, Consumer<Player> back) {
-        this.dialogs.showSubmenu(player, titleKey, body(text), List.of(), buttons, MenuDialogs.COLUMNS, back);
+            Player player, String titleKey, List<Component> text, List<MenuEntry> buttons, Consumer<Player> back) {
+        Menu.Builder menu = Menu.list(this.messages.text(titleKey)).buttons(buttons);
+        text.forEach(menu::text);
+        this.menus.show(player, menu.back(back).build());
     }
 
     private Component name(PartyMember member) {
         return this.names.of(member.id(), member.name());
     }
 
-    private ActionButton button(String key, Material icon, Object value, Consumer<Player> onClick) {
-        return this.dialogs.button(this.messages.text(key, value), icon, (clicker, view) -> onClick.accept(clicker));
-    }
-
-    private static List<DialogBody> body(List<Component> text) {
-        return text.stream().<DialogBody>map(DialogBody::plainMessage).toList();
+    private MenuEntry button(String key, Material icon, Object value, Consumer<Player> onClick) {
+        return MenuEntry.of(this.messages.text(key, value), icon, onClick);
     }
 }

@@ -107,7 +107,7 @@ final class MoneyChecks {
                 true,
                 core.getTaskScheduler(),
                 core.getMessages(),
-                core.getMenuDialogs(),
+                core.getMenus(),
                 core.getAfkState(),
                 core.getPlayerNames());
     }

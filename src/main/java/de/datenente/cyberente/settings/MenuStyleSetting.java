@@ -28,15 +28,11 @@ import de.datenente.cyberente.menu.MenuEntry;
 import de.datenente.cyberente.menu.MenuStyle;
 import de.datenente.cyberente.menu.Menus;
 import de.datenente.cyberente.messages.Messages;
-import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 
-/** The setting for the {@link MenuStyle}. On the player's thread. */
+/** The setting for the {@link MenuStyle} of all menus without a choice of their own. On the player's thread. */
 final class MenuStyleSetting {
-
-    /** Texts and item of a style. */
-    private record Look(String nameKey, String savedKey, Material icon) {}
 
     private final Menus menus;
     private final Messages messages;
@@ -46,19 +42,11 @@ final class MenuStyleSetting {
         this.messages = messages;
     }
 
-    private static Look look(MenuStyle style) {
-        return switch (style) {
-            case DIALOG -> new Look("settings.menus.dialog", "settings.menus.saved-dialog", Material.PAINTING);
-            case CHEST -> new Look("settings.menus.chest", "settings.menus.saved-chest", Material.CHEST);
-            case CHAT -> new Look("settings.menus.chat", "settings.menus.saved-chat", Material.WRITABLE_BOOK);
-        };
-    }
-
     PlayerSetting entry() {
         return new PlayerSetting(
                 this.messages.text("settings.menus.label"),
                 Material.ITEM_FRAME,
-                player -> this.messages.text(look(MenuStyle.of(player)).nameKey()),
+                player -> this.messages.text(StyleLook.of(MenuStyle.of(player)).nameKey()),
                 player -> true,
                 this::choose);
     }
@@ -67,18 +55,17 @@ final class MenuStyleSetting {
     void choose(Player player, Runnable back) {
         MenuStyle current = MenuStyle.of(player);
         Menu.Builder menu = Menu.list(this.messages.text("settings.menus.label"))
-                .text(this.messages.text("settings.menus.hint"))
+                .text(this.messages.text("settings.menus.standard-hint"))
                 .oneColumn()
-                .exit(this.menus.back(clicker -> back.run()));
+                .back(clicker -> back.run());
         for (MenuStyle style : MenuStyle.values()) {
             if (!style.isPossible(player)) continue;
-            Look look = look(style);
-            Component name = this.messages.text(look.nameKey());
-            Component label = style == current ? this.messages.text("settings.chosen", name) : name;
-            menu.button(MenuEntry.of(label, look.icon(), clicker -> {
-                save(clicker, style);
-                back.run();
-            }));
+            StyleLook look = StyleLook.of(style);
+            menu.button(MenuEntry.of(this.messages.text(look.nameKey()), look.icon(), clicker -> {
+                        save(clicker, style);
+                        back.run();
+                    })
+                    .withChosen(style == current));
         }
         this.menus.show(player, menu.build());
     }
@@ -90,7 +77,7 @@ final class MenuStyleSetting {
             return false;
         }
         style.save(player);
-        this.messages.send(player, look(style).savedKey());
+        this.messages.send(player, StyleLook.of(style).savedKey());
         return true;
     }
 }

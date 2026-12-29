@@ -23,7 +23,7 @@
  */
 package de.datenente.cyberente.names;
 
-import de.datenente.cyberente.menu.MenuDialogs;
+import de.datenente.cyberente.menu.Menus;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.platform.ServerPlatform;
 import de.datenente.cyberente.scheduler.TaskScheduler;
@@ -44,15 +44,11 @@ public final class NameModule {
     private final NameSettings settings;
 
     public NameModule(
-            PlayerNames names,
-            ServerPlatform platform,
-            TaskScheduler scheduler,
-            MenuDialogs dialogs,
-            Messages messages) {
+            PlayerNames names, ServerPlatform platform, TaskScheduler scheduler, Menus menus, Messages messages) {
         this.scheduler = scheduler;
         this.display = new NameDisplay(names, platform.supportsScoreboards() ? new NameTeams() : null);
         this.listener = new NameListener(names, this.display);
-        this.settings = new NameSettings(names, this.display, dialogs, messages);
+        this.settings = new NameSettings(names, this.display, menus, messages);
     }
 
     /** @param parties whether there are parties a player can hide */
