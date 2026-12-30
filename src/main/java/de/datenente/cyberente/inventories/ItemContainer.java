@@ -23,7 +23,7 @@
  */
 package de.datenente.cyberente.inventories;
 
-/** What {@code /invsee} can show. */
+/** What {@code /player} can show. */
 public enum ItemContainer {
     /** Backpack, hotbar, armor and off hand; one per world group. */
     INVENTORY(41, 36),

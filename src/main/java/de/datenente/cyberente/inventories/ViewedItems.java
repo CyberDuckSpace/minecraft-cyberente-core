@@ -28,7 +28,7 @@ import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Items as {@code /invsee} shows them.
+ * Items as {@code /player} shows them.
  *
  * @param group world group of the items; for the ender chest the group the player carries
  * @param carried whether the player carries this group

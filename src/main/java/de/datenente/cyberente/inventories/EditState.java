@@ -23,7 +23,7 @@
  */
 package de.datenente.cyberente.inventories;
 
-/** Where a change from {@code /invsee} stands. */
+/** Where a change from {@code /player} stands. */
 public enum EditState {
     /** The player was offline, it follows on the next join. */
     PENDING,

@@ -32,6 +32,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.context.ParsedCommandNode;
+import com.mojang.brigadier.suggestion.Suggestion;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import com.mojang.brigadier.tree.CommandNode;
@@ -46,6 +47,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Function;
+import java.util.stream.Stream;
 import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
@@ -63,6 +66,8 @@ public final class Nodes {
     static final int SUCCESS = 1;
     /** Between the plugin and the label in the namespaced form, e.g. {@code cyberente:vehicle}. */
     static final char NAMESPACE_SEPARATOR = ':';
+
+    private static final String SELECTOR = "@";
 
     final Command command;
     final Set<String> labels;
@@ -95,9 +100,42 @@ public final class Nodes {
         return literal(name).requires(source -> source.getSender().hasPermission(permission));
     }
 
-    /** A player name; Bedrock shows a player picker. Only parsed, the command resolves the name itself. */
+    /**
+     * A player name; Bedrock shows a player picker. Only parsed, the command resolves the name itself. So it knows no
+     * selectors, and none are suggested.
+     */
     public RequiredArgumentBuilder<CommandSourceStack, PlayerSelectorArgumentResolver> player(String name) {
-        return Commands.argument(name, ArgumentTypes.player()).executes(this::run);
+        return player(name, typed -> CompletableFuture.completedFuture(List.of()));
+    }
+
+    /**
+     * Like {@link #player(String)} for commands that also know players who are offline.
+     *
+     * @param known more names for the typed beginning; if it fails, only players who are online are suggested
+     */
+    public RequiredArgumentBuilder<CommandSourceStack, PlayerSelectorArgumentResolver> player(
+            String name, Function<String, CompletableFuture<List<String>>> known) {
+        ArgumentType<PlayerSelectorArgumentResolver> type = ArgumentTypes.player();
+        return Commands.argument(name, type)
+                .suggests((context, builder) -> {
+                    CompletableFuture<List<String>> others =
+                            known.apply(builder.getRemaining()).exceptionally(error -> List.of());
+                    return type.listSuggestions(context, builder)
+                            .thenCombine(others, (online, more) -> names(builder, online, more));
+                })
+                .executes(this::run);
+    }
+
+    /** Without selectors like {@code @a}. */
+    static Suggestions names(SuggestionsBuilder typed, Suggestions online, List<String> more) {
+        SuggestionsBuilder names = typed.restart();
+        String beginning = typed.getRemainingLowerCase();
+        Stream.concat(online.getList().stream().map(Suggestion::getText), more.stream())
+                .filter(name -> !name.startsWith(SELECTOR)
+                        && name.toLowerCase(Locale.ROOT).startsWith(beginning))
+                .distinct()
+                .forEach(names::suggest);
+        return names.build();
     }
 
     /** Names of players or a selector like {@code @a}. Only parsed, the command resolves them itself. */

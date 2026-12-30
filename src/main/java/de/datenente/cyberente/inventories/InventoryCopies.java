@@ -54,6 +54,7 @@ final class InventoryCopies {
     private final PlayerQueue queue;
     private final GroupSwitch groupSwitch;
     private final TaskScheduler scheduler;
+    private final InventoryWipes wipes;
     private final Logger logger;
     /** Ids of made changes, saved together with the items: after a crash none is made twice. */
     private final NamespacedKey appliedKey;
@@ -64,12 +65,14 @@ final class InventoryCopies {
             GroupSwitch groupSwitch,
             TaskScheduler scheduler,
             NamespacedKey appliedKey,
+            InventoryWipes wipes,
             Logger logger) {
         this.store = store;
         this.queue = queue;
         this.groupSwitch = groupSwitch;
         this.scheduler = scheduler;
         this.appliedKey = appliedKey;
+        this.wipes = wipes;
         this.logger = logger;
     }
 
@@ -130,6 +133,10 @@ final class InventoryCopies {
                 applied.add(edit.id());
                 continue;
             }
+            if (this.wipes.isOld(player.getUniqueId(), edit.created())) {
+                skipped.add(edit.id());
+                continue;
+            }
             switch (this.applyOne(player, session, edit)) {
                 case APPLIED -> applied.add(edit.id());
                 case SKIPPED -> skipped.add(edit.id());
@@ -146,7 +153,7 @@ final class InventoryCopies {
                 .toArray();
         data.set(this.appliedKey, PersistentDataType.LONG_ARRAY, done);
         player.saveData();
-        this.logger.info("Changed items of " + player.getName() + " from /invsee: " + applied.size() + " applied, "
+        this.logger.info("Changed items of " + player.getName() + " from /player: " + applied.size() + " applied, "
                 + skipped.size() + " skipped");
         this.run(player.getUniqueId(), "finish the changed items", () -> {
             this.store.finish(applied, EditState.APPLIED);

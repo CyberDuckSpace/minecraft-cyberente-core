@@ -276,7 +276,7 @@ final class MoneyChecks {
         console.run("coins admin set " + name + " 3");
         eventually(() -> await(this.one.balance(ben)) == 3, "set");
         console.run("coins admin remove " + name + " 4");
-        console.run("coins " + name);
+        console.run("coins see " + name);
         console.run("coins top");
         is(1, count("receiver = '" + ben + "' AND amount = 40 AND reason = 'add by CONSOLE'"));
         is(3, await(this.one.balance(ben)));
