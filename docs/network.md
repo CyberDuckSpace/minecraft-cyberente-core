@@ -69,7 +69,7 @@ Datenarten: `inventories`, `homes`, `friends`, `party`, `settings`, `stats`, `wa
 `missions`, `space` (Flaggen, Lager, Truhen, Fracht, Fahrzeuge) und `whitelist`. Gruppennamen: `A-Z`, `a-z`, `0-9`, `_`, `-`. Steht eine Datenart in zwei
 Gruppen, gilt die erste, Unbekanntes wird übersprungen; beides steht im Log. Wer eine Gruppe umbenennt, sieht die Daten der alten nicht mehr.
 Hat ein anderer Server dieselbe Gruppe mit anderen Datenarten oder dieselbe ID (kopierter Server), warnt Core im Log.
-Welche Daten die Plugins schon so speichern, steht in [ADR-074](https://github.com/keksgauner/minecraft-cyberente/blob/master/docs/decisions.md).
+Welche Daten die Plugins schon so speichern, steht in [ADR-074](https://github.com/CyberDuckSpace/minecraft-cyberente/blob/master/docs/decisions.md).
 
 Änderungen gelten nach einem Neustart.
 
