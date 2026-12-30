@@ -23,7 +23,9 @@
  */
 package de.datenente.cyberente.hibernate.mappings;
 
+import de.datenente.cyberente.hibernate.DataOf;
 import de.datenente.cyberente.hibernate.Scoped;
+import de.datenente.cyberente.serverdata.DataKind;
 import de.datenente.cyberente.utils.hibernate.TimestampEntity;
 import jakarta.persistence.*;
 import jakarta.persistence.metamodel.StaticMetamodel;
@@ -35,6 +37,7 @@ import lombok.Setter;
 @RequiredArgsConstructor
 @Getter
 @Setter
+@DataOf(DataKind.HOMES)
 @Entity
 @Table(
         name = "homes",

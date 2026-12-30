@@ -24,6 +24,7 @@
 package de.datenente.cyberente.utils.hibernate;
 
 import de.datenente.cyberente.hibernate.LegacyTables;
+import de.datenente.cyberente.hibernate.ScopeMoves;
 import java.sql.SQLNonTransientConnectionException;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -71,6 +72,9 @@ public class HibernateConnection {
     /** Table name to what is taken over from its {@code old_} table, right after the rename (ADR-074). */
     private final Map<String, Consumer<Session>> carryOvers = new ConcurrentHashMap<>();
 
+    /** Copies rows when a key of the data changed; null for connections without such data. */
+    private volatile ScopeMoves scopeMoves;
+
     /** Renamed by this connection, nothing taken over yet. */
     private final Set<String> renamedOld = ConcurrentHashMap.newKeySet();
 
@@ -101,6 +105,11 @@ public class HibernateConnection {
     public void carryOver(final String table, final Consumer<Session> work) {
         this.carryOvers.put(table, work);
         if (this.isConnected()) this.carryOver();
+    }
+
+    /** Copies the rows of {@link de.datenente.cyberente.hibernate.DataOf} entities after a change of the keys. */
+    public void setScopeMoves(final ScopeMoves scopeMoves) {
+        this.scopeMoves = scopeMoves;
     }
 
     /** Registers an entity. Must be called before the first connect; used again on every reconnect. */
@@ -151,6 +160,8 @@ public class HibernateConnection {
             final boolean connected = this.test();
             this.renamedOld.addAll(renamed);
             if (connected) this.carryOver();
+            final ScopeMoves moves = this.scopeMoves;
+            if (connected && moves != null) moves.run(dataSource, this.annotatedClasses);
             return connected;
         } catch (Exception ex) {
             this.logger.log(Level.WARNING, "Failed to connect to database: " + ex.getMessage(), ex);

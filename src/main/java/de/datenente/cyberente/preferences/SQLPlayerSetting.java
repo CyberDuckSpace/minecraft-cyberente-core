@@ -23,8 +23,10 @@
  */
 package de.datenente.cyberente.preferences;
 
+import de.datenente.cyberente.hibernate.DataOf;
 import de.datenente.cyberente.hibernate.Scoped;
 import de.datenente.cyberente.hibernate.SharedColumns;
+import de.datenente.cyberente.serverdata.DataKind;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -34,6 +36,7 @@ import java.io.Serializable;
 import java.util.Objects;
 
 /** What a player chose for one {@link Setting}. Only describes the table, {@link SettingTable} works on it with SQL. */
+@DataOf(DataKind.SETTINGS)
 @Entity
 @Table(name = "player_settings")
 @IdClass(SQLPlayerSetting.Key.class)

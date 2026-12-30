@@ -23,7 +23,9 @@
  */
 package de.datenente.cyberente.hibernate.mappings;
 
+import de.datenente.cyberente.hibernate.DataOf;
 import de.datenente.cyberente.hibernate.Scoped;
+import de.datenente.cyberente.serverdata.DataKind;
 import de.datenente.cyberente.utils.hibernate.TimestampEntity;
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -34,6 +36,7 @@ import lombok.Setter;
 @NoArgsConstructor
 @Getter
 @Setter
+@DataOf(value = DataKind.INVENTORIES, copy = false)
 @Entity
 @Table(
         name = "inventory_copies",

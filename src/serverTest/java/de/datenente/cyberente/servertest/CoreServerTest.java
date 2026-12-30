@@ -26,10 +26,13 @@ package de.datenente.cyberente.servertest;
 import de.datenente.cyberente.commands.brigadier.BrigadierCommands;
 import de.datenente.cyberente.core.CoreFeature;
 import de.datenente.cyberente.core.CyberEnteCore;
+import de.datenente.cyberente.hibernate.ScopeMoves;
 import de.datenente.cyberente.hibernate.database.PlayerDatabase;
 import de.datenente.cyberente.hibernate.database.PlayerStats;
 import de.datenente.cyberente.hibernate.mappings.SQLPlayer;
+import de.datenente.cyberente.hibernate.mappings.SQLPlayerStats;
 import de.datenente.cyberente.menu.MenuStyle;
+import de.datenente.cyberente.serverdata.DataScopes;
 import de.datenente.cyberente.utils.serialization.NbtInventory;
 import de.datenente.cyberente.utils.worlds.CustomWorldCreator;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
@@ -39,6 +42,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.bukkit.GameRule;
 import org.bukkit.GameRules;
@@ -109,6 +113,7 @@ public final class CoreServerTest extends ServerTestPlugin {
         }
         check("a player is saved", () -> savesPlayer(core));
         check("playtime and deaths count per server, with the sum of all", () -> countsStatsPerServer(core));
+        check("a new group gets only the rows it is missing", () -> copiesIntoANewGroup(core));
         MoneyChecks money = new MoneyChecks(core);
         check("a booking changes balance and log", money::books);
         check("nobody gets below 0 or above the limit", money::keepsTheLimits);
@@ -243,6 +248,47 @@ public final class CoreServerTest extends ServerTestPlugin {
                         .setParameter("uuid", id.toString())
                         .getSingleResult()));
         isTrue(saved == 0, "the copy was saved into players");
+    }
+
+    private void copiesIntoANewGroup(CyberEnteCore core) throws Exception {
+        PlayerDatabase players = core.getDatabases().getPlayerDatabase();
+        String server = core.getCoreConfig().getServerId();
+        UUID mine = UUID.randomUUID();
+        UUID both = UUID.randomUUID();
+        await(players.supplyAsync(
+                "add stats before the group",
+                session -> session.createNativeMutationQuery("INSERT INTO player_stats (scope, playerUuid, playtime,"
+                                + " deaths) VALUES (:server, :mine, 7, 1), (:server, :both, 3, 3),"
+                                + " ('group:copy', :both, 50, 0)")
+                        .setParameter("server", server)
+                        .setParameter("mine", mine.toString())
+                        .setParameter("both", both.toString())
+                        .executeUpdate()));
+        Path file = Files.createTempFile("data-keys", ".json");
+        Files.delete(file);
+        List<Class<?>> stats = List.of(SQLPlayerStats.class);
+        ScopeMoves before = new ScopeMoves(file, DataScopes.of(server, Map.of()), getLogger());
+        await(players.supplyAsync("remember the key", session -> {
+            session.doWork(connection -> before.run(connection, stats));
+            return null;
+        }));
+        ScopeMoves after = new ScopeMoves(file, DataScopes.of(server, Map.of("copy", List.of("stats"))), getLogger());
+        await(players.supplyAsync("change the key", session -> {
+            session.doWork(connection -> after.run(connection, stats));
+            return null;
+        }));
+        List<Object[]> rows = await(players.supplyAsync(
+                "read the group",
+                session -> session.createNativeQuery(
+                                "SELECT playerUuid, playtime FROM player_stats WHERE scope = 'group:copy'"
+                                        + " AND playerUuid IN (:players) ORDER BY playtime",
+                                Object[].class)
+                        .setParameterList("players", List.of(mine.toString(), both.toString()))
+                        .getResultList()));
+        isTrue(rows.size() == 2, "rows in the group: " + rows.size());
+        isTrue(((Number) rows.get(0)[1]).longValue() == 7, "the missing row was not copied");
+        isTrue(((Number) rows.get(1)[1]).longValue() == 50, "the group lost its own row");
+        isTrue(Files.readString(file).contains("group:copy"), "the new key is not remembered");
     }
 
     private void startsWorldsWithoutVisitors() throws Exception {

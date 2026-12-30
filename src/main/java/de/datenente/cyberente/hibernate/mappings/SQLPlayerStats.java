@@ -23,7 +23,9 @@
  */
 package de.datenente.cyberente.hibernate.mappings;
 
+import de.datenente.cyberente.hibernate.DataOf;
 import de.datenente.cyberente.hibernate.Scoped;
+import de.datenente.cyberente.serverdata.DataKind;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -39,6 +41,7 @@ import lombok.NoArgsConstructor;
  */
 @Getter
 @NoArgsConstructor
+@DataOf(DataKind.STATS)
 @Entity
 @Table(name = "player_stats")
 @IdClass(SQLPlayerStats.Key.class)

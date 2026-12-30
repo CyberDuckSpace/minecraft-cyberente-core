@@ -23,7 +23,9 @@
  */
 package de.datenente.cyberente.money;
 
+import de.datenente.cyberente.hibernate.DataOf;
 import de.datenente.cyberente.hibernate.Scoped;
+import de.datenente.cyberente.serverdata.DataKind;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -42,6 +44,7 @@ import lombok.NoArgsConstructor;
  */
 @Getter
 @NoArgsConstructor
+@DataOf(DataKind.BANK)
 @Entity
 @Table(name = "money_accounts", indexes = @Index(name = "money_accounts_balance", columnList = "balance"))
 @IdClass(SQLMoneyAccount.Key.class)

@@ -29,6 +29,7 @@ import de.datenente.cyberente.configuration.WorldsConfig;
 import de.datenente.cyberente.features.SwitchBoard;
 import de.datenente.cyberente.features.Switches;
 import de.datenente.cyberente.hibernate.Databases;
+import de.datenente.cyberente.hibernate.ScopeMoves;
 import de.datenente.cyberente.inventories.GroupInventories;
 import de.datenente.cyberente.inventories.GroupInventoryListener;
 import de.datenente.cyberente.inventories.LockedItemsListener;
@@ -70,6 +71,7 @@ import de.datenente.cyberente.root.VersionSubcommand;
 import de.datenente.cyberente.scheduler.PaperFoliaTaskScheduler;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import de.datenente.cyberente.serverdata.DataKind;
+import de.datenente.cyberente.serverdata.DataScopes;
 import de.datenente.cyberente.settings.MenuAreas;
 import de.datenente.cyberente.settings.PlayerSettings;
 import de.datenente.cyberente.settings.SettingsCommand;
@@ -109,6 +111,9 @@ public final class CyberEnteCore extends JavaPlugin {
 
     /** Texts of CyberEnte, which had those of the core before. */
     private static final String OLD_MESSAGES_FILE = "messages.json";
+
+    /** Last key of the data of each table (ADR-074); not for editing. */
+    private static final String SCOPES_FILE = "data-keys" + ".json";
 
     /** For the switches of the core and those of CyberEnte, and for {@code /core}. */
     public static final String FEATURES_PERMISSION = "cyberente.features";
@@ -222,7 +227,13 @@ public final class CyberEnteCore extends JavaPlugin {
         this.switches = new Switches<>(CoreFeature.class, this.coreConfig);
         this.mySQLConfig = new MySQLConfig(logger, dataFolder);
 
-        this.databases = new Databases(logger, this.mySQLConfig, this.taskScheduler, this.coreConfig.getDataScopes());
+        DataScopes scopes = this.coreConfig.getDataScopes();
+        this.databases = new Databases(
+                logger,
+                this.mySQLConfig,
+                this.taskScheduler,
+                scopes,
+                new ScopeMoves(dataFolder.resolve(SCOPES_FILE), scopes, logger));
         this.shutdown.add("database", this.databases::close);
         this.databases.openDatabaseConnection();
         this.databases.startDatabaseConnectTask();

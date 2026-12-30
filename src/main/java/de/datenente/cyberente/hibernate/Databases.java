@@ -92,13 +92,22 @@ public class Databases {
     final MySQLConfig mySQLConfig;
     final TaskScheduler scheduler;
 
-    /** @param scopes keys of the data of this server (ADR-074) */
-    public Databases(Logger logger, MySQLConfig mySQLConfig, TaskScheduler scheduler, DataScopes scopes) {
+    /** Shared by all connections: copies rows after a change of {@code sync}. */
+    private final ScopeMoves scopeMoves;
+
+    /**
+     * @param scopes keys of the data of this server (ADR-074)
+     * @param scopeMoves copies rows after a change of the keys
+     */
+    public Databases(
+            Logger logger, MySQLConfig mySQLConfig, TaskScheduler scheduler, DataScopes scopes, ScopeMoves scopeMoves) {
+        this.scopeMoves = scopeMoves;
         String inventoryScope = scopes.key(DataKind.INVENTORIES);
         this.logger = logger;
         this.mySQLConfig = mySQLConfig;
         this.scheduler = scheduler;
         this.hibernateConnection = new HibernateConnection(logger);
+        this.hibernateConnection.setScopeMoves(scopeMoves);
         this.executor = Executors.newFixedThreadPool(EXECUTOR_THREADS, new DatabaseThreadFactory());
         this.playerDatabase = new PlayerDatabase(this.hibernateConnection, this.executor, scopes.key(DataKind.STATS));
         this.homeDatabase = new HomeDatabase(this.hibernateConnection, this.executor, scopes.key(DataKind.HOMES));
@@ -137,6 +146,7 @@ public class Databases {
         HibernateConnection connection =
                 new HibernateConnection(plugin.getLogger(), plugin.getClass().getClassLoader());
         for (Class<?> entity : entities) connection.addAnnotatedClass(entity);
+        connection.setScopeMoves(this.scopeMoves);
         PluginDatabase database = new PluginDatabase(connection, new SharedExecutor(this.executor));
         pool(name).add(connection);
         this.pluginDatabases.add(database);

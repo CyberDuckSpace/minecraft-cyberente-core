@@ -23,9 +23,11 @@
  */
 package de.datenente.cyberente.hibernate.mappings;
 
+import de.datenente.cyberente.hibernate.DataOf;
 import de.datenente.cyberente.hibernate.Scoped;
 import de.datenente.cyberente.inventories.EditState;
 import de.datenente.cyberente.inventories.ItemContainer;
+import de.datenente.cyberente.serverdata.DataKind;
 import de.datenente.cyberente.utils.hibernate.TimestampEntity;
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -37,6 +39,7 @@ import org.jspecify.annotations.Nullable;
 @NoArgsConstructor
 @Getter
 @Setter
+@DataOf(value = DataKind.INVENTORIES, copy = false)
 @Entity
 @Table(
         name = "inventory_edits",

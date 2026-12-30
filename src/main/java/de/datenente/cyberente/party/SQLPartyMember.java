@@ -23,8 +23,10 @@
  */
 package de.datenente.cyberente.party;
 
+import de.datenente.cyberente.hibernate.DataOf;
 import de.datenente.cyberente.hibernate.Scoped;
 import de.datenente.cyberente.hibernate.SharedColumns;
+import de.datenente.cyberente.serverdata.DataKind;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -36,6 +38,7 @@ import java.time.LocalDateTime;
 import java.util.Objects;
 
 /** A player in a party; the key makes sure that nobody is in two. Only describes the table, see {@link SQLParty}. */
+@DataOf(value = DataKind.PARTY, copy = false)
 @Entity
 @Table(name = "party_members", indexes = @Index(name = "party_members_party", columnList = "partyId"))
 @IdClass(SQLPartyMember.Key.class)
