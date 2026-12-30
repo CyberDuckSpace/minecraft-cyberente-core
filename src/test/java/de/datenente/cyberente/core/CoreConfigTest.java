@@ -28,6 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import de.datenente.cyberente.money.MoneySettings;
+import de.datenente.cyberente.network.NetworkServer;
 import de.datenente.cyberente.network.NetworkSettings;
 import de.datenente.cyberente.network.ServerAddress;
 import de.datenente.cyberente.restart.RestartMode;
@@ -36,6 +37,7 @@ import de.datenente.cyberente.serverdata.DataScopes;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 import java.util.logging.Logger;
 import org.junit.jupiter.api.Test;
@@ -198,6 +200,8 @@ class CoreConfigTest {
                 new NetworkSettings(
                         true,
                         "cyberente",
+                        config.getServerId(),
+                        Map.of("bank", List.of("bank"), "whitelist", List.of("whitelist")),
                         new ServerAddress("mc.example.org", 27010),
                         new ServerAddress("mc.example.org", 27013),
                         true,
@@ -244,5 +248,28 @@ class CoreConfigTest {
         DataScopes scopes = new CoreConfig(LOGGER, folder, folder.resolveSibling("CyberEnte")).getDataScopes();
         assertTrue(scopes.isShared(DataKind.BANK));
         assertFalse(scopes.isShared(DataKind.WHITELIST));
+    }
+
+    @Test
+    void theOtherServersAreRemembered(@TempDir Path folder) throws IOException {
+        CoreConfig config = new CoreConfig(LOGGER, folder, folder.resolveSibling("CyberEnte"));
+        ServerAddress none = new ServerAddress("", 0);
+        NetworkServer space = new NetworkServer(
+                "space",
+                "b71d04aa-2c3e-4f5a-8b6c-7d8e9f0a1b2c",
+                Map.of("bank", List.of("bank")),
+                none,
+                none,
+                true,
+                true,
+                0,
+                20,
+                Map.of());
+        NetworkServer self =
+                new NetworkServer("server", config.getServerId(), Map.of(), none, none, true, true, 0, 20, Map.of());
+        config.rememberServers(List.of(self, space));
+        String saved = Files.readString(folder.resolve(CoreConfig.FILE_NAME));
+        assertTrue(saved.contains("b71d04aa-2c3e-4f5a-8b6c-7d8e9f0a1b2c"), saved);
+        assertEquals(1, saved.split("\"name\": \"space\"").length - 1, "only the others");
     }
 }

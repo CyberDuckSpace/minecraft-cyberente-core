@@ -78,7 +78,7 @@ class ServerMenuTest {
         ServerAddress address = new ServerAddress("host", 1);
         Map<UUID, String> names = new LinkedHashMap<>();
         for (int i = players; i > 0; i--) names.put(new UUID(0, i), "P" + i);
-        return new NetworkServer(name, address, address, true, true, players, 20, names);
+        return new NetworkServer(name, "", Map.of(), address, address, true, true, players, 20, names);
     }
 
     private Menu shown() {

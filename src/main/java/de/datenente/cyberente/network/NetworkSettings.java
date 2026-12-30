@@ -23,10 +23,15 @@
  */
 package de.datenente.cyberente.network;
 
+import java.util.List;
+import java.util.Map;
+
 /**
  * {@code network} of {@code config.json}.
  *
  * @param server name of this server
+ * @param serverId id of this server, the key of its own data
+ * @param sync group → kinds of data, as this server shares them
  * @param java address for Java players
  * @param bedrock address for Bedrock players
  * @param playerList names of the players in the list, not only their number
@@ -36,6 +41,8 @@ package de.datenente.cyberente.network;
 public record NetworkSettings(
         boolean enabled,
         String server,
+        String serverId,
+        Map<String, List<String>> sync,
         ServerAddress java,
         ServerAddress bedrock,
         boolean chat,

@@ -68,6 +68,7 @@ final class NetworkLink {
     private final Outbox outbox;
     private final Supplier<LocalServer> local;
     private final Consumer<List<NetworkMessage>> onMessages;
+    private final Consumer<List<NetworkServer>> onServers;
 
     private final AtomicBoolean playersChanged = new AtomicBoolean(true);
     private final Map<UUID, Long> elsewhere = new ConcurrentHashMap<>();
@@ -93,7 +94,8 @@ final class NetworkLink {
             NetworkDatabase database,
             Outbox outbox,
             Supplier<LocalServer> local,
-            Consumer<List<NetworkMessage>> onMessages) {
+            Consumer<List<NetworkMessage>> onMessages,
+            Consumer<List<NetworkServer>> onServers) {
         this.logger = logger;
         this.settings = settings;
         this.connection = connection;
@@ -101,6 +103,7 @@ final class NetworkLink {
         this.outbox = outbox;
         this.local = local;
         this.onMessages = onMessages;
+        this.onServers = onServers;
     }
 
     // region State, from any thread
@@ -198,6 +201,7 @@ final class NetworkLink {
             if (server.name().equals(this.settings.server())) continue;
             server.players().keySet().forEach(player -> this.elsewhere.put(player, this.listedAt));
         }
+        this.onServers.accept(this.servers);
     }
     // endregion
 

@@ -60,7 +60,8 @@ class ServerGuideTest {
     private void server(boolean online) {
         ServerAddress address = new ServerAddress("host", 1);
         when(this.network.servers())
-                .thenReturn(List.of(new NetworkServer("space", address, address, true, online, 3, 20, Map.of())));
+                .thenReturn(List.of(
+                        new NetworkServer("space", "", Map.of(), address, address, true, online, 3, 20, Map.of())));
     }
 
     private static String plain(Component text) {

@@ -50,7 +50,7 @@ Beispiel mit zwei Servern, `survival` und `kreativ`, auf einer MariaDB.
 | `server.features.switching` | `true` | `/server tp <name>`, Menü und NPCs auf diesem Server |
 | `server.features.switchEffect` | `true` | Funken und Ton vor dem Wechsel |
 | `server.sync` | Bank und Whitelist | Welche Daten dieser Server mit anderen teilt, siehe unten |
-| `servers` | leer | Die anderen Server mit Name, ID und `sync`, nur zum Nachschauen |
+| `servers` | von Core gefüllt | Die anderen Server mit Name, ID und `sync`, wie sie sich im Netzwerk melden. Nur zum Nachschauen, Änderungen schreibt Core wieder über |
 
 ## Daten teilen
 
@@ -68,6 +68,7 @@ Haben zwei Server dieselbe Datenart in einer Gruppe mit demselben Namen, teilen 
 Datenarten: `inventories`, `homes`, `friends`, `party`, `settings`, `stats`, `wallet`, `bank` (mit Auktion, Rennen und Auszahlungen von Space),
 `missions`, `space` (Flaggen, Lager, Truhen, Fracht, Fahrzeuge) und `whitelist`. Gruppennamen: `A-Z`, `a-z`, `0-9`, `_`, `-`. Steht eine Datenart in zwei
 Gruppen, gilt die erste, Unbekanntes wird übersprungen; beides steht im Log. Wer eine Gruppe umbenennt, sieht die Daten der alten nicht mehr.
+Hat ein anderer Server dieselbe Gruppe mit anderen Datenarten oder dieselbe ID (kopierter Server), warnt Core im Log.
 Welche Daten die Plugins schon so speichern, steht in [ADR-074](https://github.com/keksgauner/minecraft-cyberente/blob/master/docs/decisions.md).
 
 Änderungen gelten nach einem Neustart.

@@ -28,6 +28,7 @@ import com.google.gson.JsonObject;
 import de.datenente.cyberente.configuration.BoundedConfig;
 import de.datenente.cyberente.features.SwitchStore;
 import de.datenente.cyberente.money.MoneySettings;
+import de.datenente.cyberente.network.NetworkServer;
 import de.datenente.cyberente.network.NetworkSettings;
 import de.datenente.cyberente.network.ServerAddress;
 import de.datenente.cyberente.restart.Countdown;
@@ -41,6 +42,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -235,6 +237,28 @@ public final class CoreConfig extends BoundedConfig<CoreObject> implements Switc
         return this.getStorage().getNetwork().getServer().getId();
     }
 
+    /**
+     * Keeps {@code network.servers} as the network knows them, saved only if something changed.
+     *
+     * @param servers all servers of the network, this one too
+     */
+    public synchronized void rememberServers(List<NetworkServer> servers) {
+        String own = getServerName();
+        List<CoreObject.OtherServer> others = new ArrayList<>();
+        for (NetworkServer server : servers) {
+            if (server.name().equals(own)) continue;
+            CoreObject.OtherServer other = new CoreObject.OtherServer();
+            other.setName(server.name());
+            other.setId(server.id());
+            other.setSync(new LinkedHashMap<>(server.sync()));
+            others.add(other);
+        }
+        CoreObject.Network network = this.getStorage().getNetwork();
+        if (this.getGson().toJson(others).equals(this.getGson().toJson(network.getServers()))) return;
+        network.setServers(others);
+        this.save();
+    }
+
     /** Under which key each kind of data is saved; problems in {@code sync} are logged once. */
     public DataScopes getDataScopes() {
         CoreObject.Server server = this.getStorage().getNetwork().getServer();
@@ -282,6 +306,8 @@ public final class CoreConfig extends BoundedConfig<CoreObject> implements Switc
         return new NetworkSettings(
                 network.isEnabled(),
                 getServerName(),
+                server.getId(),
+                Map.copyOf(server.getSync()),
                 new ServerAddress(host, port),
                 new ServerAddress(bedrockHost.isEmpty() ? host : bedrockHost, bedrockPort),
                 features.isSharedChat(),

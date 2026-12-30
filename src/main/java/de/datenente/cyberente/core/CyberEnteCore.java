@@ -299,6 +299,7 @@ public final class CyberEnteCore extends JavaPlugin {
                 this.coreConfig.getNetworkSettings().enabled() ? getTravelMenus() : this.menus,
                 this.bedrockPlayers,
                 this.playerNames);
+        this.network.onServers(this.coreConfig::rememberServers);
         this.network.start(this.npcs);
         this.shutdown.add("network", this.network::stop);
         if (this.switches.isOn(CoreFeature.PARTY)) startParties();
