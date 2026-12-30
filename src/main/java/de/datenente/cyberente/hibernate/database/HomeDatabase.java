@@ -57,7 +57,12 @@ public class HomeDatabase implements HibernateDatabase {
     @Getter(AccessLevel.NONE)
     final Map<UUID, List<String>> homeNameCache = new ConcurrentHashMap<>();
 
-    public HomeDatabase(final HibernateConnection hibernateConnection, final Executor executor) {
+    /** Key of the homes of this server (ADR-074). */
+    private final String scope;
+
+    /** @param scope key of the homes of this server, from {@code DataScopes} (ADR-074) */
+    public HomeDatabase(final HibernateConnection hibernateConnection, final Executor executor, final String scope) {
+        this.scope = scope;
         this.hibernateConnection = hibernateConnection;
         this.executor = executor;
         this.getHibernateConnection().addAnnotatedClass(SQLHome.class);
@@ -100,15 +105,17 @@ public class HomeDatabase implements HibernateDatabase {
             }
 
             final long count = session.createSelectionQuery(
-                            "select count(h) from SQLHome h where h.playerUuid = :playerUuid", Long.class)
+                            "select count(h) from SQLHome h where h.scope = :scope and h.playerUuid = :playerUuid",
+                            Long.class)
+                    .setParameter("scope", this.scope)
                     .setParameter("playerUuid", playerUuid.toString())
                     .getSingleResult();
             if (count >= maxHomes) {
                 return SetHomeResult.LIMIT_REACHED;
             }
 
-            session.persist(
-                    new SQLHome(playerUuid.toString(), normalizeHomeName(homeName), worldName, x, y, z, yaw, pitch));
+            session.persist(new SQLHome(
+                    this.scope, playerUuid.toString(), normalizeHomeName(homeName), worldName, x, y, z, yaw, pitch));
             return SetHomeResult.CREATED;
         });
         result.thenRun(() -> this.reloadCachedHomeNames(playerUuid));
@@ -120,7 +127,9 @@ public class HomeDatabase implements HibernateDatabase {
         final CompletableFuture<Boolean> result = this.supplyAsync(
                 "delete home",
                 session -> session.createMutationQuery(
-                                        "delete from SQLHome h where h.playerUuid = :playerUuid and h.homeName = :homeName")
+                                        "delete from SQLHome h where h.scope = :scope and h.playerUuid = :playerUuid"
+                                                + " and h.homeName = :homeName")
+                                .setParameter("scope", this.scope)
                                 .setParameter("playerUuid", playerUuid.toString())
                                 .setParameter("homeName", normalizeHomeName(homeName))
                                 .executeUpdate()
@@ -165,14 +174,16 @@ public class HomeDatabase implements HibernateDatabase {
                 });
     }
 
-    static List<SQLHome> findHomes(final Session session, final UUID playerUuid) {
+    List<SQLHome> findHomes(final Session session, final UUID playerUuid) {
         return session.createNamedQuery(SQLHome.HQL_GET_LIST_BY_PLAYER_UUID, SQLHome.class)
+                .setParameter("scope", this.scope)
                 .setParameter("playerUuid", playerUuid.toString())
                 .getResultList();
     }
 
-    static Optional<SQLHome> findHome(final Session session, final UUID playerUuid, final String homeName) {
+    Optional<SQLHome> findHome(final Session session, final UUID playerUuid, final String homeName) {
         return session.createNamedQuery(SQLHome.HQL_GET_SEARCH_BY_PLAYER_AND_NAME, SQLHome.class)
+                .setParameter("scope", this.scope)
                 .setParameter("playerUuid", playerUuid.toString())
                 .setParameter("homeName", normalizeHomeName(homeName))
                 .setMaxResults(1)

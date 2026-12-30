@@ -101,7 +101,7 @@ public class Databases {
         this.hibernateConnection = new HibernateConnection(logger);
         this.executor = Executors.newFixedThreadPool(EXECUTOR_THREADS, new DatabaseThreadFactory());
         this.playerDatabase = new PlayerDatabase(this.hibernateConnection, this.executor, scopes.key(DataKind.STATS));
-        this.homeDatabase = new HomeDatabase(this.hibernateConnection, this.executor);
+        this.homeDatabase = new HomeDatabase(this.hibernateConnection, this.executor, scopes.key(DataKind.HOMES));
         this.groupInventoryDatabase = new GroupInventoryDatabase(this.hibernateConnection, inventoryScope);
         this.inventoryEditDatabase = new InventoryEditDatabase(this.hibernateConnection, inventoryScope);
     }

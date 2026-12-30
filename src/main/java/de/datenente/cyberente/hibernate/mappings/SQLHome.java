@@ -23,6 +23,7 @@
  */
 package de.datenente.cyberente.hibernate.mappings;
 
+import de.datenente.cyberente.hibernate.Scoped;
 import de.datenente.cyberente.utils.hibernate.TimestampEntity;
 import jakarta.persistence.*;
 import jakarta.persistence.metamodel.StaticMetamodel;
@@ -40,21 +41,23 @@ import lombok.Setter;
         uniqueConstraints = {
             @UniqueConstraint(
                     name = "uk_homes_player_name",
-                    columnNames = {"playerUuid", "homeName"})
+                    columnNames = {"scope", "playerUuid", "homeName"})
         })
 @NamedQuery(
         name = SQLHome.HQL_GET_SEARCH_BY_PLAYER_AND_NAME,
-        query = "FROM SQLHome sqlHome WHERE sqlHome.playerUuid = :playerUuid AND sqlHome.homeName = :homeName")
+        query = "FROM SQLHome sqlHome WHERE sqlHome.scope = :scope AND sqlHome.playerUuid = :playerUuid"
+                + " AND sqlHome.homeName = :homeName")
 @NamedQuery(
         name = SQLHome.HQL_GET_LIST_BY_PLAYER_UUID,
-        query = "FROM SQLHome sqlHome WHERE sqlHome.playerUuid = :playerUuid")
+        query = "FROM SQLHome sqlHome WHERE sqlHome.scope = :scope AND sqlHome.playerUuid = :playerUuid")
 @StaticMetamodel(SQLHome.class)
-public class SQLHome extends TimestampEntity implements Serializable {
+public class SQLHome extends TimestampEntity implements Serializable, Scoped {
 
     public static final String HQL_GET_SEARCH_BY_PLAYER_AND_NAME = "@HQL_GET_SQLHOME_SEARCH_BY_PLAYER_AND_NAME";
     public static final String HQL_GET_LIST_BY_PLAYER_UUID = "@HQL_GET_SQLHOME_LIST_BY_PLAYER_UUID";
 
     public SQLHome(
+            final String scope,
             final String playerUuid,
             final String homeName,
             final String worldName,
@@ -63,6 +66,7 @@ public class SQLHome extends TimestampEntity implements Serializable {
             final double z,
             final float yaw,
             final float pitch) {
+        this.scope = scope;
         this.playerUuid = playerUuid;
         this.homeName = homeName;
         this.worldName = worldName;
@@ -76,6 +80,10 @@ public class SQLHome extends TimestampEntity implements Serializable {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     Long id;
+
+    /** {@link Scoped}: server or group whose homes these are (ADR-074). */
+    @Column(nullable = false, length = Scoped.LENGTH)
+    String scope;
 
     @Column(nullable = false)
     String playerUuid;
