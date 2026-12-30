@@ -27,12 +27,18 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import de.datenente.cyberente.utils.worlds.WorldType;
 import de.datenente.cyberente.utils.worlds.WorldTypes;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.logging.Handler;
+import java.util.logging.LogRecord;
 import java.util.logging.Logger;
 import org.bukkit.World;
 import org.junit.jupiter.api.Test;
@@ -125,5 +131,93 @@ class WorldsConfigTest {
         WorldsConfig config = config(folder, "{}");
         assertFalse(config.setRandomRecipes("world", true, null));
         assertFalse(config.hasRandomRecipes("world"));
+    }
+
+    static JsonObject writtenTree(Path folder) throws IOException {
+        return JsonParser.parseString(written(folder)).getAsJsonObject();
+    }
+
+    @Test
+    void liveFileIsUpgradedAndKeepsItsWorlds(@TempDir Path folder) throws IOException {
+        WorldsConfig config = config(folder, WorldsConfigUpgradeTest.LIVE);
+
+        assertTrue(config.hasRandomRecipes("mars"));
+        assertFalse(config.hasRandomRecipes("moon"));
+        assertEquals(7, config.getWorlds().size());
+        assertEquals(1234L, config.getWorld("mars").getRecipeSeed());
+        assertEquals(World.Environment.THE_END, config.getWorld("end").getEnvironment());
+
+        JsonObject file = writtenTree(folder);
+        assertEquals(1, file.get("configVersion").getAsInt());
+        assertEquals(WorldsConfigUpgradeTest.names("mars"), file.get("randomRecipes"));
+        assertFalse(written(folder).contains("\"randomRecipes\": false"), written(folder));
+        assertTrue(new WorldsConfig(LOGGER, folder, WorldTypes.bundled()).hasRandomRecipes("mars"));
+    }
+
+    @Test
+    void emptyFileGetsTheNewLayout(@TempDir Path folder) throws IOException {
+        WorldsConfig config = config(folder, "{\"worlds\": {}, \"worldGroups\": {}}");
+
+        assertTrue(config.getWorlds().isEmpty());
+        JsonObject file = writtenTree(folder);
+        assertEquals(1, file.get("configVersion").getAsInt());
+        assertTrue(file.getAsJsonArray("randomRecipes").isEmpty());
+    }
+
+    @Test
+    void newFileGetsTheNewLayout(@TempDir Path folder) throws IOException {
+        new WorldsConfig(LOGGER, folder, WorldTypes.bundled());
+
+        assertEquals(1, writtenTree(folder).get("configVersion").getAsInt());
+    }
+
+    @Test
+    void upgradedFileKeepsItsValuesAndUnknownNamesAreLoggedOnce(@TempDir Path folder) throws IOException {
+        String json = "{\"configVersion\": 1, \"worlds\": {\"chaos\": {\"environment\": \"NORMAL\"},"
+                + " \"calm\": {\"environment\": \"NORMAL\", \"randomRecipes\": true}},"
+                + " \"randomRecipes\": [\"chaos\", \"gone\"], \"worldGroups\": {\"chaos\": [\"chaos\"]}}";
+        List<String> warnings = new ArrayList<>();
+        Logger logger = Logger.getLogger(WorldsConfigTest.class.getName() + ".unknown");
+        logger.setUseParentHandlers(false);
+        logger.addHandler(new Handler() {
+            @Override
+            public void publish(LogRecord logRecord) {
+                warnings.add(logRecord.getMessage());
+            }
+
+            @Override
+            public void flush() {}
+
+            @Override
+            public void close() {}
+        });
+        Files.writeString(folder.resolve(WorldsConfig.FILE_NAME), json, StandardCharsets.UTF_8);
+
+        WorldsConfig config = new WorldsConfig(logger, folder, WorldTypes.bundled());
+
+        assertTrue(config.hasRandomRecipes("chaos"));
+        assertFalse(config.hasRandomRecipes("calm"), "the old switch counts no more");
+        assertFalse(config.hasRandomRecipes("gone"), "not a world");
+        assertEquals(
+                WorldsConfigUpgradeTest.names("chaos", "gone"),
+                writtenTree(folder).get("randomRecipes"));
+        assertEquals(1, warnings.size(), warnings.toString());
+        assertTrue(warnings.getFirst().contains("gone"), warnings.toString());
+    }
+
+    @Test
+    void switchingOffOrRemovingTheWorldEmptiesTheList(@TempDir Path folder) throws IOException {
+        WorldsConfig config = config(
+                folder,
+                "{\"configVersion\": 1, \"worlds\": {\"a\": {\"environment\": \"NORMAL\"},"
+                        + " \"b\": {\"environment\": \"NORMAL\"}}, \"randomRecipes\": [\"a\", \"b\"]}");
+
+        assertTrue(config.setRandomRecipes("a", true, null));
+        assertEquals(
+                WorldsConfigUpgradeTest.names("a", "b"), writtenTree(folder).get("randomRecipes"));
+        assertTrue(config.setRandomRecipes("a", false, null));
+        config.removeWorld("b");
+
+        assertTrue(writtenTree(folder).getAsJsonArray("randomRecipes").isEmpty(), written(folder));
     }
 }

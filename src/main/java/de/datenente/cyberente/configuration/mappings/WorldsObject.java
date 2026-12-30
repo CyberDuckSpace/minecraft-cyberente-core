@@ -23,6 +23,7 @@
  */
 package de.datenente.cyberente.configuration.mappings;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import lombok.AllArgsConstructor;
@@ -36,7 +37,14 @@ import org.jspecify.annotations.Nullable;
 @Getter
 @Setter
 public class WorldsObject {
+    /** Layout of the file, see {@code WorldsConfigUpgrade}. */
+    int configVersion;
+
     HashMap<String, Worlds> worlds = new HashMap<>(); // World Name
+
+    /** Worlds where crafting gives other items ({@code /recipes} of CyberEnte-Space). */
+    List<String> randomRecipes = new ArrayList<>();
+
     HashMap<String, List<String>> worldGroups = new HashMap<>();
     // Settings (feature switches, flag limits, restart mode) are in config.json since 3.8.0 (PluginConfig); the old
     // keys and an old "updater" key are ignored here and removed on the next save.
@@ -74,9 +82,6 @@ public class WorldsObject {
         @Nullable String generator;
 
         World.Environment environment;
-
-        /** Crafting gives other items in this world ({@code /recipes} of CyberEnte-Space). */
-        boolean randomRecipes;
 
         /** Seed of the swapped recipes; null = the seed of the world. */
         @Nullable Long recipeSeed;
