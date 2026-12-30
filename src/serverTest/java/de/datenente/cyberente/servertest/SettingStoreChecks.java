@@ -23,6 +23,7 @@
  */
 package de.datenente.cyberente.servertest;
 
+import de.datenente.cyberente.serverdata.DataKind;
 import de.datenente.cyberente.core.CyberEnteCore;
 import de.datenente.cyberente.hibernate.PluginDatabase;
 import de.datenente.cyberente.preferences.Setting;
@@ -52,7 +53,8 @@ final class SettingStoreChecks {
     private SettingStore server() {
         PluginDatabase database = this.core.getDatabases().openShared("", this.test, SettingTable.ENTITIES);
         SettingStore store =
-                new SettingStore(this.test.getLogger(), this.core.getTaskScheduler(), new SettingTable(database));
+                new SettingStore(this.test.getLogger(), this.core.getTaskScheduler(), new SettingTable(
+                        database, this.core.getCoreConfig().getDataScopes().key(DataKind.SETTINGS)));
         store.add(COLOR);
         return store;
     }

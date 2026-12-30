@@ -249,7 +249,8 @@ public final class CyberEnteCore extends JavaPlugin {
                 logger,
                 this.taskScheduler,
                 new SettingTable(
-                        this.databases.openShared(this.coreConfig.getSharedDatabase(), this, SettingTable.ENTITIES)));
+                        this.databases.openShared(this.coreConfig.getSharedDatabase(), this, SettingTable.ENTITIES),
+                        this.coreConfig.getDataScopes().key(DataKind.SETTINGS)));
         listen(this.settingStore);
         this.settingStore.start();
         this.shutdown.add("settings", this.settingStore::stop);

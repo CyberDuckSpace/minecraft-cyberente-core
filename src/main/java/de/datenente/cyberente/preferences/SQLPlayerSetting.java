@@ -23,6 +23,7 @@
  */
 package de.datenente.cyberente.preferences;
 
+import de.datenente.cyberente.hibernate.Scoped;
 import de.datenente.cyberente.hibernate.SharedColumns;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -36,7 +37,11 @@ import java.util.Objects;
 @Entity
 @Table(name = "player_settings")
 @IdClass(SQLPlayerSetting.Key.class)
-public class SQLPlayerSetting {
+public class SQLPlayerSetting implements Scoped {
+
+    @Id
+    @Column(length = Scoped.LENGTH)
+    String scope;
 
     @Id
     @Column(columnDefinition = SharedColumns.UUID)
@@ -57,19 +62,21 @@ public class SQLPlayerSetting {
     /** The primary key. */
     public static class Key implements Serializable {
 
+        String scope;
         String playerUuid;
         String setting;
 
         @Override
         public boolean equals(Object other) {
             return other instanceof Key key
+                    && Objects.equals(this.scope, key.scope)
                     && Objects.equals(this.playerUuid, key.playerUuid)
                     && Objects.equals(this.setting, key.setting);
         }
 
         @Override
         public int hashCode() {
-            return Objects.hash(this.playerUuid, this.setting);
+            return Objects.hash(this.scope, this.playerUuid, this.setting);
         }
     }
 }
