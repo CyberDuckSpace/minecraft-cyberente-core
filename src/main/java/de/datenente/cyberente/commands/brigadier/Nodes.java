@@ -126,6 +126,24 @@ public final class Nodes {
                 .executes(this::run);
     }
 
+    /**
+     * One word, e.g. a server name; the suggestions are asked for at every tab, so they may change at runtime.
+     *
+     * @param suggestions words for the one who types
+     */
+    public RequiredArgumentBuilder<CommandSourceStack, String> word(
+            String name, Function<CommandSender, Collection<String>> suggestions) {
+        return Commands.argument(name, StringArgumentType.word())
+                .suggests((context, builder) -> {
+                    String beginning = builder.getRemainingLowerCase();
+                    suggestions.apply(context.getSource().getSender()).stream()
+                            .filter(word -> word.toLowerCase(Locale.ROOT).startsWith(beginning))
+                            .forEach(builder::suggest);
+                    return builder.buildFuture();
+                })
+                .executes(this::run);
+    }
+
     /** Without selectors like {@code @a}. */
     static Suggestions names(SuggestionsBuilder typed, Suggestions online, List<String> more) {
         SuggestionsBuilder names = typed.restart();
