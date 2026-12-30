@@ -30,6 +30,8 @@ import de.datenente.cyberente.hibernate.database.InventoryEditDatabase;
 import de.datenente.cyberente.hibernate.database.PlayerDatabase;
 import de.datenente.cyberente.scheduler.TaskHandle;
 import de.datenente.cyberente.scheduler.TaskScheduler;
+import de.datenente.cyberente.serverdata.DataKind;
+import de.datenente.cyberente.serverdata.DataScopes;
 import de.datenente.cyberente.utils.hibernate.HibernateConnection;
 import java.time.Duration;
 import java.util.List;
@@ -90,14 +92,15 @@ public class Databases {
     final MySQLConfig mySQLConfig;
     final TaskScheduler scheduler;
 
-    /** @param inventoryScope key of the inventories of this server, from {@code DataScopes} */
-    public Databases(Logger logger, MySQLConfig mySQLConfig, TaskScheduler scheduler, String inventoryScope) {
+    /** @param scopes keys of the data of this server (ADR-074) */
+    public Databases(Logger logger, MySQLConfig mySQLConfig, TaskScheduler scheduler, DataScopes scopes) {
+        String inventoryScope = scopes.key(DataKind.INVENTORIES);
         this.logger = logger;
         this.mySQLConfig = mySQLConfig;
         this.scheduler = scheduler;
         this.hibernateConnection = new HibernateConnection(logger);
         this.executor = Executors.newFixedThreadPool(EXECUTOR_THREADS, new DatabaseThreadFactory());
-        this.playerDatabase = new PlayerDatabase(this.hibernateConnection, this.executor);
+        this.playerDatabase = new PlayerDatabase(this.hibernateConnection, this.executor, scopes.key(DataKind.STATS));
         this.homeDatabase = new HomeDatabase(this.hibernateConnection, this.executor);
         this.groupInventoryDatabase = new GroupInventoryDatabase(this.hibernateConnection, inventoryScope);
         this.inventoryEditDatabase = new InventoryEditDatabase(this.hibernateConnection, inventoryScope);

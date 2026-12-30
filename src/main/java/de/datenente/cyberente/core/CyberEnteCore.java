@@ -46,6 +46,7 @@ import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.messages.MovedTexts;
 import de.datenente.cyberente.money.CoinItems;
 import de.datenente.cyberente.money.MoneyModule;
+import de.datenente.cyberente.money.MoneyScopes;
 import de.datenente.cyberente.money.MoneyService;
 import de.datenente.cyberente.names.NameModule;
 import de.datenente.cyberente.names.PlayerNames;
@@ -221,11 +222,7 @@ public final class CyberEnteCore extends JavaPlugin {
         this.switches = new Switches<>(CoreFeature.class, this.coreConfig);
         this.mySQLConfig = new MySQLConfig(logger, dataFolder);
 
-        this.databases = new Databases(
-                logger,
-                this.mySQLConfig,
-                this.taskScheduler,
-                this.coreConfig.getDataScopes().key(DataKind.INVENTORIES));
+        this.databases = new Databases(logger, this.mySQLConfig, this.taskScheduler, this.coreConfig.getDataScopes());
         this.shutdown.add("database", this.databases::close);
         this.databases.openDatabaseConnection();
         this.databases.startDatabaseConnectTask();
@@ -365,6 +362,9 @@ public final class CyberEnteCore extends JavaPlugin {
                 this.databases,
                 this.coreConfig.getSharedDatabase(),
                 this.coreConfig.getServerName(),
+                new MoneyScopes(
+                        this.coreConfig.getDataScopes().key(DataKind.WALLET),
+                        this.coreConfig.getDataScopes().key(DataKind.BANK)),
                 this.coreConfig.getMoneySettings(),
                 this.switches.isOn(CoreFeature.COINS),
                 this.taskScheduler,

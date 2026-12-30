@@ -30,6 +30,8 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.Collection;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import javax.sql.DataSource;
@@ -42,34 +44,47 @@ public final class LegacyTables {
 
     private LegacyTables() {}
 
-    /** @param entities all of a connection; only {@link Scoped} ones are looked at */
-    public static void renameOld(DataSource dataSource, Collection<Class<?>> entities, Logger logger) {
+    /** The name a table from before has after {@link #renameOld}. */
+    public static String old(String table) {
+        return Scoped.OLD_PREFIX + table;
+    }
+
+    /**
+     * @param entities all of a connection; only {@link Scoped} ones are looked at
+     * @return the tables this call renamed
+     */
+    public static Set<String> renameOld(DataSource dataSource, Collection<Class<?>> entities, Logger logger) {
+        Set<String> renamed = new HashSet<>();
         try (Connection connection = dataSource.getConnection()) {
             for (Class<?> entity : entities) {
                 if (!Scoped.class.isAssignableFrom(entity)) continue;
                 Table table = entity.getAnnotation(Table.class);
                 if (table == null || table.name().isEmpty()) continue;
-                renameIfOld(connection, table.name(), logger);
+                if (renameIfOld(connection, table.name(), logger)) renamed.add(table.name());
             }
         } catch (SQLException ex) {
             logger.log(Level.WARNING, "Could not look for tables from before: " + ex.getMessage(), ex);
         }
+        return renamed;
     }
 
-    private static void renameIfOld(Connection connection, String name, Logger logger) throws SQLException {
-        if (!exists(connection, name) || hasScope(connection, name)) return;
-        String old = Scoped.OLD_PREFIX + name;
+    /** @return whether this call renamed it */
+    private static boolean renameIfOld(Connection connection, String name, Logger logger) throws SQLException {
+        if (!exists(connection, name) || hasScope(connection, name)) return false;
+        String old = old(name);
         if (exists(connection, old)) {
             logger.severe("Table " + name + " has no column " + Scoped.COLUMN + ", but " + old
                     + " exists already. Nothing renamed; move one of them by hand.");
-            return;
+            return false;
         }
         try (Statement statement = connection.createStatement()) {
             statement.executeUpdate("RENAME TABLE `" + name + "` TO `" + old + "`");
             logger.info("Kept table " + name + " from before as " + old + " (ADR-074), a new one is made.");
+            return true;
         } catch (SQLException ex) {
             // Another server was faster
             if (exists(connection, name) && !hasScope(connection, name)) throw ex;
+            return false;
         }
     }
 

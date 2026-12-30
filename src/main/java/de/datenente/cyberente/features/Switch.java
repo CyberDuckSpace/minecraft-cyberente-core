@@ -23,7 +23,6 @@
  */
 package de.datenente.cyberente.features;
 
-import java.util.Locale;
 import java.util.Optional;
 
 /**
@@ -36,9 +35,9 @@ public interface Switch<S extends Switch<S>> {
     /** The name in the file. */
     String id();
 
-    /** The name in commands: lower case, the client compares the letters. */
+    /** The name in commands, like in the file (camelCase); Brigadier compares the letters exactly. */
     default String word() {
-        return id().toLowerCase(Locale.ROOT);
+        return id();
     }
 
     /** The text that describes it to admins, a few words. */

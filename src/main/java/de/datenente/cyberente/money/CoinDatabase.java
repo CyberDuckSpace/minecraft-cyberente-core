@@ -46,14 +46,15 @@ final class CoinDatabase {
     private final Purse purse;
 
     /**
-     * @param server name of this server, for the log and the wallets
+     * @param server name of this server, for the log and the items
+     * @param scopes where the money of this server is
      * @param bank whether each server has its own wallets
      */
-    CoinDatabase(PluginDatabase database, String server, boolean bank) {
+    CoinDatabase(PluginDatabase database, String server, MoneyScopes scopes, boolean bank) {
         this.transactions = new MoneyTransactions(database);
         this.server = server;
         this.log = new MoneyLog(server);
-        this.purse = Purse.of(server, bank);
+        this.purse = scopes.purse(bank);
     }
 
     /** Takes the money, if somebody pays, and writes the item down. Hand it out only afterwards. */

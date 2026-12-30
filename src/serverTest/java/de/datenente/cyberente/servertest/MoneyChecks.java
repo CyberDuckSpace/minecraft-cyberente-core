@@ -33,6 +33,7 @@ import de.datenente.cyberente.money.Amounts;
 import de.datenente.cyberente.money.Booking;
 import de.datenente.cyberente.money.Booking.Status;
 import de.datenente.cyberente.money.MoneyModule;
+import de.datenente.cyberente.money.MoneyScopes;
 import de.datenente.cyberente.money.MoneyService;
 import de.datenente.cyberente.money.MoneySettings;
 import java.lang.reflect.Proxy;
@@ -89,6 +90,9 @@ final class MoneyChecks {
         return List.of(this.firstServer, this.secondServer, this.firstWithBank, this.secondWithBank);
     }
 
+    /** All servers of the check share one bank, as with the standard {@code sync}. */
+    private static final String BANK_SCOPE = "group:bank";
+
     private static MoneyModule module(CyberEnteCore core, String server, boolean bank) {
         MoneySettings settings = core.getCoreConfig().getMoneySettings();
         return new MoneyModule(
@@ -96,6 +100,7 @@ final class MoneyChecks {
                 core.getDatabases(),
                 core.getCoreConfig().getSharedDatabase(),
                 server,
+                new MoneyScopes("server:" + server, BANK_SCOPE),
                 new MoneySettings(
                         settings.currency(),
                         settings.startingBalance(),

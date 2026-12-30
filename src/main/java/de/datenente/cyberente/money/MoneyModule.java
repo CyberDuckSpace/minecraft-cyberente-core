@@ -24,6 +24,7 @@
 package de.datenente.cyberente.money;
 
 import de.datenente.cyberente.hibernate.Databases;
+import de.datenente.cyberente.hibernate.LegacyTables;
 import de.datenente.cyberente.hibernate.PluginDatabase;
 import de.datenente.cyberente.items.ExtraItems;
 import de.datenente.cyberente.menu.Menus;
@@ -56,9 +57,6 @@ public final class MoneyModule implements Listener {
 
     private static final long MINUTE_TICKS = 20L * 60L;
 
-    /** Name of a server nobody has named yet. */
-    private static final String DEFAULT_SERVER = "server";
-
     @Getter
     private final MoneyService service;
 
@@ -82,7 +80,8 @@ public final class MoneyModule implements Listener {
      * Opens the database, blocks until connected or failed.
      *
      * @param sharedDatabase see {@link Databases#openShared}
-     * @param server name of this server, for the log and the wallets
+     * @param server name of this server, for the log and the coin items
+     * @param scopes keys of the wallets and the bank of this server
      * @param makesCoins whether money can become an item
      */
     public MoneyModule(
@@ -90,6 +89,7 @@ public final class MoneyModule implements Listener {
             Databases databases,
             String sharedDatabase,
             String server,
+            MoneyScopes scopes,
             MoneySettings settings,
             boolean makesCoins,
             TaskScheduler scheduler,
@@ -103,19 +103,28 @@ public final class MoneyModule implements Listener {
         this.afkState = afkState;
         this.names = names;
         PluginDatabase shared = databases.openShared(sharedDatabase, plugin, MoneyDatabase.entities(settings.bank()));
-        MoneyDatabase database = new MoneyDatabase(shared, server, settings.bank());
+        carryOverBank(shared, scopes);
+        MoneyDatabase database = new MoneyDatabase(shared, server, scopes, settings.bank());
         this.service = new MoneyService(database, settings);
         this.makesCoins = makesCoins;
         this.history = new MoneyHistory(shared);
         this.coinStack = new CoinStack(settings, messages);
-        CoinDatabase coinDatabase = new CoinDatabase(shared, server, settings.bank());
+        CoinDatabase coinDatabase = new CoinDatabase(shared, server, scopes, settings.bank());
         this.coins = new CoinItems(coinDatabase, this.service, this.coinStack, scheduler);
-        if (settings.bank() && server.equals(DEFAULT_SERVER)) {
-            plugin.getLogger()
-                    .warning("money.bank is on, but network.server in CyberEnte-Core/config.json is still \""
-                            + DEFAULT_SERVER + "\": servers with the same name share their money.");
-        }
         this.earnings = new MoneyEarnings(this.service, database, server, Clock.system(TimeFormat.ZONE), this::tell);
+    }
+
+    /** The bank of before ADR-074 goes to the key of the bank of the first server that starts with this version. */
+    private static void carryOverBank(PluginDatabase database, MoneyScopes scopes) {
+        database.getHibernateConnection()
+                .carryOver(
+                        Purse.ACCOUNTS,
+                        session -> session.createNativeMutationQuery(
+                                        "INSERT INTO money_accounts (scope, playerUuid, name, balance, revision, playMinutes, seen)"
+                                                + " SELECT :scope, playerUuid, name, balance, revision, playMinutes, seen FROM "
+                                                + LegacyTables.old(Purse.ACCOUNTS))
+                                .setParameter("scope", scopes.bank())
+                                .executeUpdate());
     }
 
     public void start(Plugin plugin, Databases databases, Npcs npcs, ExtraItems items) {

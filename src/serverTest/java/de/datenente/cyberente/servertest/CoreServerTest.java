@@ -26,6 +26,9 @@ package de.datenente.cyberente.servertest;
 import de.datenente.cyberente.commands.brigadier.BrigadierCommands;
 import de.datenente.cyberente.core.CoreFeature;
 import de.datenente.cyberente.core.CyberEnteCore;
+import de.datenente.cyberente.hibernate.database.PlayerDatabase;
+import de.datenente.cyberente.hibernate.database.PlayerStats;
+import de.datenente.cyberente.hibernate.mappings.SQLPlayer;
 import de.datenente.cyberente.menu.MenuStyle;
 import de.datenente.cyberente.utils.serialization.NbtInventory;
 import de.datenente.cyberente.utils.worlds.CustomWorldCreator;
@@ -105,6 +108,7 @@ public final class CoreServerTest extends ServerTestPlugin {
             return;
         }
         check("a player is saved", () -> savesPlayer(core));
+        check("playtime and deaths count per server, with the sum of all", () -> countsStatsPerServer(core));
         MoneyChecks money = new MoneyChecks(core);
         check("a booking changes balance and log", money::books);
         check("nobody gets below 0 or above the limit", money::keepsTheLimits);
@@ -209,6 +213,36 @@ public final class CoreServerTest extends ServerTestPlugin {
         UUID id = UUID.randomUUID();
         await(core.getDatabases().getPlayerDatabase().createOrUpdate(id, "Test"));
         isTrue(await(core.getDatabases().getPlayerDatabase().getPlayer(id)).isPresent(), "player is missing");
+    }
+
+    private static void countsStatsPerServer(CyberEnteCore core) throws Exception {
+        PlayerDatabase players = core.getDatabases().getPlayerDatabase();
+        UUID id = UUID.randomUUID();
+        await(players.createOrUpdate(id, "Stats"));
+        await(players.addPlaytime(List.of(id), 5));
+        await(players.incrementDeaths(id));
+        await(players.incrementDeaths(id));
+        // Another server with its own stats (ADR-074)
+        await(players.supplyAsync(
+                "add stats of another server",
+                session -> session.createNativeMutationQuery("INSERT INTO player_stats (scope, playerUuid, playtime,"
+                                + " deaths) VALUES ('server:other', :uuid, 10, 1)")
+                        .setParameter("uuid", id.toString())
+                        .executeUpdate()));
+        PlayerStats stats = await(players.getStats(id));
+        isTrue(stats.equals(new PlayerStats(5, 2, 15, 3)), "wrong stats: " + stats);
+        SQLPlayer player = await(players.getPlayer(id)).orElseThrow();
+        isTrue(player.getPlaytime() == 5 && player.getDeaths() == 2, "the player shows other stats");
+        isTrue(
+                await(players.topByPlaytime(1000)).stream()
+                        .anyMatch(top -> top.getUuid().equals(id.toString()) && top.getPlaytime() == 5),
+                "missing in the top list");
+        long saved = await(players.supplyAsync(
+                "read the old column",
+                session -> session.createNativeQuery("SELECT playtime FROM players WHERE uuid = :uuid", Long.class)
+                        .setParameter("uuid", id.toString())
+                        .getSingleResult()));
+        isTrue(saved == 0, "the copy was saved into players");
     }
 
     private void startsWorldsWithoutVisitors() throws Exception {
