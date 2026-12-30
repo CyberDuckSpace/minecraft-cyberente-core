@@ -90,7 +90,8 @@ public class Databases {
     final MySQLConfig mySQLConfig;
     final TaskScheduler scheduler;
 
-    public Databases(Logger logger, MySQLConfig mySQLConfig, TaskScheduler scheduler) {
+    /** @param inventoryScope key of the inventories of this server, from {@code DataScopes} */
+    public Databases(Logger logger, MySQLConfig mySQLConfig, TaskScheduler scheduler, String inventoryScope) {
         this.logger = logger;
         this.mySQLConfig = mySQLConfig;
         this.scheduler = scheduler;
@@ -98,8 +99,8 @@ public class Databases {
         this.executor = Executors.newFixedThreadPool(EXECUTOR_THREADS, new DatabaseThreadFactory());
         this.playerDatabase = new PlayerDatabase(this.hibernateConnection, this.executor);
         this.homeDatabase = new HomeDatabase(this.hibernateConnection, this.executor);
-        this.groupInventoryDatabase = new GroupInventoryDatabase(this.hibernateConnection);
-        this.inventoryEditDatabase = new InventoryEditDatabase(this.hibernateConnection);
+        this.groupInventoryDatabase = new GroupInventoryDatabase(this.hibernateConnection, inventoryScope);
+        this.inventoryEditDatabase = new InventoryEditDatabase(this.hibernateConnection, inventoryScope);
     }
 
     public void openDatabaseConnection() {

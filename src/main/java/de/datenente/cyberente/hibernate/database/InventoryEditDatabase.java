@@ -44,12 +44,22 @@ public class InventoryEditDatabase implements EditStore {
     private static final String PLAYER = "playerUuid";
     private static final String STATE = "state";
 
-    private final HibernateConnection hibernateConnection;
+    private static final String SCOPE = "scope";
 
-    public InventoryEditDatabase(HibernateConnection hibernateConnection) {
+    private final HibernateConnection hibernateConnection;
+    /** Key of the inventories this one works on (ADR-074). */
+    private final String scope;
+
+    public InventoryEditDatabase(HibernateConnection hibernateConnection, String scope) {
         this.hibernateConnection = hibernateConnection;
+        this.scope = scope;
         this.hibernateConnection.addAnnotatedClass(SQLInventoryCopy.class);
         this.hibernateConnection.addAnnotatedClass(SQLInventoryEdit.class);
+    }
+
+    /** The same for the inventories under another key, those of another server. */
+    public InventoryEditDatabase withScope(String otherScope) {
+        return new InventoryEditDatabase(this.hibernateConnection, otherScope);
     }
 
     @Override
@@ -57,6 +67,7 @@ public class InventoryEditDatabase implements EditStore {
         this.hibernateConnection.inTransaction(session -> {
             Optional<SQLInventoryCopy> stored = findCopy(session, copy.player());
             SQLInventoryCopy row = stored.orElseGet(SQLInventoryCopy::new);
+            row.setScope(this.scope);
             row.setPlayerUuid(copy.player().toString());
             row.setGroupName(copy.group());
             row.setContents(copy.contents());
@@ -115,6 +126,7 @@ public class InventoryEditDatabase implements EditStore {
     public List<StoredEdit> log(UUID player, int first, int limit) {
         return this.hibernateConnection.fromTransaction(session -> session
                 .createNamedQuery(SQLInventoryEdit.HQL_GET_NEWEST_BY_PLAYER, SQLInventoryEdit.class)
+                .setParameter(SCOPE, this.scope)
                 .setParameter(PLAYER, player.toString())
                 .setFirstResult(first)
                 .setMaxResults(limit)
@@ -124,21 +136,24 @@ public class InventoryEditDatabase implements EditStore {
                 .toList());
     }
 
-    private static Optional<SQLInventoryCopy> findCopy(Session session, UUID player) {
+    private Optional<SQLInventoryCopy> findCopy(Session session, UUID player) {
         return session.createNamedQuery(SQLInventoryCopy.HQL_GET_BY_PLAYER_UUID, SQLInventoryCopy.class)
+                .setParameter(SCOPE, this.scope)
                 .setParameter(PLAYER, player.toString())
                 .uniqueResultOptional();
     }
 
-    private static List<SQLInventoryEdit> findPending(Session session, UUID player) {
+    private List<SQLInventoryEdit> findPending(Session session, UUID player) {
         return session.createNamedQuery(SQLInventoryEdit.HQL_GET_BY_PLAYER_AND_STATE, SQLInventoryEdit.class)
+                .setParameter(SCOPE, this.scope)
                 .setParameter(PLAYER, player.toString())
                 .setParameter(STATE, EditState.PENDING)
                 .getResultList();
     }
 
-    private static SQLInventoryEdit toRow(InventoryEdit edit, EditState state) {
+    private SQLInventoryEdit toRow(InventoryEdit edit, EditState state) {
         SQLInventoryEdit row = new SQLInventoryEdit();
+        row.setScope(this.scope);
         row.setPlayerUuid(edit.player().toString());
         row.setEditor(edit.editor());
         row.setContainer(edit.container());

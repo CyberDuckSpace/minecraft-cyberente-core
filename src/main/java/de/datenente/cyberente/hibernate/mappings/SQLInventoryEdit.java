@@ -23,6 +23,7 @@
  */
 package de.datenente.cyberente.hibernate.mappings;
 
+import de.datenente.cyberente.hibernate.Scoped;
 import de.datenente.cyberente.inventories.EditState;
 import de.datenente.cyberente.inventories.ItemContainer;
 import de.datenente.cyberente.utils.hibernate.TimestampEntity;
@@ -39,15 +40,17 @@ import org.jspecify.annotations.Nullable;
 @Entity
 @Table(
         name = "inventory_edits",
-        indexes = {@Index(name = "ix_inventory_edits_player_state", columnList = "playerUuid, state")})
+        indexes = {@Index(name = "ix_inventory_edits_scope_player_state", columnList = "scope, playerUuid, state")})
 @NamedQuery(
         name = SQLInventoryEdit.HQL_GET_BY_PLAYER_AND_STATE,
-        query = "FROM SQLInventoryEdit edit WHERE edit.playerUuid = :playerUuid AND edit.state = :state"
+        query = "FROM SQLInventoryEdit edit WHERE edit.scope = :scope AND edit.playerUuid = :playerUuid"
+                + " AND edit.state = :state"
                 + " ORDER BY edit.id")
 @NamedQuery(
         name = SQLInventoryEdit.HQL_GET_NEWEST_BY_PLAYER,
-        query = "FROM SQLInventoryEdit edit WHERE edit.playerUuid = :playerUuid ORDER BY edit.id DESC")
-public class SQLInventoryEdit extends TimestampEntity {
+        query = "FROM SQLInventoryEdit edit WHERE edit.scope = :scope AND edit.playerUuid = :playerUuid"
+                + " ORDER BY edit.id DESC")
+public class SQLInventoryEdit extends TimestampEntity implements Scoped {
 
     public static final String HQL_GET_BY_PLAYER_AND_STATE = "@HQL_GET_SQLINVENTORYEDIT_BY_PLAYER_AND_STATE";
     public static final String HQL_GET_NEWEST_BY_PLAYER = "@HQL_GET_SQLINVENTORYEDIT_NEWEST_BY_PLAYER";
@@ -55,6 +58,9 @@ public class SQLInventoryEdit extends TimestampEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     Long id;
+
+    @Column(nullable = false, length = Scoped.LENGTH)
+    String scope;
 
     @Column(nullable = false, length = 36)
     String playerUuid;

@@ -68,6 +68,7 @@ import de.datenente.cyberente.root.RootCommand;
 import de.datenente.cyberente.root.VersionSubcommand;
 import de.datenente.cyberente.scheduler.PaperFoliaTaskScheduler;
 import de.datenente.cyberente.scheduler.TaskScheduler;
+import de.datenente.cyberente.serverdata.DataKind;
 import de.datenente.cyberente.settings.MenuAreas;
 import de.datenente.cyberente.settings.PlayerSettings;
 import de.datenente.cyberente.settings.SettingsCommand;
@@ -220,7 +221,11 @@ public final class CyberEnteCore extends JavaPlugin {
         this.switches = new Switches<>(CoreFeature.class, this.coreConfig);
         this.mySQLConfig = new MySQLConfig(logger, dataFolder);
 
-        this.databases = new Databases(logger, this.mySQLConfig, this.taskScheduler);
+        this.databases = new Databases(
+                logger,
+                this.mySQLConfig,
+                this.taskScheduler,
+                this.coreConfig.getDataScopes().key(DataKind.INVENTORIES));
         this.shutdown.add("database", this.databases::close);
         this.databases.openDatabaseConnection();
         this.databases.startDatabaseConnectTask();

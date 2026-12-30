@@ -23,6 +23,7 @@
  */
 package de.datenente.cyberente.utils.hibernate;
 
+import de.datenente.cyberente.hibernate.LegacyTables;
 import java.sql.SQLNonTransientConnectionException;
 import java.util.LinkedHashSet;
 import java.util.Set;
@@ -123,6 +124,7 @@ public class HibernateConnection {
             registryBuilder.applySetting(JdbcSettings.FORMAT_SQL, showSql);
             this.serviceRegistry = registryBuilder.build();
 
+            LegacyTables.renameOld(dataSource, this.annotatedClasses, this.logger);
             final MetadataSources metadataSources = new MetadataSources(this.serviceRegistry);
             this.annotatedClasses.forEach(metadataSources::addAnnotatedClass);
 
