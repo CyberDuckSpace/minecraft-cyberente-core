@@ -77,7 +77,9 @@ public class Switches<S extends Enum<S> & Switch<S>> {
     /** The one with this name, ignoring case. */
     public final Optional<S> find(String name) {
         return all().stream()
-                .filter(feature -> feature.word().equalsIgnoreCase(name))
+                // The name of the file works too
+                .filter(feature ->
+                        feature.word().equalsIgnoreCase(name) || feature.id().equalsIgnoreCase(name))
                 .findFirst();
     }
 
