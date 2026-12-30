@@ -23,6 +23,9 @@
  */
 package de.datenente.cyberente.hibernate.mappings;
 
+import de.datenente.cyberente.hibernate.DataOf;
+import de.datenente.cyberente.hibernate.Scoped;
+import de.datenente.cyberente.serverdata.DataKind;
 import de.datenente.cyberente.utils.hibernate.TimestampEntity;
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -33,12 +36,19 @@ import lombok.Setter;
 @NoArgsConstructor
 @Getter
 @Setter
+@DataOf(value = DataKind.INVENTORIES, copy = false)
 @Entity
-@Table(name = "inventory_copies")
+@Table(
+        name = "inventory_copies",
+        uniqueConstraints = {
+            @UniqueConstraint(
+                    name = "uk_inventory_copies_scope_player",
+                    columnNames = {"scope", "playerUuid"})
+        })
 @NamedQuery(
         name = SQLInventoryCopy.HQL_GET_BY_PLAYER_UUID,
-        query = "FROM SQLInventoryCopy copy WHERE copy.playerUuid = :playerUuid")
-public class SQLInventoryCopy extends TimestampEntity {
+        query = "FROM SQLInventoryCopy copy WHERE copy.scope = :scope AND copy.playerUuid = :playerUuid")
+public class SQLInventoryCopy extends TimestampEntity implements Scoped {
 
     public static final String HQL_GET_BY_PLAYER_UUID = "@HQL_GET_SQLINVENTORYCOPY_BY_PLAYER_UUID";
 
@@ -46,7 +56,10 @@ public class SQLInventoryCopy extends TimestampEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     Long id;
 
-    @Column(nullable = false, length = 36, unique = true)
+    @Column(nullable = false, length = Scoped.LENGTH)
+    String scope;
+
+    @Column(nullable = false, length = 36)
     String playerUuid;
 
     /** World group of the carried items. */

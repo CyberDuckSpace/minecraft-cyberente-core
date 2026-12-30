@@ -61,7 +61,7 @@ void open(Player player, MenuPlace place) {
 
 ## Fenster der Mod
 
-Das [Java-Addon](https://github.com/keksgauner/minecraft-cyberente-java-addon/blob/master/docs/server-menus.md) zeichnet Menüs selbst.
+Das [Java-Addon](https://github.com/CyberDuckSpace/minecraft-cyberente-java-addon/blob/master/docs/server-menus.md) zeichnet Menüs selbst.
 Plugins tun dafür nichts: `Menus` schickt ihm dasselbe Menü als Nachricht (`ModWindows`, `ModMessages`).
 
 - **Wer es sieht:** alle mit der Mod, die nichts anderes gewählt haben. In einem Bereich kann man es auch einzeln wählen (`ModStyle`).
@@ -165,7 +165,7 @@ features.onChange(Feature.LOBBY, on -> …);                // auf- und abbauen
 - `add` in `onEnable`, das Plugin bekommt den Teil seines Befehls zurück. Ohne Wörter öffnet er das Fenster, die Konsole bekommt eine Liste.
 - **Hauptbefehle** baut `root/RootCommand`: `/core`, `/cyberente` und `/space` haben alle `features` und `version`, eigene Teile sind ein `RootPart`.
 - **Gruppen** sind Textschlüssel. Core hat `features.group.people`, `.travel`, `.economy` und `.admin`, eigene stehen in den Texten des Plugins.
-- **`needsRestart`:** `isOn` bleibt bis zum Neustart, wie es beim Start war. Alle Schalter von Core außer `bedrock_forms` sind so.
+- **`needsRestart`:** `isOn` bleibt bis zum Neustart, wie es beim Start war. Alle Schalter von Core außer `bedrockForms` sind so.
 - `SwitchedCommand` und `SwitchedRecipe` sind Befehle und Rezepte, die es nur mit ihrer Funktion gibt.
 - Die Texte `messages` müssen die von Core hinter sich haben (`new Messages(…, core.getMessages())`).
 

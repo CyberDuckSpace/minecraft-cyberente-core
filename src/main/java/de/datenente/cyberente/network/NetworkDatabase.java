@@ -54,15 +54,16 @@ final class NetworkDatabase {
     private static final String OFFLINE =
             "lastSeen < UTC_TIMESTAMP(3) - INTERVAL " + OFFLINE_AFTER.toSeconds() + " SECOND";
 
-    private static final String REPORT = "UPDATE network_servers SET instance = :instance, host = :host, port = :port,"
+    private static final String REPORT = "UPDATE network_servers SET instance = :instance, serverId = :serverId,"
+            + " sync = :sync, host = :host, port = :port,"
             + " bedrockHost = :bedrockHost, bedrockPort = :bedrockPort, acceptsTransfers = :acceptsTransfers,"
             + " onlinePlayers = :onlinePlayers, maxPlayers = :maxPlayers, players = :players, running = TRUE,"
             + " lastSeen = UTC_TIMESTAMP(3)"
             + " WHERE name = :name AND (instance = :instance OR running = FALSE OR " + OFFLINE + ")";
 
-    private static final String ADD = "INSERT IGNORE INTO network_servers (name, instance, host, port, bedrockHost,"
-            + " bedrockPort, acceptsTransfers, onlinePlayers, maxPlayers, players, running, lastSeen)"
-            + " VALUES (:name, :instance, '', 0, '', 0, FALSE, 0, 0, '{}', FALSE, UTC_TIMESTAMP(3))";
+    private static final String ADD = "INSERT IGNORE INTO network_servers (name, instance, serverId, sync, host, port,"
+            + " bedrockHost, bedrockPort, acceptsTransfers, onlinePlayers, maxPlayers, players, running, lastSeen)"
+            + " VALUES (:name, :instance, '', '{}', '', 0, '', 0, FALSE, 0, 0, '{}', FALSE, UTC_TIMESTAMP(3))";
 
     private static final String STOP =
             "UPDATE network_servers SET running = FALSE, onlinePlayers = 0, players = '{}' WHERE name = :name"
@@ -70,7 +71,7 @@ final class NetworkDatabase {
 
     private static final String SERVERS = "SELECT name, host, port, bedrockHost, bedrockPort,"
             + " IF(acceptsTransfers, 1, 0), IF(running AND NOT " + OFFLINE
-            + ", 1, 0), onlinePlayers, maxPlayers, players"
+            + ", 1, 0), onlinePlayers, maxPlayers, players, serverId, sync"
             + " FROM network_servers ORDER BY name";
 
     private static final String READ = "SELECT id, server, kind, content,"
@@ -79,6 +80,7 @@ final class NetworkDatabase {
 
     private static final Gson GSON = new Gson();
     private static final TypeToken<Map<UUID, String>> PLAYERS = new TypeToken<>() {};
+    private static final TypeToken<Map<String, List<String>>> SYNC = new TypeToken<>() {};
 
     /** No message has it; {@code IN ()} is no valid SQL. */
     private static final long NO_ID = -1;
@@ -106,6 +108,8 @@ final class NetworkDatabase {
     private boolean update(Session session, LocalServer server) {
         return session.createNativeMutationQuery(REPORT)
                         .setParameter("instance", this.instance)
+                        .setParameter("serverId", this.settings.serverId())
+                        .setParameter("sync", GSON.toJson(this.settings.sync()))
                         .setParameter("host", this.settings.java().host())
                         .setParameter("port", this.settings.java().port())
                         .setParameter("bedrockHost", this.settings.bedrock().host())
@@ -137,6 +141,8 @@ final class NetworkDatabase {
         boolean online = number(row[6]) != 0;
         return new NetworkServer(
                 (String) row[0],
+                (String) row[10],
+                sync((String) row[11]),
                 new ServerAddress((String) row[1], (int) number(row[2])),
                 new ServerAddress((String) row[3], (int) number(row[4])),
                 number(row[5]) != 0,
@@ -144,6 +150,15 @@ final class NetworkDatabase {
                 online ? (int) number(row[7]) : 0,
                 (int) number(row[8]),
                 online ? players((String) row[9]) : Map.of());
+    }
+
+    private static Map<String, List<String>> sync(String json) {
+        try {
+            Map<String, List<String>> sync = GSON.fromJson(json, SYNC);
+            return sync == null ? Map.of() : Map.copyOf(sync);
+        } catch (JsonParseException ex) {
+            return Map.of();
+        }
     }
 
     private static Map<UUID, String> players(String json) {

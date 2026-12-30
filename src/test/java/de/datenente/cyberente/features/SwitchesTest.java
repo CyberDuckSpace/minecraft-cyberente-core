@@ -167,4 +167,12 @@ class SwitchesTest {
         this.switches.set(Part.MONEY, true);
         assertEquals("money: an nach Neustart /cyberente restart", plain(list().news(Part.MONEY)));
     }
+
+    @Test
+    void commandsUseSnakeCaseLikeMinecraft() {
+        assertEquals("armored_car", Switch.snakeCase("armoredCar"));
+        assertEquals("bedrock_forms", Switch.snakeCase("bedrockForms"));
+        assertEquals("party", Switch.snakeCase("party"));
+        assertEquals("pickup_orders", Switch.snakeCase("pickup_orders"));
+    }
 }

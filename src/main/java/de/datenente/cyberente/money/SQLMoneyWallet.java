@@ -23,6 +23,9 @@
  */
 package de.datenente.cyberente.money;
 
+import de.datenente.cyberente.hibernate.DataOf;
+import de.datenente.cyberente.hibernate.Scoped;
+import de.datenente.cyberente.serverdata.DataKind;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -33,24 +36,25 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 /**
- * The money a player has on one server, if there is a bank; what is on the bank is in {@link SQLMoneyAccount}. Only for
+ * The money a player has on one server or group, if there is a bank; what is on the bank is in {@link SQLMoneyAccount}. Only for
  * the layout of the table, {@link Purse} reads and writes it.
  */
 @Getter
 @NoArgsConstructor
+@DataOf(DataKind.WALLET)
 @Entity
 @Table(name = "money_wallets")
 @IdClass(SQLMoneyWallet.Key.class)
-public class SQLMoneyWallet {
+public class SQLMoneyWallet implements Scoped {
 
     @Id
     @Column(columnDefinition = SQLMoneyAccount.UUID_COLUMN)
     private String playerUuid;
 
-    /** Name of the server in {@code config.json}. */
+    /** {@link Scoped}: key of the server or group of {@code wallet} (ADR-074). */
     @Id
-    @Column(columnDefinition = "varchar(32) character set ascii collate ascii_bin")
-    private String server;
+    @Column(length = Scoped.LENGTH)
+    private String scope;
 
     @Column(nullable = false)
     private long balance;
@@ -60,5 +64,5 @@ public class SQLMoneyWallet {
     private long revision;
 
     /** Both columns together. */
-    public record Key(String playerUuid, String server) implements Serializable {}
+    public record Key(String playerUuid, String scope) implements Serializable {}
 }

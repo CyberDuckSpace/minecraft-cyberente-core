@@ -28,14 +28,27 @@ import com.google.gson.JsonObject;
 import de.datenente.cyberente.configuration.BoundedConfig;
 import de.datenente.cyberente.features.SwitchStore;
 import de.datenente.cyberente.money.MoneySettings;
+import de.datenente.cyberente.network.NetworkServer;
 import de.datenente.cyberente.network.NetworkSettings;
 import de.datenente.cyberente.network.ServerAddress;
 import de.datenente.cyberente.restart.Countdown;
 import de.datenente.cyberente.restart.RestartMode;
+import de.datenente.cyberente.serverdata.DataKind;
+import de.datenente.cyberente.serverdata.DataScopes;
+import de.datenente.cyberente.serverdata.KnownServer;
 import de.datenente.cyberente.utils.configuration.JsonFiles;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Logger;
 import java.util.regex.Pattern;
 
@@ -47,8 +60,11 @@ public final class CoreConfig extends BoundedConfig<CoreObject> implements Switc
 
     static final String FILE_NAME = "config.json";
 
-    /** Layout of the file. 1: first version. */
-    static final int CONFIG_VERSION = 1;
+    /** Layout of the file. 1: first version. 2: plain switches, this server in {@code network.server} (ADR-074). */
+    static final int CONFIG_VERSION = 2;
+
+    /** Id Space made for its storage before Core had one; taken over, its locks belong to it. */
+    static final Path SPACE_SERVER_FILE = Path.of("..", "CyberEnte-Space", "storage-server" + ".txt");
 
     /** Where {@code restart} was before, in the folder of CyberEnte. */
     static final String OLD_FILE = "config.json";
@@ -70,14 +86,56 @@ public final class CoreConfig extends BoundedConfig<CoreObject> implements Switc
 
     private static final Pattern SERVER_NAME = Pattern.compile("[a-z0-9_-]{1,32}");
 
+    /** Problems in {@code sync} that are logged already. */
+    private final Set<String> syncProblems = ConcurrentHashMap.newKeySet();
+
     /** @param oldFolder that of CyberEnte */
     public CoreConfig(Logger logger, Path dataDirectory, Path oldFolder) {
         super(logger, dataDirectory, CoreObject.class, FILE_NAME);
         CoreObject config = this.getStorage();
-        if (config == null || config.getConfigVersion() >= CONFIG_VERSION) return;
-        takeRestart(config.getRestart(), oldFolder);
-        config.setConfigVersion(CONFIG_VERSION);
-        this.save();
+        if (config == null) return;
+        boolean changed = false;
+        if (config.getConfigVersion() < 1) takeRestart(config.getRestart(), oldFolder);
+        if (config.getConfigVersion() < CONFIG_VERSION) {
+            config.setConfigVersion(CONFIG_VERSION);
+            changed = true;
+        }
+        CoreObject.Server server = config.getNetwork().getServer();
+        if (!isId(server.getId())) {
+            server.setId(firstId(dataDirectory));
+            logger.info("This server has the id " + server.getId() + " now (network.server.id in " + FILE_NAME + ")");
+            changed = true;
+        }
+        if (changed) this.save();
+    }
+
+    @Override
+    protected JsonElement upgrade(JsonElement raw) {
+        if (raw instanceof JsonObject config) CoreConfigUpgrade.toVersionTwo(config);
+        return raw;
+    }
+
+    /** The id of the storage of Space, else a new one. */
+    private String firstId(Path dataDirectory) {
+        Path spaceFile = dataDirectory.resolve(SPACE_SERVER_FILE).normalize();
+        try {
+            if (Files.isRegularFile(spaceFile)) {
+                String known = Files.readString(spaceFile).strip();
+                if (isId(known)) return known;
+            }
+        } catch (IOException ex) {
+            this.getPluginLogger().warning("Could not read " + spaceFile + ", making a new id");
+        }
+        return UUID.randomUUID().toString();
+    }
+
+    private static boolean isId(String id) {
+        if (id == null || id.length() != 36) return false;
+        try {
+            return UUID.fromString(id).toString().equals(id.toLowerCase(Locale.ROOT));
+        } catch (IllegalArgumentException ex) {
+            return false;
+        }
     }
 
     @Override
@@ -87,12 +145,15 @@ public final class CoreConfig extends BoundedConfig<CoreObject> implements Switc
         if (config.getRestart() == null) config.setRestart(new CoreObject.Restart());
         if (config.getNetwork() == null) config.setNetwork(new CoreObject.Network());
         if (config.getMoney() == null) config.setMoney(new CoreObject.Money());
-        if (config.getNames() == null) config.setNames(new CoreObject.Switch());
-        if (config.getParty() == null) config.setParty(new CoreObject.Switch());
-        if (config.getNpc() == null) config.setNpc(new CoreObject.Switch());
-        if (config.getCoins() == null) config.setCoins(new CoreObject.Switch());
-        if (config.getBedrockForms() == null) config.setBedrockForms(new CoreObject.Switch());
-        if (config.getWhitelist() == null) config.setWhitelist(new CoreObject.Whitelist());
+        if (config.getWhitelist() == null) config.setWhitelist(new CoreObject.Switch());
+        CoreObject.Network network = config.getNetwork();
+        if (network.getServer() == null) network.setServer(new CoreObject.Server());
+        if (network.getServers() == null) network.setServers(new ArrayList<>());
+        CoreObject.Server server = network.getServer();
+        if (server.getJava() == null) server.setJava(new CoreObject.JavaAddress());
+        if (server.getBedrock() == null) server.setBedrock(new CoreObject.BedrockAddress());
+        if (server.getFeatures() == null) server.setFeatures(new CoreObject.Features());
+        if (server.getSync() == null) server.setSync(new LinkedHashMap<>());
         this.save();
     }
 
@@ -121,14 +182,14 @@ public final class CoreConfig extends BoundedConfig<CoreObject> implements Switc
 
     /** Name of this server, for the other ones and {@code /server}. */
     public String getServerName() {
-        String name = this.getStorage().getNetwork().getServer();
+        String name = this.getStorage().getNetwork().getServer().getName();
         if (name != null && SERVER_NAME.matcher(name).matches()) return name;
-        warnOnce(NETWORK + "server", String.valueOf(name), "is no name (a-z, 0-9, _ and -), using server");
+        warnOnce(serverKey("name"), String.valueOf(name), "is no name (a-z, 0-9, _ and -), using server");
         return "server";
     }
 
     public boolean isEnabled(CoreFeature feature) {
-        return feature.in(this.getStorage()).isEnabled();
+        return feature.isOn(this.getStorage());
     }
 
     @Override
@@ -143,7 +204,7 @@ public final class CoreConfig extends BoundedConfig<CoreObject> implements Switc
 
     /** Saved at once, but only the next start of the server looks at it. */
     public synchronized void setEnabled(CoreFeature feature, boolean enabled) {
-        feature.in(this.getStorage()).setEnabled(enabled);
+        feature.set(this.getStorage(), enabled);
         this.save();
     }
 
@@ -167,9 +228,60 @@ public final class CoreConfig extends BoundedConfig<CoreObject> implements Switc
     }
     // endregion
 
-    /** Whether all servers of the shared database have one whitelist. */
+    /** Whether the whitelist is in a group of {@code sync}, so the servers of that group have one list. */
     public boolean isWhitelistShared() {
-        return this.getStorage().getWhitelist().isShared();
+        return getDataScopes().isShared(DataKind.WHITELIST);
+    }
+
+    /** Id of this server, the key of its own data. */
+    public String getServerId() {
+        return this.getStorage().getNetwork().getServer().getId();
+    }
+
+    /**
+     * Keeps {@code network.servers} as the network knows them, saved only if something changed.
+     *
+     * @param servers all servers of the network, this one too
+     */
+    public synchronized void rememberServers(List<NetworkServer> servers) {
+        String own = getServerName();
+        List<CoreObject.OtherServer> others = new ArrayList<>();
+        for (NetworkServer server : servers) {
+            if (server.name().equals(own)) continue;
+            CoreObject.OtherServer other = new CoreObject.OtherServer();
+            other.setName(server.name());
+            other.setId(server.id());
+            other.setSync(new LinkedHashMap<>(server.sync()));
+            others.add(other);
+        }
+        CoreObject.Network network = this.getStorage().getNetwork();
+        if (this.getGson().toJson(others).equals(this.getGson().toJson(network.getServers()))) return;
+        network.setServers(others);
+        this.save();
+    }
+
+    /** The other servers of the network with a valid id, as last seen; empty without network. */
+    public List<KnownServer> getOtherServers() {
+        List<CoreObject.OtherServer> others = this.getStorage().getNetwork().getServers();
+        if (others == null) return List.of();
+        return others.stream()
+                .filter(other -> other.getName() != null && isId(other.getId()))
+                .map(other -> new KnownServer(
+                        other.getName(),
+                        other.getId(),
+                        DataScopes.of(other.getId(), other.getSync() == null ? Map.of() : other.getSync())))
+                .toList();
+    }
+
+    /** Under which key each kind of data is saved; problems in {@code sync} are logged once. */
+    public DataScopes getDataScopes() {
+        CoreObject.Server server = this.getStorage().getNetwork().getServer();
+        DataScopes scopes = DataScopes.of(server.getId(), server.getSync());
+        for (String problem : scopes.problems()) {
+            if (this.syncProblems.add(problem))
+                this.getPluginLogger().warning(FILE_NAME + ": network.server.sync: " + problem);
+        }
+        return scopes;
     }
 
     public boolean isMoneyEnabled() {
@@ -197,20 +309,31 @@ public final class CoreConfig extends BoundedConfig<CoreObject> implements Switc
     /** {@code network}: the connection to the other servers. */
     public NetworkSettings getNetworkSettings() {
         CoreObject.Network network = this.getStorage().getNetwork();
-        String host = host("host", network.getHost());
-        String bedrockHost = host("bedrockHost", network.getBedrockHost());
-        int port = bounded(NETWORK + "port", network.getPort(), 1, MAX_PORT);
-        int bedrockPort = bounded(NETWORK + "bedrockPort", network.getBedrockPort(), 0, MAX_PORT);
+        CoreObject.Server server = network.getServer();
+        CoreObject.Features features = server.getFeatures();
+        String host = host(serverKey("java", "host"), server.getJava().getHost());
+        String bedrockHost =
+                host(serverKey("bedrock", "host"), server.getBedrock().getHost());
+        int port = bounded(serverKey("java", "port"), server.getJava().getPort(), 1, MAX_PORT);
+        int bedrockPort =
+                bounded(serverKey("bedrock", "port"), server.getBedrock().getPort(), 0, MAX_PORT);
         return new NetworkSettings(
                 network.isEnabled(),
                 getServerName(),
+                server.getId(),
+                Map.copyOf(server.getSync()),
                 new ServerAddress(host, port),
                 new ServerAddress(bedrockHost.isEmpty() ? host : bedrockHost, bedrockPort),
-                network.isChat(),
-                network.isPlayerList(),
-                network.isJoinMessages(),
-                network.isSwitching(),
-                network.isSwitchEffect());
+                features.isSharedChat(),
+                features.isSharedPlayers(),
+                features.isSharedJoins(),
+                features.isSwitching(),
+                features.isSwitchEffect());
+    }
+
+    /** {@code network.server.<parts>}, for the log. */
+    private static String serverKey(String... parts) {
+        return NETWORK + "server" + "." + String.join(".", parts);
     }
 
     /** A host without a port; {@code host:port} in one value is a common mistake, IPv6 has more colons. */
@@ -218,7 +341,7 @@ public final class CoreConfig extends BoundedConfig<CoreObject> implements Switc
         String host = value == null ? "" : value.trim();
         boolean withPort = host.indexOf(':') >= 0 && host.indexOf(':') == host.lastIndexOf(':');
         if (!withPort && host.chars().noneMatch(Character::isWhitespace)) return host;
-        warnOnce(NETWORK + key, host, "is no host (the port has its own key), nobody can switch here");
+        warnOnce(key, host, "is no host (the port has its own key), nobody can switch here");
         return "";
     }
 

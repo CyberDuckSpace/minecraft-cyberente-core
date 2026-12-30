@@ -24,6 +24,7 @@
 package de.datenente.cyberente.hibernate.database;
 
 import de.datenente.cyberente.hibernate.mappings.SQLPlayer;
+import de.datenente.cyberente.hibernate.mappings.SQLPlayerStats;
 import de.datenente.cyberente.utils.hibernate.HibernateConnection;
 import de.datenente.cyberente.utils.hibernate.HibernateDatabase;
 import java.time.Instant;
@@ -39,13 +40,22 @@ import org.hibernate.Session;
 
 @Getter
 public class PlayerDatabase implements HibernateDatabase {
+    private static final String SCOPE = "scope";
+    private static final String UUID_PARAMETER = "uuid";
+
     final HibernateConnection hibernateConnection;
     final Executor executor;
+    /** Key of the playtime and deaths of this server (ADR-074). */
+    final String statsScope;
 
-    public PlayerDatabase(final HibernateConnection hibernateConnection, final Executor executor) {
+    /** @param statsScope key of the playtime and deaths of this server, from {@code DataScopes} */
+    public PlayerDatabase(
+            final HibernateConnection hibernateConnection, final Executor executor, final String statsScope) {
         this.hibernateConnection = hibernateConnection;
         this.executor = executor;
+        this.statsScope = statsScope;
         this.getHibernateConnection().addAnnotatedClass(SQLPlayer.class);
+        this.getHibernateConnection().addAnnotatedClass(SQLPlayerStats.class);
     }
 
     /**
@@ -84,30 +94,53 @@ public class PlayerDatabase implements HibernateDatabase {
                         .executeUpdate());
     }
 
+    /** One more death on this server or group. */
     public CompletableFuture<Integer> incrementDeaths(final UUID uuid) {
         return this.supplyAsync(
                 "increment deaths",
-                session -> session.createMutationQuery(
-                                "update SQLPlayer p set p.deaths = p.deaths + 1, p.updated = :updated"
-                                        + " where p.uuid = :uuid")
-                        .setParameter("updated", LocalDateTime.now())
-                        .setParameter("uuid", uuid.toString())
+                session -> session.createNativeMutationQuery("INSERT INTO player_stats (scope, playerUuid, playtime,"
+                                + " deaths) VALUES (:scope, :uuid, 0, 1) ON DUPLICATE KEY UPDATE deaths = deaths + 1")
+                        .setParameter(SCOPE, this.statsScope)
+                        .setParameter(UUID_PARAMETER, uuid.toString())
                         .executeUpdate());
     }
 
-    /** Adds {@code minutes} to the playtime of all given players with one UPDATE. */
+    /** Adds {@code minutes} to the playtime on this server or group of all given players, in one transaction. */
     public CompletableFuture<Integer> addPlaytime(final Collection<UUID> uuids, final long minutes) {
         if (uuids.isEmpty()) return CompletableFuture.completedFuture(0);
-        final List<String> uuidStrings = uuids.stream().map(UUID::toString).toList();
-        return this.supplyAsync(
-                "add playtime",
-                session -> session.createMutationQuery(
-                                "update SQLPlayer p set p.playtime = p.playtime + :minutes, p.updated = :updated"
-                                        + " where p.uuid in (:uuids)")
+        return this.supplyAsync("add playtime", session -> {
+            int changed = 0;
+            for (final UUID uuid : uuids) {
+                changed += session.createNativeMutationQuery("INSERT INTO player_stats (scope, playerUuid, playtime,"
+                                + " deaths) VALUES (:scope, :uuid, :minutes, 0)"
+                                + " ON DUPLICATE KEY UPDATE playtime = playtime + :minutes")
+                        .setParameter(SCOPE, this.statsScope)
+                        .setParameter(UUID_PARAMETER, uuid.toString())
                         .setParameter("minutes", minutes)
-                        .setParameter("updated", LocalDateTime.now())
-                        .setParameterList("uuids", uuidStrings)
-                        .executeUpdate());
+                        .executeUpdate();
+            }
+            return changed;
+        });
+    }
+
+    /** Playtime and deaths here and on all servers; {@link PlayerStats#NONE} for a player without any. */
+    public CompletableFuture<PlayerStats> getStats(final UUID uuid) {
+        return this.supplyAsync("get player stats", session -> {
+            final Object[] row = session.createNativeQuery(
+                            "SELECT COALESCE(SUM(IF(scope = :scope, playtime, 0)), 0),"
+                                    + " COALESCE(SUM(IF(scope = :scope, deaths, 0)), 0),"
+                                    + " COALESCE(SUM(playtime), 0), COALESCE(SUM(deaths), 0)"
+                                    + " FROM player_stats WHERE playerUuid = :uuid",
+                            Object[].class)
+                    .setParameter(SCOPE, this.statsScope)
+                    .setParameter(UUID_PARAMETER, uuid.toString())
+                    .getSingleResult();
+            return new PlayerStats(number(row[0]), number(row[1]), number(row[2]), number(row[3]));
+        });
+    }
+
+    private static long number(final Object value) {
+        return ((Number) value).longValue();
     }
 
     public CompletableFuture<Boolean> existPlayer(final String playerName) {
@@ -131,37 +164,62 @@ public class PlayerDatabase implements HibernateDatabase {
                         .getResultList());
     }
 
+    /** With playtime and deaths of this server or group (ADR-074); a copy, changes are not saved. */
     public CompletableFuture<Optional<SQLPlayer>> getPlayer(final UUID uuid) {
-        return this.supplyAsync("get player by uuid", session -> findByUuid(session, uuid));
+        return this.supplyAsync(
+                "get player by uuid",
+                session -> findByUuid(session, uuid).map(player -> this.withStats(session, player)));
     }
 
+    /** With playtime and deaths of this server or group (ADR-074); a copy, changes are not saved. */
     public CompletableFuture<Optional<SQLPlayer>> getPlayer(final String name) {
         return this.supplyAsync(
                 "get player by name",
                 session -> session.createNamedQuery(SQLPlayer.HQL_GET_SEARCH_BY_NAME, SQLPlayer.class)
                         .setParameter("name", name)
                         .setMaxResults(1)
-                        .uniqueResultOptional());
+                        .uniqueResultOptional()
+                        .map(player -> this.withStats(session, player)));
     }
 
-    /** The {@code limit} players with the most playtime, most first. */
+    /** The {@code limit} players with the most playtime on this server or group, most first. */
     public CompletableFuture<List<SQLPlayer>> topByPlaytime(final int limit) {
-        return this.supplyAsync(
-                "load playtime top list",
-                session -> session.createSelectionQuery(
-                                "from SQLPlayer p order by p.playtime desc, p.name", SQLPlayer.class)
-                        .setMaxResults(limit)
-                        .getResultList());
+        return this.supplyAsync("load playtime top list", session -> this.top(session, "playtime", limit));
     }
 
-    /** The {@code limit} players with the most deaths, most first. */
+    /** The {@code limit} players with the most deaths on this server or group, most first. */
     public CompletableFuture<List<SQLPlayer>> topByDeaths(final int limit) {
-        return this.supplyAsync(
-                "load death top list",
-                session -> session.createSelectionQuery(
-                                "from SQLPlayer p order by p.deaths desc, p.name", SQLPlayer.class)
-                        .setMaxResults(limit)
-                        .getResultList());
+        return this.supplyAsync("load death top list", session -> this.top(session, "deaths", limit));
+    }
+
+    /** @param column a column of {@code player_stats}, never from outside */
+    private List<SQLPlayer> top(final Session session, final String column, final int limit) {
+        return session
+                .createSelectionQuery(
+                        "select p, s from SQLPlayer p join SQLPlayerStats s on s.playerUuid = p.uuid"
+                                + " where s.scope = :scope and s." + column + " > 0"
+                                + " order by s." + column + " desc, p.name",
+                        Object[].class)
+                .setParameter(SCOPE, this.statsScope)
+                .setMaxResults(limit)
+                .getResultList()
+                .stream()
+                .map(row -> copy(session, (SQLPlayer) row[0], (SQLPlayerStats) row[1]))
+                .toList();
+    }
+
+    private SQLPlayer withStats(final Session session, final SQLPlayer player) {
+        final SQLPlayerStats stats =
+                session.find(SQLPlayerStats.class, new SQLPlayerStats.Key(this.statsScope, player.getUuid()));
+        return copy(session, player, stats);
+    }
+
+    /** The columns of {@code players} are from before ADR-074 and stay as they are. */
+    private static SQLPlayer copy(final Session session, final SQLPlayer player, final SQLPlayerStats stats) {
+        session.detach(player);
+        player.setPlaytime(stats == null ? 0L : stats.getPlaytime());
+        player.setDeaths(stats == null ? 0L : stats.getDeaths());
+        return player;
     }
 
     /** Number of players that ever joined. */

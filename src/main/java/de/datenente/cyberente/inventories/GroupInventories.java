@@ -25,10 +25,14 @@ package de.datenente.cyberente.inventories;
 
 import de.datenente.cyberente.configuration.WorldsConfig;
 import de.datenente.cyberente.hibernate.Databases;
+import de.datenente.cyberente.hibernate.database.GroupInventoryDatabase;
+import de.datenente.cyberente.hibernate.database.InventoryEditDatabase;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
@@ -78,6 +82,8 @@ public final class GroupInventories {
     private final InventoryCopies copies;
     private final OwedItems owedItems;
     private final InventoryAccess access;
+    private final GroupInventoryDatabase groupStore;
+    private final InventoryEditDatabase editStore;
     private final InventoryWipes wipes;
     private final NamespacedKey wipedKey;
 
@@ -126,9 +132,12 @@ public final class GroupInventories {
                 this.wipes,
                 this.logger);
         this.owedItems = new OwedItems(folder, this.logger);
+        this.groupStore = databases.getGroupInventoryDatabase();
+        this.editStore = databases.getInventoryEditDatabase();
         this.access = new InventoryAccess(
                 this,
-                this.repository,
+                player -> this.wipes.hideOld(player, this.repository.load(player)),
+                false,
                 this.copies,
                 this.owedItems,
                 this.wipes,
@@ -141,6 +150,34 @@ public final class GroupInventories {
     /** For looking at and changing the items of any player. */
     public InventoryAccess access() {
         return this.access;
+    }
+
+    /**
+     * For the items a player has under another key, those of another server (ADR-074): always as if he were offline.
+     * Changes wait as pending edits of that key; the other server applies them on the join and every few minutes.
+     *
+     * @param scope key of the inventories, {@code KnownServer#scopes().key(DataKind.INVENTORIES)}
+     */
+    public InventoryAccess access(String scope) {
+        if (scope.equals(this.groupStore.scope())) return this.access;
+        GroupInventoryDatabase rows = this.groupStore.withScope(scope);
+        return new InventoryAccess(
+                this,
+                player -> stored(rows.load(player)),
+                true,
+                this.copies,
+                this.owedItems,
+                this.wipes,
+                this.editStore.withScope(scope),
+                this.queue,
+                this.scheduler,
+                this.logger);
+    }
+
+    private static Snapshot stored(List<StoredInventory> rows) {
+        Map<String, Slot> slots = new HashMap<>();
+        for (StoredInventory row : rows) slots.put(row.group(), new Slot.Stored(row.items(), row.version()));
+        return new Snapshot(slots, true, null);
     }
 
     public void start() {

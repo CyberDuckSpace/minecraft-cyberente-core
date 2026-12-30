@@ -23,6 +23,8 @@
  */
 package de.datenente.cyberente.configuration;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import de.datenente.cyberente.configuration.mappings.WorldsObject;
 import de.datenente.cyberente.utils.configuration.JsonDocument;
 import de.datenente.cyberente.utils.worlds.WorldType;
@@ -79,10 +81,31 @@ public class WorldsConfig extends JsonDocument<WorldsObject> {
     }
 
     @Override
+    protected JsonElement upgrade(JsonElement raw) {
+        if (raw instanceof JsonObject file) WorldsConfigUpgrade.toVersionOne(file);
+        return raw;
+    }
+
+    @Override
     public void loadContent() {
         // Default values are set in the WorldsObject class. Save once: keys that moved to config.json
-        // (PluginConfig, read before this file) disappear from existing files.
-        if (this.getStorage() != null) this.save();
+        // (PluginConfig, read before this file) disappear from existing files, an upgraded layout is written.
+        WorldsObject storage = this.getStorage();
+        if (storage == null) return;
+        storage.setConfigVersion(WorldsConfigUpgrade.CONFIG_VERSION);
+        this.logUnknownRecipeWorlds();
+        this.save();
+    }
+
+    /** Names in {@code randomRecipes} that are no world stay in the file, they may be created later. */
+    private void logUnknownRecipeWorlds() {
+        List<String> unknown = this.recipeWorlds().stream()
+                .filter(world -> this.getWorld(world) == null)
+                .toList();
+        if (unknown.isEmpty()) return;
+        this.getPluginLogger()
+                .warning(WorldsConfigUpgrade.RANDOM_RECIPES + " in " + FILE_NAME + " names worlds that are not in "
+                        + WorldsConfigUpgrade.WORLDS + ", kept: " + String.join(", ", unknown));
     }
 
     /** A space world: of a space type (moon, mars) or in the world group {@code space}. */
@@ -109,8 +132,7 @@ public class WorldsConfig extends JsonDocument<WorldsObject> {
 
     /** Whether crafting gives other items in this world; CyberEnte-Space does the crafting. */
     public boolean hasRandomRecipes(String world) {
-        WorldsObject.Worlds definition = this.getWorld(world);
-        return definition != null && definition.isRandomRecipes();
+        return this.getWorld(world) != null && this.recipeWorlds().contains(world);
     }
 
     /**
@@ -121,16 +143,26 @@ public class WorldsConfig extends JsonDocument<WorldsObject> {
     public boolean setRandomRecipes(String world, boolean enabled, @Nullable Long seed) {
         WorldsObject.Worlds definition = this.getWorld(world);
         if (definition == null) return false;
-        definition.setRandomRecipes(enabled);
+        List<String> recipeWorlds = this.recipeWorlds();
+        if (!enabled) recipeWorlds.remove(world);
+        else if (!recipeWorlds.contains(world)) recipeWorlds.add(world);
         definition.setRecipeSeed(seed);
         this.save();
         return true;
+    }
+
+    /** The list {@code randomRecipes}; an explicit null in the file counts as empty. */
+    private List<String> recipeWorlds() {
+        WorldsObject storage = this.getStorage();
+        if (storage.getRandomRecipes() == null) storage.setRandomRecipes(new ArrayList<>());
+        return storage.getRandomRecipes();
     }
 
     public void removeWorld(String world) {
         HashMap<String, WorldsObject.Worlds> worldsMap = this.getStorage().getWorlds();
 
         worldsMap.remove(world);
+        this.recipeWorlds().remove(world);
         this.save();
     }
 

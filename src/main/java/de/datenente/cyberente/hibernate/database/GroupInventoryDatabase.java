@@ -41,17 +41,33 @@ import org.hibernate.Session;
  */
 public class GroupInventoryDatabase implements InventoryStore {
 
-    private final HibernateConnection hibernateConnection;
+    private static final String SCOPE = "scope";
 
-    public GroupInventoryDatabase(HibernateConnection hibernateConnection) {
+    private final HibernateConnection hibernateConnection;
+    /** Key of the inventories this one works on (ADR-074). */
+    private final String scope;
+
+    public GroupInventoryDatabase(HibernateConnection hibernateConnection, String scope) {
         this.hibernateConnection = hibernateConnection;
+        this.scope = scope;
         this.hibernateConnection.addAnnotatedClass(SQLGroupInventory.class);
+    }
+
+    /** Key of the inventories this one works on. */
+    public String scope() {
+        return this.scope;
+    }
+
+    /** The same for the inventories under another key, those of another server. */
+    public GroupInventoryDatabase withScope(String otherScope) {
+        return new GroupInventoryDatabase(this.hibernateConnection, otherScope);
     }
 
     @Override
     public List<StoredInventory> load(UUID player) {
         return this.hibernateConnection.fromTransaction(session -> session
                 .createNamedQuery(SQLGroupInventory.HQL_GET_LIST_BY_PLAYER_UUID, SQLGroupInventory.class)
+                .setParameter(SCOPE, this.scope)
                 .setParameter("playerUuid", player.toString())
                 .getResultList()
                 .stream()
@@ -76,15 +92,17 @@ public class GroupInventoryDatabase implements InventoryStore {
     }
 
     /** Locks the row until the commit, so the version cannot change in between. */
-    private static SQLGroupInventory find(Session session, InventoryWrite write) {
+    private SQLGroupInventory find(Session session, InventoryWrite write) {
         return session.createNamedQuery(SQLGroupInventory.HQL_GET_BY_PLAYER_AND_GROUP, SQLGroupInventory.class)
+                .setParameter(SCOPE, this.scope)
                 .setParameter("playerUuid", write.player().toString())
                 .setParameter("groupName", write.group())
                 .setLockMode(LockModeType.PESSIMISTIC_WRITE)
                 .uniqueResult();
     }
 
-    private static SQLGroupInventory fill(SQLGroupInventory row, InventoryWrite write) {
+    private SQLGroupInventory fill(SQLGroupInventory row, InventoryWrite write) {
+        row.setScope(this.scope);
         row.setPlayerUuid(write.player().toString());
         row.setGroupName(write.group());
         row.setContents(write.items().contents());

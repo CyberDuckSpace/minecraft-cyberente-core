@@ -25,28 +25,46 @@ package de.datenente.cyberente.core;
 
 import de.datenente.cyberente.features.Switch;
 import java.util.Optional;
-import java.util.function.Function;
+import java.util.function.BiConsumer;
+import java.util.function.Predicate;
 
 /** What is off until an admin switches it on, in {@code config.json} or with {@code /core features}. */
 public enum CoreFeature implements Switch<CoreFeature> {
-    PARTY("party", "core.feature.party", "features.group.people", CoreObject::getParty),
-    NAMES("names", "core.feature.names", "features.group.people", CoreObject::getNames),
-    NPC("npc", "core.feature.npc", "features.group.admin", CoreObject::getNpc),
-    COINS("coins", "core.feature.coins", "features.group.economy", CoreObject::getCoins),
-    WHITELIST("whitelist", "core.feature.shared-whitelist", "features.group.admin", CoreObject::getWhitelist),
+    PARTY("party", "core.feature.party", "features.group.people", CoreObject::isParty, CoreObject::setParty),
+    NAMES("names", "core.feature.names", "features.group.people", CoreObject::isNames, CoreObject::setNames),
+    NPC("npc", "core.feature.npc", "features.group.admin", CoreObject::isNpc, CoreObject::setNpc),
+    COINS("coins", "core.feature.coins", "features.group.economy", CoreObject::isCoins, CoreObject::setCoins),
+    WHITELIST(
+            "whitelist",
+            "core.feature.shared-whitelist",
+            "features.group.admin",
+            config -> config.getWhitelist().isEnabled(),
+            (config, on) -> config.getWhitelist().setEnabled(on)),
     /** Own look of forms on Bedrock; the pack for it comes with the resource pack. */
-    BEDROCK_FORMS("bedrock_forms", "core.feature.bedrock-forms", "features.group.admin", CoreObject::getBedrockForms);
+    BEDROCK_FORMS(
+            "bedrockForms",
+            "core.feature.bedrock-forms",
+            "features.group.admin",
+            CoreObject::isBedrockForms,
+            CoreObject::setBedrockForms);
 
     private final String id;
     private final String messageKey;
     private final String groupKey;
-    private final Function<CoreObject, CoreObject.Switch> place;
+    private final Predicate<CoreObject> state;
+    private final BiConsumer<CoreObject, Boolean> change;
 
-    CoreFeature(String id, String messageKey, String groupKey, Function<CoreObject, CoreObject.Switch> place) {
+    CoreFeature(
+            String id,
+            String messageKey,
+            String groupKey,
+            Predicate<CoreObject> state,
+            BiConsumer<CoreObject, Boolean> change) {
         this.id = id;
         this.messageKey = messageKey;
         this.groupKey = groupKey;
-        this.place = place;
+        this.state = state;
+        this.change = change;
     }
 
     /** Its name in the file and in commands. */
@@ -72,7 +90,11 @@ public enum CoreFeature implements Switch<CoreFeature> {
         return this != BEDROCK_FORMS;
     }
 
-    CoreObject.Switch in(CoreObject config) {
-        return this.place.apply(config);
+    boolean isOn(CoreObject config) {
+        return this.state.test(config);
+    }
+
+    void set(CoreObject config, boolean on) {
+        this.change.accept(config, on);
     }
 }

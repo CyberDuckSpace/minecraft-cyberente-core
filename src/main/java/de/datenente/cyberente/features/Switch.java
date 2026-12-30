@@ -23,7 +23,6 @@
  */
 package de.datenente.cyberente.features;
 
-import java.util.Locale;
 import java.util.Optional;
 
 /**
@@ -36,9 +35,23 @@ public interface Switch<S extends Switch<S>> {
     /** The name in the file. */
     String id();
 
-    /** The name in commands: lower case, the client compares the letters. */
+    /** The name in commands: snake_case like the names of Minecraft, while the file has camelCase (User, 2026-12-30). */
     default String word() {
-        return id().toLowerCase(Locale.ROOT);
+        return snakeCase(id());
+    }
+
+    /** {@code armoredCar} to {@code armored_car}; names that are snake_case already stay. */
+    static String snakeCase(String camelCase) {
+        StringBuilder word = new StringBuilder(camelCase.length() + 4);
+        for (char letter : camelCase.toCharArray()) {
+            if (Character.isUpperCase(letter)) {
+                if (!word.isEmpty()) word.append('_');
+                word.append(Character.toLowerCase(letter));
+            } else {
+                word.append(letter);
+            }
+        }
+        return word.toString();
     }
 
     /** The text that describes it to admins, a few words. */

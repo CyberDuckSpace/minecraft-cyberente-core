@@ -1,7 +1,7 @@
 # Namen der Spieler
 
 In `/settings` wählt jeder, wie sein Name aussieht. Zu sehen im Chat, in der Spielerliste, in Meldungen zu Beitritt, Verlassen
-und Tod und in Listen wie `/party list`. Die Wahl gilt auf allen Servern, wie die Art der Menüs.
+und Tod und in Listen wie `/party list`. Die Wahl gilt auf diesem Server, wie die Art der Menüs; mit `settings` in einer Gruppe von `network.server.sync` auf allen Servern der Gruppe.
 
 - **Fertige Stile:** Farben, Verläufe, Regenbogen, jeweils mit dem eigenen Namen als Vorschau. „Standard“ setzt zurück.
 - **Eigener Stil:** nur Tags, z. B. `<gradient:#00e5ff:#69f0ae><bold>`, höchstens 120 Zeichen. Den Namen setzt das Plugin dahinter.
@@ -13,7 +13,7 @@ und Tod und in Listen wie `/party list`. Die Wahl gilt auf allen Servern, wie di
   ein Klick öffnet die eigene Party. Jeder kann es bei sich abschalten.
 
 Anfangs aus, dann sind alle Namen schlicht. Einschalten mit `/core features enable names` (Permission `cyberente.features`) oder
-`"names": {"enabled": true}` in `plugins/CyberEnte-Core/config.json`, dann neu starten.
+`"names": true` in `plugins/CyberEnte-Core/config.json`, dann neu starten.
 
 ## Für andere Plugins
 

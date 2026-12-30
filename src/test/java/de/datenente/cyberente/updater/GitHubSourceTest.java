@@ -34,7 +34,7 @@ import org.junit.jupiter.api.Test;
 
 class GitHubSourceTest {
 
-    static final String BASE = "https://github.com/keksgauner/minecraft-cyberente/releases";
+    static final String BASE = "https://github.com/CyberDuckSpace/minecraft-cyberente/releases";
     static final String SHA256 = "c".repeat(64);
     static final String SHA1 = "d".repeat(40);
 
@@ -92,7 +92,7 @@ class GitHubSourceTest {
         Credential token = new Credential(Credentials.GITHUB_HOST, "Authorization", "Bearer secret");
         GitHubSource source =
                 new GitHubSource(http, UpdateTargets.PLUGIN_REPOSITORY, List.of(UpdateTargets.PLUGIN_ASSET), token);
-        String api = "https://api.github.com/repos/keksgauner/minecraft-cyberente/releases/assets/";
+        String api = "https://api.github.com/repos/CyberDuckSpace/minecraft-cyberente/releases/assets/";
         String release = "{\"tag_name\": \"v3.2.0\", \"html_url\": \"" + BASE + "/tag/v3.2.0\", \"assets\": ["
                 + "{\"name\": \"CyberEnte-paper.jar\", \"url\": \"" + api + "1\", \"browser_download_url\": \""
                 + BASE + "/download/v3.2.0/CyberEnte-paper.jar\"},"

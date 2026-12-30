@@ -26,7 +26,6 @@ package de.datenente.cyberente.features;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -77,8 +76,11 @@ public class Switches<S extends Enum<S> & Switch<S>> {
 
     /** The one with this name, ignoring case. */
     public final Optional<S> find(String name) {
-        String word = name.toLowerCase(Locale.ROOT);
-        return all().stream().filter(feature -> feature.word().equals(word)).findFirst();
+        return all().stream()
+                // The name of the file works too
+                .filter(feature ->
+                        feature.word().equalsIgnoreCase(name) || feature.id().equalsIgnoreCase(name))
+                .findFirst();
     }
 
     /** Whether a feature works right now: its switch and that of its parent are on. From any thread. */

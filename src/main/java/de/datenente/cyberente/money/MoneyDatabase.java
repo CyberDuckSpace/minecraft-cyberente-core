@@ -49,24 +49,29 @@ final class MoneyDatabase {
     static final String FROM_BANK = "bank withdraw";
 
     private static final String UPDATE_ACCOUNT = "UPDATE money_accounts SET ";
-    private static final String OF_PLAYER = " WHERE playerUuid = :player";
+    private static final String OF_PLAYER = " WHERE scope = :scope AND playerUuid = :player";
 
     private final MoneyTransactions transactions;
     private final MoneyLog log;
     /** Where the money of this server is: with a bank in a wallet, else directly in the account. */
     private final Purse purse;
 
+    /** The bank, or all money without a bank. */
+    private final Purse account;
+
     private final boolean bank;
 
     /**
-     * @param server name of this server, for the log and the wallets
+     * @param server name of this server, for the log
+     * @param scopes where the money of this server is
      * @param bank whether each server has its own wallets
      */
-    MoneyDatabase(PluginDatabase database, String server, boolean bank) {
+    MoneyDatabase(PluginDatabase database, String server, MoneyScopes scopes, boolean bank) {
         this.transactions = new MoneyTransactions(database);
         this.log = new MoneyLog(server);
         this.bank = bank;
-        this.purse = Purse.of(server, bank);
+        this.account = scopes.account();
+        this.purse = scopes.purse(bank);
     }
 
     static Class<?>[] entities(boolean bank) {
@@ -114,6 +119,7 @@ final class MoneyDatabase {
                 session -> {
                     int due = session.createNativeMutationQuery(
                                     UPDATE_ACCOUNT + "playMinutes = 0" + OF_PLAYER + " AND playMinutes >= :minutes")
+                            .setParameter("scope", this.account.scope())
                             .setParameter("player", String.valueOf(request.receiver()))
                             .setParameter("minutes", minutes)
                             .executeUpdate();
@@ -130,12 +136,12 @@ final class MoneyDatabase {
         return booking("bring money to the bank for " + player, session -> {
             String name = player.toString();
             if (!this.log.add(session, name, name, amount, TO_BANK, key)) {
-                return repeated(session, name, name, key, this.purse, Purse.ACCOUNT);
+                return repeated(session, name, name, key, this.purse, this.account);
             }
             // The wallet always first: two moves against each other then do not block each other
             this.purse.move(session, player, -amount);
-            Purse.ACCOUNT.move(session, player, amount);
-            return this.log.booked(session, key, this.purse.find(session, player), Purse.ACCOUNT.find(session, player));
+            this.account.move(session, player, amount);
+            return this.log.booked(session, key, this.purse.find(session, player), this.account.find(session, player));
         });
     }
 
@@ -144,11 +150,11 @@ final class MoneyDatabase {
         return booking("get money from the bank for " + player, session -> {
             String name = player.toString();
             if (!this.log.add(session, name, name, amount, FROM_BANK, key)) {
-                return repeated(session, name, name, key, Purse.ACCOUNT, this.purse);
+                return repeated(session, name, name, key, this.account, this.purse);
             }
             this.purse.move(session, player, amount);
-            Purse.ACCOUNT.move(session, player, -amount);
-            return this.log.booked(session, key, Purse.ACCOUNT.find(session, player), this.purse.find(session, player));
+            this.account.move(session, player, -amount);
+            return this.log.booked(session, key, this.account.find(session, player), this.purse.find(session, player));
         });
     }
 
@@ -193,9 +199,10 @@ final class MoneyDatabase {
     CompletableFuture<Void> open(UUID player, String name) {
         String shortName = name.substring(0, Math.min(name.length(), SQLMoneyAccount.NAME_LENGTH));
         return run("open the account of " + player, session -> {
-            Purse.ACCOUNT.create(session, player);
+            this.account.create(session, player);
             if (this.bank) this.purse.create(session, player);
             session.createNativeMutationQuery(UPDATE_ACCOUNT + "name = :name, seen = :seen" + OF_PLAYER)
+                    .setParameter("scope", this.account.scope())
                     .setParameter("name", shortName)
                     .setParameter("seen", Instant.now())
                     .setParameter("player", player.toString())
@@ -212,7 +219,7 @@ final class MoneyDatabase {
 
     /** What the player has on the bank. */
     CompletableFuture<Balance> onBank(UUID player) {
-        return run("read the bank", session -> Purse.ACCOUNT.find(session, player));
+        return run("read the bank", session -> this.account.find(session, player));
     }
 
     /** By name, ignoring case; if two players had the name, the one seen last. */
@@ -221,9 +228,10 @@ final class MoneyDatabase {
                 "find an account",
                 session -> session
                         .createSelectionQuery(
-                                "from SQLMoneyAccount a where lower(a.name) = lower(:name)"
+                                "from SQLMoneyAccount a where a.scope = :scope and lower(a.name) = lower(:name)"
                                         + " order by a.seen desc limit 1",
                                 SQLMoneyAccount.class)
+                        .setParameter("scope", this.account.scope())
                         .setParameter("name", name)
                         .getResultList()
                         .stream()
@@ -238,7 +246,7 @@ final class MoneyDatabase {
         return new Account(account.player(), account.name(), balance);
     }
 
-    /** With a bank all money of a player counts: that on the bank and on every server. */
+    /** With a bank all money of a player counts: that on the bank and in every wallet. */
     CompletableFuture<List<Account>> top(int limit) {
         String wallets = this.bank
                 ? " + COALESCE((SELECT SUM(w.balance) FROM money_wallets w WHERE w.playerUuid = a.playerUuid), 0)"
@@ -248,8 +256,10 @@ final class MoneyDatabase {
                 session -> session
                         .createNativeQuery(
                                 "SELECT a.playerUuid, a.name, a.balance" + wallets + " AS total FROM money_accounts a"
-                                        + " WHERE a.name IS NOT NULL HAVING total > 0 ORDER BY total DESC, a.name",
+                                        + " WHERE a.scope = :scope AND a.name IS NOT NULL"
+                                        + " HAVING total > 0 ORDER BY total DESC, a.name",
                                 Object[].class)
+                        .setParameter("scope", this.account.scope())
                         .setMaxResults(limit)
                         .getResultList()
                         .stream()
@@ -261,15 +271,17 @@ final class MoneyDatabase {
     /** Counts one active minute. @return who has {@code due} minutes now */
     CompletableFuture<List<UUID>> addMinute(Collection<UUID> players, int due) {
         return run("count playtime", session -> {
-            session.createNativeMutationQuery(
-                            UPDATE_ACCOUNT + "playMinutes = playMinutes + 1 WHERE playerUuid IN (:players)")
+            session.createNativeMutationQuery(UPDATE_ACCOUNT
+                            + "playMinutes = playMinutes + 1 WHERE scope = :scope AND playerUuid IN (:players)")
+                    .setParameter("scope", this.account.scope())
                     .setParameterList("players", texts(players))
                     .executeUpdate();
             return session
                     .createSelectionQuery(
                             "select a.playerUuid from SQLMoneyAccount a"
-                                    + " where a.playerUuid in (:players) and a.playMinutes >= :due",
+                                    + " where a.scope = :scope and a.playerUuid in (:players) and a.playMinutes >= :due",
                             String.class)
+                    .setParameter("scope", this.account.scope())
                     .setParameterList("players", texts(players))
                     .setParameter("due", due)
                     .getResultList()

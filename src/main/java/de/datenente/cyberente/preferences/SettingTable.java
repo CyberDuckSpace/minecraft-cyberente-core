@@ -41,16 +41,19 @@ public final class SettingTable implements SettingDatabase {
     public static final Class<?>[] ENTITIES = {SQLPlayerSetting.class};
 
     /** The choice first: it compares with the time that is still the old one. */
-    private static final String SAVE =
-            "INSERT INTO player_settings (playerUuid, setting, choice, changedAt) VALUES (:player, :setting, :choice, :changedAt)"
-                    + " ON DUPLICATE KEY UPDATE choice = IF(VALUES(changedAt) > changedAt, VALUES(choice), choice),"
-                    + " changedAt = GREATEST(changedAt, VALUES(changedAt))";
+    private static final String SAVE = "INSERT INTO player_settings (scope, playerUuid, setting, choice, changedAt)"
+            + " VALUES (:scope, :player, :setting, :choice, :changedAt)"
+            + " ON DUPLICATE KEY UPDATE choice = IF(VALUES(changedAt) > changedAt, VALUES(choice), choice),"
+            + " changedAt = GREATEST(changedAt, VALUES(changedAt))";
 
     private final PluginDatabase database;
     private final Transactions transactions;
+    /** Key of the settings of this server (ADR-074). */
+    private final String scope;
 
-    public SettingTable(PluginDatabase database) {
+    public SettingTable(PluginDatabase database, String scope) {
         this.database = database;
+        this.scope = scope;
         this.transactions = new Transactions(database.getHibernateConnection());
     }
 
@@ -64,8 +67,10 @@ public final class SettingTable implements SettingDatabase {
         return run(session -> {
             Map<String, SavedChoice> choices = new HashMap<>();
             for (Object[] row : session.createNativeQuery(
-                            "SELECT setting, choice, changedAt FROM player_settings WHERE playerUuid = :player",
+                            "SELECT setting, choice, changedAt FROM player_settings"
+                                    + " WHERE scope = :scope AND playerUuid = :player",
                             Object[].class)
+                    .setParameter("scope", this.scope)
                     .setParameter("player", player.toString())
                     .getResultList()) {
                 choices.put((String) row[0], new SavedChoice(((Number) row[2]).longValue(), (String) row[1]));
@@ -78,6 +83,7 @@ public final class SettingTable implements SettingDatabase {
     public CompletableFuture<Void> save(UUID player, Map<String, SavedChoice> choices) {
         return run(session -> {
             choices.forEach((setting, choice) -> session.createNativeMutationQuery(SAVE)
+                    .setParameter("scope", this.scope)
                     .setParameter("player", player.toString())
                     .setParameter("setting", setting)
                     .setParameter("choice", choice.value(), String.class)

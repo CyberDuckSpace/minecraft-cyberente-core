@@ -42,7 +42,7 @@ class UpdaterStateTest {
 
     static final Logger LOGGER = Logger.getLogger(UpdaterStateTest.class.getName());
     static final ActivePack PACK = new ActivePack(
-            URI.create("https://github.com/keksgauner/minecraft-cyberente-resource-pack/releases/download/v3.0.2/"
+            URI.create("https://github.com/CyberDuckSpace/minecraft-cyberente-resource-pack/releases/download/v3.0.2/"
                     + "CyberEnte-ResourcePack-Java.zip"),
             "57a65afb1c66c9ace304aec53088bc04e6d78c4d",
             "3.0.2");

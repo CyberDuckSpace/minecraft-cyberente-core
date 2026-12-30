@@ -23,6 +23,7 @@
  */
 package de.datenente.cyberente.network;
 
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -34,6 +35,8 @@ import java.util.UUID;
  */
 public record NetworkServer(
         String name,
+        String id,
+        Map<String, List<String>> sync,
         ServerAddress java,
         ServerAddress bedrock,
         boolean acceptsTransfers,

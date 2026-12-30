@@ -23,6 +23,9 @@
  */
 package de.datenente.cyberente.hibernate.mappings;
 
+import de.datenente.cyberente.hibernate.DataOf;
+import de.datenente.cyberente.hibernate.Scoped;
+import de.datenente.cyberente.serverdata.DataKind;
 import de.datenente.cyberente.utils.hibernate.TimestampEntity;
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -33,22 +36,25 @@ import lombok.Setter;
 @NoArgsConstructor
 @Getter
 @Setter
+@DataOf(DataKind.INVENTORIES)
 @Entity
 @Table(
         name = "group_inventories",
         uniqueConstraints = {
             @UniqueConstraint(
                     name = "uk_group_inventories_player_group",
-                    columnNames = {"playerUuid", "groupName"})
+                    columnNames = {"scope", "playerUuid", "groupName"})
         })
 @NamedQuery(
         name = SQLGroupInventory.HQL_GET_LIST_BY_PLAYER_UUID,
-        query = "FROM SQLGroupInventory inventory WHERE inventory.playerUuid = :playerUuid")
+        query =
+                "FROM SQLGroupInventory inventory WHERE inventory.scope = :scope AND inventory.playerUuid = :playerUuid")
 @NamedQuery(
         name = SQLGroupInventory.HQL_GET_BY_PLAYER_AND_GROUP,
         query = "FROM SQLGroupInventory inventory"
-                + " WHERE inventory.playerUuid = :playerUuid AND inventory.groupName = :groupName")
-public class SQLGroupInventory extends TimestampEntity {
+                + " WHERE inventory.scope = :scope AND inventory.playerUuid = :playerUuid"
+                + " AND inventory.groupName = :groupName")
+public class SQLGroupInventory extends TimestampEntity implements Scoped {
 
     public static final String HQL_GET_LIST_BY_PLAYER_UUID = "@HQL_GET_SQLGROUPINVENTORY_LIST_BY_PLAYER_UUID";
     public static final String HQL_GET_BY_PLAYER_AND_GROUP = "@HQL_GET_SQLGROUPINVENTORY_BY_PLAYER_AND_GROUP";
@@ -56,6 +62,9 @@ public class SQLGroupInventory extends TimestampEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     Long id;
+
+    @Column(nullable = false, length = Scoped.LENGTH)
+    String scope;
 
     @Column(nullable = false, length = 36)
     String playerUuid;

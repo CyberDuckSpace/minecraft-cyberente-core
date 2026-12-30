@@ -23,58 +23,57 @@
  */
 package de.datenente.cyberente.core;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import lombok.Getter;
 import lombok.Setter;
 import org.jspecify.annotations.Nullable;
 
-/** {@code plugins/CyberEnte-Core/config.json}. Gson keeps the defaults for missing keys. */
+/**
+ * {@code plugins/CyberEnte-Core/config.json}. Gson keeps the defaults for missing keys. A feature without values is a
+ * plain switch, one with values a section with {@code enabled}.
+ */
 @Getter
 @Setter
 public class CoreObject {
     // Version of the file layout (CoreConfig#CONFIG_VERSION). Not to be changed by hand
     private int configVersion = 0;
-    // /cyberente restart
-    private Restart restart = new Restart();
-
-    // Connection between servers of the same MariaDB
-    private Network network = new Network();
-
-    // One currency for all servers of the shared database; with the bank each server has its own money
-    private Money money = new Money();
 
     // Playing together, /party; needs the database
-    private Switch party = new Switch();
+    private boolean party = false;
+    // Own style of the name and the mark for a party, both in /settings; false = all names are plain
+    private boolean names = false;
+    // /npc and NPCs that run commands; NPCs that stand already work either way
+    private boolean npc = false;
+    // Money as an item, /money withdraw; items that exist can be paid in either way
+    private boolean coins = false;
+    // Own look of forms for Bedrock players; needs Geyser on this server and the pack that comes with the resource pack
+    private boolean bedrockForms = false;
 
     // Switches that moved to CyberEnte with their features. Never used here, kept until CyberEnte has taken them
     private @Nullable Switch friends;
     private @Nullable Switch blindness;
 
-    // Own style of the name and the mark for a party, both in /settings; false = all names are plain
-    private Switch names = new Switch();
+    // /cyberente restart
+    private Restart restart = new Restart();
 
-    // /npc and NPCs that run commands; NPCs that stand already work either way
-    private Switch npc = new Switch();
+    // This server, the others and what they share (ADR-074)
+    private Network network = new Network();
 
-    // Money as an item, /money withdraw; items that exist can be paid in either way
-    private Switch coins = new Switch();
-    // Own look of forms for Bedrock players; needs Geyser on this server and the pack that comes with the resource pack
-    private Switch bedrockForms = new Switch();
-    // Own whitelist in the shared database, /whitelist; without the database only OPs get in
-    private Whitelist whitelist = new Whitelist();
+    // One currency for all servers of the shared database; with the bank each server has its own money
+    private Money money = new Money();
 
-    /** {@code "party"}, {@code "names"}, {@code "npc"} and {@code "coins"}: what an admin switches on with {@code /core features}. */
+    // Own whitelist in the shared database, /whitelist; without the database only OPs get in. Shared with the servers
+    // that have "whitelist" in the same group of network.server.sync
+    private Switch whitelist = new Switch();
+
+    /** A section that is only switched on or off; also the old layout of the moved switches. */
     @Getter
     @Setter
     public static class Switch {
         private boolean enabled = false;
-    }
-
-    /** {@code "whitelist"}. */
-    @Getter
-    @Setter
-    public static class Whitelist extends Switch {
-        // One list for all servers of the shared database; false = this server has its own
-        private boolean shared = true;
     }
 
     /** {@code "money"}. An amount of 0 switches that way of earning off. */
@@ -105,20 +104,72 @@ public class CoreObject {
         private boolean enabled = false;
         // Database all servers share, e.g. "cyberente_network"; it has to exist. Empty = the own one of mysql.json
         private String database = "";
-        // Name of this server in the list and for /server; each server needs its own
-        private String server = "server";
+        // This server
+        private Server server = new Server();
+        // The other servers, as they told the network; only to look up, each server decides for itself
+        private List<OtherServer> servers = new ArrayList<>();
+    }
+
+    /** {@code network.server}: everything about this server. */
+    @Getter
+    @Setter
+    public static class Server {
+        // Name in the list and for /server; each server needs its own
+        private String name = "server";
+        // Made at the first start, never to be changed: the data of this server is saved under it
+        private String id = "";
         // Address Java players use from outside, for the switch to this server. Empty = nobody can switch here
-        private String host = "";
-        private int port = 25565;
+        private JavaAddress java = new JavaAddress();
         // The same for Bedrock players (Geyser). Empty = the same host; port 0 = no Bedrock players
-        private String bedrockHost = "";
-        private int bedrockPort = 19132;
+        private BedrockAddress bedrock = new BedrockAddress();
+        private Features features = new Features();
+        // Group → kinds of data saved in that group; what is in no group belongs to this server alone
+        private Map<String, List<String>> sync = new LinkedHashMap<>(Map.of(
+                CoreConfigUpgrade.BANK, List.of(CoreConfigUpgrade.BANK),
+                CoreConfigUpgrade.WHITELIST, List.of(CoreConfigUpgrade.WHITELIST)));
+    }
+
+    /** {@code network.servers}: another server. */
+    @Getter
+    @Setter
+    public static class OtherServer {
+        private String name = "";
+        private String id = "";
+        private Map<String, List<String>> sync = new LinkedHashMap<>();
+    }
+
+    /** {@code host} and {@code port}. */
+    @Getter
+    @Setter
+    public static class Address {
+        private String host = "";
+        private int port;
+    }
+
+    /** {@code network.server.java}. */
+    public static class JavaAddress extends Address {
+        public JavaAddress() {
+            setPort(25565);
+        }
+    }
+
+    /** {@code network.server.bedrock}. */
+    public static class BedrockAddress extends Address {
+        public BedrockAddress() {
+            setPort(19132);
+        }
+    }
+
+    /** {@code network.server.features}. */
+    @Getter
+    @Setter
+    public static class Features {
         // Chat from and to the other servers
-        private boolean chat = true;
+        private boolean sharedChat = true;
         // Names of the players in the server list; false = only their number
-        private boolean playerList = true;
+        private boolean sharedPlayers = true;
         // Joins and leaves from and to the other servers
-        private boolean joinMessages = true;
+        private boolean sharedJoins = true;
         // /server tp <name>, menu and NPCs
         private boolean switching = true;
         // Light and sound before a player leaves

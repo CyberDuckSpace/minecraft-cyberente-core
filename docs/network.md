@@ -21,15 +21,16 @@ Beispiel mit zwei Servern, `survival` und `kreativ`, auf einer MariaDB.
    "network": {
      "enabled": true,
      "database": "cyberente_network",
-     "server": "survival",
-     "host": "play.example.org",
-     "port": 25565,
-     "bedrockHost": "",
-     "bedrockPort": 19132
+     "server": {
+       "name": "survival",
+       "java": { "host": "play.example.org", "port": 25565 },
+       "bedrock": { "host": "", "port": 19132 }
+     }
    }
    ```
 
-   Zweiter Server: gleich, aber `"server": "kreativ"` und seine eigenen Ports, zum Beispiel `25566` und `19133`.
+   Zweiter Server: gleich, aber `"name": "kreativ"` und seine eigenen Ports, zum Beispiel `25566` und `19133`. Die `id` trägt Core beim ersten
+   Start selbst ein.
 3. **`server.properties`** auf jedem Server: `accepts-transfers=true`.
 4. Beide Server neu starten. Im Log steht `Connected to the network as survival.`, `/server list` zeigt beide.
 
@@ -39,14 +40,36 @@ Beispiel mit zwei Servern, `survival` und `kreativ`, auf einer MariaDB.
 |---|---|---|
 | `enabled` | `false` | Verbindung an oder aus |
 | `database` | leer | Name der gemeinsamen Datenbank |
-| `server` | `server` | Name dieses Servers, jeder braucht einen eigenen: `a-z`, `0-9`, `_`, `-` |
-| `host`, `port` | leer, `25565` | Adresse für Java-Spieler, wie sie von außen erreichbar ist. Ohne `host` kann niemand hierher wechseln |
-| `bedrockHost`, `bedrockPort` | leer, `19132` | Adresse für Bedrock-Spieler. Leer = wie `host`, Port `0` = kein Wechsel mit Bedrock |
-| `chat` | `true` | Chat senden und anzeigen |
-| `playerList` | `true` | Namen der Spieler an die anderen melden, sonst nur die Anzahl |
-| `joinMessages` | `true` | Kommen und Gehen senden und anzeigen |
-| `switching` | `true` | `/server tp <name>`, Menü und NPCs auf diesem Server |
-| `switchEffect` | `true` | Funken und Ton vor dem Wechsel |
+| `server.name` | `server` | Name dieses Servers, jeder braucht einen eigenen: `a-z`, `0-9`, `_`, `-` |
+| `server.id` | beim ersten Start erzeugt | Unter dieser ID speichert der Server seine eigenen Daten. Nie ändern, beim Kopieren eines Servers löschen. Gab es `CyberEnte-Space/storage-server.txt`, übernimmt Core deren ID |
+| `server.java` | leer, `25565` | `host` und `port` für Java-Spieler, wie sie von außen erreichbar sind. Ohne `host` kann niemand hierher wechseln |
+| `server.bedrock` | leer, `19132` | Dasselbe für Bedrock-Spieler. Leer = wie bei Java, Port `0` = kein Wechsel mit Bedrock |
+| `server.features.sharedChat` | `true` | Chat senden und anzeigen |
+| `server.features.sharedPlayers` | `true` | Namen der Spieler an die anderen melden, sonst nur die Anzahl |
+| `server.features.sharedJoins` | `true` | Kommen und Gehen senden und anzeigen |
+| `server.features.switching` | `true` | `/server tp <name>`, Menü und NPCs auf diesem Server |
+| `server.features.switchEffect` | `true` | Funken und Ton vor dem Wechsel |
+| `server.sync` | Bank und Whitelist | Welche Daten dieser Server mit anderen teilt, siehe unten |
+| `servers` | von Core gefüllt | Die anderen Server mit Name, ID und `sync`, wie sie sich im Netzwerk melden. Nur zum Nachschauen, Änderungen schreibt Core wieder über |
+
+## Daten teilen
+
+`server.sync` ordnet Gruppen ihre Datenarten zu. Was in keiner Gruppe steht, speichert der Server unter seiner eigenen ID, es gehört nur ihm.
+Haben zwei Server dieselbe Datenart in einer Gruppe mit demselben Namen, teilen sie diese Daten.
+
+```json
+"sync": {
+  "bank": ["bank"],
+  "whitelist": ["whitelist"],
+  "vanilla": ["inventories", "homes"]
+}
+```
+
+Datenarten: `inventories`, `homes`, `friends`, `party`, `settings`, `stats`, `wallet`, `bank` (mit Auktion, Rennen und Auszahlungen von Space),
+`missions`, `space` (Flaggen, Lager, Truhen, Fracht, Fahrzeuge) und `whitelist`. Gruppennamen: `A-Z`, `a-z`, `0-9`, `_`, `-`. Steht eine Datenart in zwei
+Gruppen, gilt die erste, Unbekanntes wird übersprungen; beides steht im Log. Wer eine Gruppe umbenennt, sieht die Daten der alten nicht mehr.
+Hat ein anderer Server dieselbe Gruppe mit anderen Datenarten oder dieselbe ID (kopierter Server), warnt Core im Log.
+Welche Daten die Plugins schon so speichern, steht in [ADR-074](https://github.com/CyberDuckSpace/minecraft-cyberente/blob/master/docs/decisions.md).
 
 Änderungen gelten nach einem Neustart.
 
@@ -71,7 +94,7 @@ aus oder gibt es den Server nicht mehr, sagt er das beim Klick.
 
 Man steht dort, wo man auf diesem Server zuletzt war. Mit CyberEnte-Space und einer Lobby-Welt kommt man in der Lobby an und
 kann von dort zurück an die letzte Position. Bei Bedrock-Spielern erkennt der Server den Wechsel nur, wenn die Server ihre
-Spieler melden (`playerList`).
+Spieler melden (`sharedPlayers`).
 
 ## Gut zu wissen
 

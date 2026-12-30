@@ -23,7 +23,10 @@
  */
 package de.datenente.cyberente.party;
 
+import de.datenente.cyberente.hibernate.DataOf;
+import de.datenente.cyberente.hibernate.Scoped;
 import de.datenente.cyberente.hibernate.SharedColumns;
+import de.datenente.cyberente.serverdata.DataKind;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -33,9 +36,14 @@ import jakarta.persistence.Table;
 import java.time.LocalDateTime;
 
 /** What happened in a party, for all servers; kept for some minutes. Only describes the table, see {@link SQLParty}. */
+@DataOf(value = DataKind.PARTY, copy = false)
 @Entity
 @Table(name = "party_events")
-public class SQLPartyEvent {
+public class SQLPartyEvent implements Scoped {
+
+    /** {@link Scoped}: server or group the party belongs to (ADR-074). */
+    @Column(nullable = false, length = Scoped.LENGTH)
+    String scope;
 
     private static final String TEXT_COLUMN = "varchar(512) character set utf8mb4";
 

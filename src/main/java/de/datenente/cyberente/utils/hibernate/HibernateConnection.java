@@ -23,9 +23,14 @@
  */
 package de.datenente.cyberente.utils.hibernate;
 
+import de.datenente.cyberente.hibernate.LegacyTables;
+import de.datenente.cyberente.hibernate.ScopeMoves;
 import java.sql.SQLNonTransientConnectionException;
 import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.logging.Level;
@@ -63,6 +68,16 @@ public class HibernateConnection {
 
     // guarded by this
     final Set<Class<?>> annotatedClasses = new LinkedHashSet<>();
+
+    /** Table name to what is taken over from its {@code old_} table, right after the rename (ADR-074). */
+    private final Map<String, Consumer<Session>> carryOvers = new ConcurrentHashMap<>();
+
+    /** Copies rows when a key of the data changed; null for connections without such data. */
+    private volatile ScopeMoves scopeMoves;
+
+    /** Renamed by this connection, nothing taken over yet. */
+    private final Set<String> renamedOld = ConcurrentHashMap.newKeySet();
+
     StandardServiceRegistry serviceRegistry;
 
     volatile SessionFactory sessionFactory;
@@ -81,6 +96,20 @@ public class HibernateConnection {
     public HibernateConnection(final Logger logger, final ClassLoader classLoader) {
         this.logger = logger;
         this.classLoader = classLoader;
+    }
+
+    /**
+     * What to take over from a table from before ADR-074, once: in the same start in which it was renamed to
+     * {@code old_<table>} and the new one was made. Right away if that has happened already, else after the connect.
+     */
+    public void carryOver(final String table, final Consumer<Session> work) {
+        this.carryOvers.put(table, work);
+        if (this.isConnected()) this.carryOver();
+    }
+
+    /** Copies the rows of {@link de.datenente.cyberente.hibernate.DataOf} entities after a change of the keys. */
+    public void setScopeMoves(final ScopeMoves scopeMoves) {
+        this.scopeMoves = scopeMoves;
     }
 
     /** Registers an entity. Must be called before the first connect; used again on every reconnect. */
@@ -123,15 +152,39 @@ public class HibernateConnection {
             registryBuilder.applySetting(JdbcSettings.FORMAT_SQL, showSql);
             this.serviceRegistry = registryBuilder.build();
 
+            final Set<String> renamed = LegacyTables.renameOld(dataSource, this.annotatedClasses, this.logger);
             final MetadataSources metadataSources = new MetadataSources(this.serviceRegistry);
             this.annotatedClasses.forEach(metadataSources::addAnnotatedClass);
 
             this.sessionFactory = metadataSources.buildMetadata().buildSessionFactory();
-            return this.test();
+            final boolean connected = this.test();
+            this.renamedOld.addAll(renamed);
+            if (connected) this.carryOver();
+            final ScopeMoves moves = this.scopeMoves;
+            if (connected && moves != null) moves.run(dataSource, this.annotatedClasses);
+            return connected;
         } catch (Exception ex) {
             this.logger.log(Level.WARNING, "Failed to connect to database: " + ex.getMessage(), ex);
             this.shutdownFactory();
             return false;
+        }
+    }
+
+    private void carryOver() {
+        for (final String table : List.copyOf(this.renamedOld)) {
+            final Consumer<Session> work = this.carryOvers.get(table);
+            // Only once, also if two threads get here
+            if (work == null || !this.renamedOld.remove(table)) continue;
+            try {
+                this.inTransaction(work);
+                this.logger.info("Took over the rows of " + LegacyTables.old(table) + " into " + table + " (ADR-074).");
+            } catch (RuntimeException ex) {
+                this.logger.log(
+                        Level.SEVERE,
+                        "Could not take over the rows of " + LegacyTables.old(table) + " into " + table
+                                + ". They are still there; copy them by hand.",
+                        ex);
+            }
         }
     }
 

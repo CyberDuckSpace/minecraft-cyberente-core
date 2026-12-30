@@ -38,7 +38,7 @@ class SwitchProblemTest {
 
     private static NetworkServer server(
             ServerAddress java, ServerAddress bedrock, boolean transfers, boolean online, int players) {
-        return new NetworkServer("zwei", java, bedrock, transfers, online, players, 20, Map.of());
+        return new NetworkServer("zwei", "", Map.of(), java, bedrock, transfers, online, players, 20, Map.of());
     }
 
     private static Optional<SwitchProblem> check(@Nullable NetworkServer target) {

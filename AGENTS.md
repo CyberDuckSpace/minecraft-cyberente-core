@@ -1,8 +1,8 @@
 # CyberEnte-Core – Hinweise für KI-Agenten
 
-Core ist Submodul von [minecraft-cyberente](https://github.com/keksgauner/minecraft-cyberente). Es gelten dessen Regeln: [rules.md](https://github.com/keksgauner/minecraft-cyberente/blob/master/docs/agents/rules.md) und
-[conventions.md](https://github.com/keksgauner/minecraft-cyberente/blob/master/docs/agents/conventions.md).
-Wie alles zusammenhängt, zeigt die [Architektur](https://github.com/keksgauner/minecraft-cyberente/blob/master/docs/architecture.md). Hier nur, was Core betrifft.
+Core ist Submodul von [minecraft-cyberente](https://github.com/CyberDuckSpace/minecraft-cyberente). Es gelten dessen Regeln: [rules.md](https://github.com/CyberDuckSpace/minecraft-cyberente/blob/master/docs/agents/rules.md) und
+[conventions.md](https://github.com/CyberDuckSpace/minecraft-cyberente/blob/master/docs/agents/conventions.md).
+Wie alles zusammenhängt, zeigt die [Architektur](https://github.com/CyberDuckSpace/minecraft-cyberente/blob/master/docs/architecture.md). Hier nur, was Core betrifft.
 
 - **Inhalt:** alles, was mehrere CyberEnte-Plugins brauchen: Bibliotheken (Hibernate, HikariCP, MariaDB-Treiber, exp4j),
   Datenbank, Inventare, Menüs, Texte, Geld, Netzwerk, Updater. Core baut nicht auf CyberEnte und Space auf, lädt sie aber herunter.

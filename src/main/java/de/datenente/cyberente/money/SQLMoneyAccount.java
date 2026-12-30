@@ -23,27 +23,41 @@
  */
 package de.datenente.cyberente.money;
 
+import de.datenente.cyberente.hibernate.DataOf;
+import de.datenente.cyberente.hibernate.Scoped;
+import de.datenente.cyberente.serverdata.DataKind;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
+import jakarta.persistence.IdClass;
 import jakarta.persistence.Index;
 import jakarta.persistence.Table;
+import java.io.Serializable;
 import java.time.Instant;
 import java.util.UUID;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-/** The money of a player, shared by all servers. Only {@link MoneyDatabase} writes it, with single UPDATEs. */
+/**
+ * The bank of a player, or all his money without a bank; shared by the servers of the group of {@code bank} (ADR-074).
+ * Only {@link MoneyDatabase} writes it, with single UPDATEs.
+ */
 @Getter
 @NoArgsConstructor
+@DataOf(DataKind.BANK)
 @Entity
 @Table(name = "money_accounts", indexes = @Index(name = "money_accounts_balance", columnList = "balance"))
-public class SQLMoneyAccount {
+@IdClass(SQLMoneyAccount.Key.class)
+public class SQLMoneyAccount implements Scoped {
 
     /** Binary: compared exactly, not like text. */
     static final String UUID_COLUMN = "varchar(36) character set ascii collate ascii_bin";
 
     static final int NAME_LENGTH = 64;
+
+    @Id
+    @Column(length = Scoped.LENGTH)
+    private String scope;
 
     @Id
     @Column(columnDefinition = UUID_COLUMN)
@@ -74,4 +88,7 @@ public class SQLMoneyAccount {
     Account toAccount() {
         return new Account(UUID.fromString(this.playerUuid), this.name == null ? "?" : this.name, this.balance);
     }
+
+    /** Both columns together. */
+    public record Key(String scope, String playerUuid) implements Serializable {}
 }

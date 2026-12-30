@@ -41,6 +41,14 @@ public class SQLNetworkServer {
     @Column(length = 32)
     String name;
 
+    /** {@code network.server.id}; empty for servers before ADR-074. */
+    @Column(nullable = false, columnDefinition = "varchar(36) not null default ''")
+    String serverId;
+
+    /** {@code network.server.sync} as JSON. */
+    @Column(nullable = false, columnDefinition = "varchar(2000) not null default '{}'")
+    String sync;
+
     /** Changes with every start; tells two servers with the same name apart. */
     @Column(nullable = false, length = 36)
     String instance;

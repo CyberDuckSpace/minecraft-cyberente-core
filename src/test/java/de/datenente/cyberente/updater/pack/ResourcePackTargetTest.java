@@ -61,7 +61,7 @@ class ResourcePackTargetTest {
 
     static final Logger LOGGER = Logger.getLogger(ResourcePackTargetTest.class.getName());
     static final String BASE =
-            "https://github.com/keksgauner/minecraft-cyberente-resource-pack/releases/download/v3.0.2/";
+            "https://github.com/CyberDuckSpace/minecraft-cyberente-resource-pack/releases/download/v3.0.2/";
     static final byte[] ZIP = "java zip".getBytes(StandardCharsets.UTF_8);
     static final byte[] MCPACK = "bedrock pack".getBytes(StandardCharsets.UTF_8);
     static final byte[] MAPPINGS = "{}".getBytes(StandardCharsets.UTF_8);
@@ -126,7 +126,7 @@ class ResourcePackTargetTest {
     ResourcePackTarget target(boolean autoJava, boolean autoBedrock) {
         ResourcePackSettings settings = new ResourcePackSettings(
                 true,
-                "keksgauner/minecraft-cyberente-resource-pack",
+                "CyberDuckSpace/minecraft-cyberente-resource-pack",
                 new ResourcePackSettings.Java(true, autoJava, false),
                 new ResourcePackSettings.Bedrock(true, autoBedrock, this.geyser));
         FileInstaller installer = new FileInstaller(LOGGER, this.http, this.folder.resolve("backup"));
@@ -152,7 +152,7 @@ class ResourcePackTargetTest {
         return new Candidate(
                 "3.0.2",
                 Version.of(3, 0, 2),
-                URI.create("https://github.com/keksgauner/minecraft-cyberente-resource-pack/releases/tag/v3.0.2"),
+                URI.create("https://github.com/CyberDuckSpace/minecraft-cyberente-resource-pack/releases/tag/v3.0.2"),
                 List.of(
                         file(ResourcePackTarget.JAVA_ZIP, ZIP, sha256),
                         file(ResourcePackTarget.BEDROCK_PACK, MCPACK, sha256),

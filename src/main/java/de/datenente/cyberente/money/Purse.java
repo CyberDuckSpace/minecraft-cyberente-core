@@ -30,34 +30,36 @@ import java.util.Map;
 import java.util.UUID;
 import org.hibernate.Session;
 import org.hibernate.query.CommonQueryContract;
-import org.jspecify.annotations.Nullable;
 
 /**
  * One place where a player has money. Only for use inside the transactions of {@link MoneyDatabase}.
  *
- * @param server of a wallet, {@code null} for the account
+ * @param scope key of the server or group whose money it is (ADR-074)
  */
-record Purse(String table, @Nullable String server) {
+record Purse(String table, String scope) {
 
-    /** Shared by all servers: the bank, or all money if there is no bank. */
-    static final Purse ACCOUNT = new Purse("money_accounts", null);
+    static final String ACCOUNTS = "money_accounts";
 
-    /** The money a player has on one server. */
-    static Purse wallet(String server) {
-        return new Purse("money_wallets", server);
+    /** The bank, or all money if there is no bank; shared by the servers of a group. */
+    static Purse account(String scope) {
+        return new Purse(ACCOUNTS, scope);
     }
 
-    /** Where the money of a server is. */
-    static Purse of(String server, boolean bank) {
-        return bank ? wallet(server) : ACCOUNT;
+    /** The money a player has on one server or group. */
+    static Purse wallet(String scope) {
+        return new Purse("money_wallets", scope);
     }
 
-    private String ofServer() {
-        return this.server == null ? "" : " AND server = :server";
+    private boolean isAccount() {
+        return ACCOUNTS.equals(this.table);
+    }
+
+    private static String ofScope() {
+        return " AND scope = :scope";
     }
 
     private <T extends CommonQueryContract> T with(T query) {
-        if (this.server != null) query.setParameter("server", this.server);
+        query.setParameter("scope", this.scope);
         return query;
     }
 
@@ -71,7 +73,7 @@ record Purse(String table, @Nullable String server) {
         Map<UUID, Balance> balances = new HashMap<>();
         with(session.createNativeQuery(
                                 "SELECT playerUuid, balance, revision FROM " + this.table
-                                        + " WHERE playerUuid IN (:players)" + ofServer(),
+                                        + " WHERE playerUuid IN (:players)" + ofScope(),
                                 Object[].class)
                         .setParameterList(
                                 "players", players.stream().map(UUID::toString).toList()))
@@ -85,7 +87,7 @@ record Purse(String table, @Nullable String server) {
     /** The balance, which nobody else can change until the end of the transaction. */
     long lock(Session session, UUID player) {
         return with(session.createNativeQuery(
-                                "SELECT balance FROM " + this.table + " WHERE playerUuid = :player" + ofServer()
+                                "SELECT balance FROM " + this.table + " WHERE playerUuid = :player" + ofScope()
                                         + " FOR UPDATE",
                                 Long.class)
                         .setParameter("player", player.toString()))
@@ -96,11 +98,11 @@ record Purse(String table, @Nullable String server) {
     // region Write
     /** Does nothing if it is there already. */
     void create(Session session, UUID player) {
-        String sql = this.server == null
-                ? "INSERT IGNORE INTO money_accounts (playerUuid, balance, revision, playMinutes)"
-                        + " VALUES (:player, 0, 0, 0)"
-                : "INSERT IGNORE INTO money_wallets (playerUuid, server, balance, revision)"
-                        + " VALUES (:player, :server, 0, 0)";
+        String sql = this.isAccount()
+                ? "INSERT IGNORE INTO money_accounts (scope, playerUuid, balance, revision, playMinutes)"
+                        + " VALUES (:scope, :player, 0, 0, 0)"
+                : "INSERT IGNORE INTO money_wallets (scope, playerUuid, balance, revision)"
+                        + " VALUES (:scope, :player, 0, 0)";
         with(session.createNativeMutationQuery(sql).setParameter("player", player.toString()))
                 .executeUpdate();
     }
@@ -119,7 +121,7 @@ record Purse(String table, @Nullable String server) {
         return with(session.createNativeMutationQuery("UPDATE " + this.table
                                         + " SET balance = balance + :change, revision = revision + 1"
                                         + " WHERE playerUuid = :player AND balance + :change BETWEEN 0 AND :max"
-                                        + ofServer())
+                                        + ofScope())
                                 .setParameter("change", change)
                                 .setParameter("player", player.toString())
                                 .setParameter("max", Amounts.MAX))

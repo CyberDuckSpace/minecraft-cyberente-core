@@ -29,6 +29,7 @@ import de.datenente.cyberente.configuration.WorldsConfig;
 import de.datenente.cyberente.features.SwitchBoard;
 import de.datenente.cyberente.features.Switches;
 import de.datenente.cyberente.hibernate.Databases;
+import de.datenente.cyberente.hibernate.ScopeMoves;
 import de.datenente.cyberente.inventories.GroupInventories;
 import de.datenente.cyberente.inventories.GroupInventoryListener;
 import de.datenente.cyberente.inventories.LockedItemsListener;
@@ -46,6 +47,7 @@ import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.messages.MovedTexts;
 import de.datenente.cyberente.money.CoinItems;
 import de.datenente.cyberente.money.MoneyModule;
+import de.datenente.cyberente.money.MoneyScopes;
 import de.datenente.cyberente.money.MoneyService;
 import de.datenente.cyberente.names.NameModule;
 import de.datenente.cyberente.names.PlayerNames;
@@ -68,6 +70,8 @@ import de.datenente.cyberente.root.RootCommand;
 import de.datenente.cyberente.root.VersionSubcommand;
 import de.datenente.cyberente.scheduler.PaperFoliaTaskScheduler;
 import de.datenente.cyberente.scheduler.TaskScheduler;
+import de.datenente.cyberente.serverdata.DataKind;
+import de.datenente.cyberente.serverdata.DataScopes;
 import de.datenente.cyberente.settings.MenuAreas;
 import de.datenente.cyberente.settings.PlayerSettings;
 import de.datenente.cyberente.settings.SettingsCommand;
@@ -107,6 +111,9 @@ public final class CyberEnteCore extends JavaPlugin {
 
     /** Texts of CyberEnte, which had those of the core before. */
     private static final String OLD_MESSAGES_FILE = "messages.json";
+
+    /** Last key of the data of each table (ADR-074); not for editing. */
+    private static final String SCOPES_FILE = "data-keys" + ".json";
 
     /** For the switches of the core and those of CyberEnte, and for {@code /core}. */
     public static final String FEATURES_PERMISSION = "cyberente.features";
@@ -220,7 +227,13 @@ public final class CyberEnteCore extends JavaPlugin {
         this.switches = new Switches<>(CoreFeature.class, this.coreConfig);
         this.mySQLConfig = new MySQLConfig(logger, dataFolder);
 
-        this.databases = new Databases(logger, this.mySQLConfig, this.taskScheduler);
+        DataScopes scopes = this.coreConfig.getDataScopes();
+        this.databases = new Databases(
+                logger,
+                this.mySQLConfig,
+                this.taskScheduler,
+                scopes,
+                new ScopeMoves(dataFolder.resolve(SCOPES_FILE), scopes, logger));
         this.shutdown.add("database", this.databases::close);
         this.databases.openDatabaseConnection();
         this.databases.startDatabaseConnectTask();
@@ -244,7 +257,8 @@ public final class CyberEnteCore extends JavaPlugin {
                 logger,
                 this.taskScheduler,
                 new SettingTable(
-                        this.databases.openShared(this.coreConfig.getSharedDatabase(), this, SettingTable.ENTITIES)));
+                        this.databases.openShared(this.coreConfig.getSharedDatabase(), this, SettingTable.ENTITIES),
+                        this.coreConfig.getDataScopes().key(DataKind.SETTINGS)));
         listen(this.settingStore);
         this.settingStore.start();
         this.shutdown.add("settings", this.settingStore::stop);
@@ -299,6 +313,7 @@ public final class CyberEnteCore extends JavaPlugin {
                 this.coreConfig.getNetworkSettings().enabled() ? getTravelMenus() : this.menus,
                 this.bedrockPlayers,
                 this.playerNames);
+        this.network.onServers(this.coreConfig::rememberServers);
         this.network.start(this.npcs);
         this.shutdown.add("network", this.network::stop);
         if (this.switches.isOn(CoreFeature.PARTY)) startParties();
@@ -358,6 +373,9 @@ public final class CyberEnteCore extends JavaPlugin {
                 this.databases,
                 this.coreConfig.getSharedDatabase(),
                 this.coreConfig.getServerName(),
+                new MoneyScopes(
+                        this.coreConfig.getDataScopes().key(DataKind.WALLET),
+                        this.coreConfig.getDataScopes().key(DataKind.BANK)),
                 this.coreConfig.getMoneySettings(),
                 this.switches.isOn(CoreFeature.COINS),
                 this.taskScheduler,
@@ -378,7 +396,8 @@ public final class CyberEnteCore extends JavaPlugin {
                 this.messages,
                 getPeopleMenus(),
                 this.bedrockPlayers,
-                this.playerNames);
+                this.playerNames,
+                this.coreConfig.getDataScopes().key(DataKind.PARTY));
         this.parties.start();
         this.shutdown.add("parties", this.parties::stop);
     }

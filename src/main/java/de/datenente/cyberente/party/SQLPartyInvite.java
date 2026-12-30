@@ -23,7 +23,10 @@
  */
 package de.datenente.cyberente.party;
 
+import de.datenente.cyberente.hibernate.DataOf;
+import de.datenente.cyberente.hibernate.Scoped;
 import de.datenente.cyberente.hibernate.SharedColumns;
+import de.datenente.cyberente.serverdata.DataKind;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -33,10 +36,15 @@ import java.io.Serializable;
 import java.time.LocalDateTime;
 
 /** An invitation. Only describes the table, see {@link SQLParty}. */
+@DataOf(value = DataKind.PARTY, copy = false)
 @Entity
 @Table(name = "party_invites")
 @IdClass(SQLPartyInvite.Key.class)
-public class SQLPartyInvite {
+public class SQLPartyInvite implements Scoped {
+
+    /** {@link Scoped}: server or group the party belongs to (ADR-074). */
+    @Column(nullable = false, length = Scoped.LENGTH)
+    String scope;
 
     @Id
     @Column(columnDefinition = SharedColumns.UUID)

@@ -1,9 +1,11 @@
 # Party
 
-Spieler tun sich zusammen, auch wenn sie auf verschiedenen Servern sind. Gespeichert wird in der gemeinsamen Datenbank
-(`network.database` in `config.json`, leer = die eigene). Ohne Verbindung zu anderen Servern geht alles auf dem einen Server.
+Spieler tun sich zusammen. Jeder Server hat seine eigenen Partys; Server, die `party` in derselben Gruppe von
+`network.server.sync` haben, teilen sie, dann auch über Server hinweg. Gespeichert wird in der gemeinsamen Datenbank
+(`network.database` in `config.json`, leer = die eigene), mit dem Server oder der Gruppe als Schlüssel; die Tabellen von
+vorher bleiben als `old_party_*`. Ohne Verbindung zu anderen Servern geht alles auf dem einen Server.
 
-Anfangs aus. Einschalten mit `/core features enable party` (Permission `cyberente.features`) oder `"party": {"enabled": true}` in
+Anfangs aus. Einschalten mit `/core features enable party` (Permission `cyberente.features`) oder `"party": true` in
 `config.json`, dann neu starten. Solange sie aus ist, gibt es keine Befehle und keine Tabellen.
 
 ## Befehle
@@ -43,7 +45,7 @@ Permission für alles: `cyberente.party` (Standard: jeder).
   Der Leiter erfährt, wer nicht dabei ist. Mitglieder auf anderen Servern bekommen einen Knopf im Chat. Ein unsichtbarer
   Leiter (`/vanish`) nimmt niemanden mit.
 - Unsichtbare Spieler kann man nicht einladen, in der Liste stehen sie als offline. Spieler anderer Server kennt man nur, wenn diese ihre
-  Spieler melden (`playerList`).
+  Spieler melden (`sharedPlayers`).
 - **Datenbank weg:** Die Party bleibt, wie sie zuletzt war, aber nichts lässt sich ändern und `/pc` geht nicht.
 
 ## Für andere Plugins

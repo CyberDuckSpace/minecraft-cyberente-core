@@ -30,6 +30,7 @@ import de.datenente.cyberente.scheduler.TaskScheduler;
 import de.datenente.cyberente.utils.hibernate.DatabaseUnavailableException;
 import de.datenente.cyberente.utils.hibernate.HibernateDatabase;
 import java.io.IOException;
+import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
@@ -37,6 +38,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Function;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.stream.Stream;
@@ -58,7 +60,11 @@ public final class InventoryAccess {
     private record Offline(Optional<InventoryCopy> copy, List<StoredEdit> pending, Snapshot groups) {}
 
     private final GroupInventories inventories;
-    private final InventoryRepository repository;
+    /** Groups with items of a player, without the ones wiped here. */
+    private final Function<UUID, Snapshot> groups;
+    /** Of another server (ADR-074): never live, never wiped here, applied by that server. */
+    private final boolean remote;
+
     private final InventoryCopies copies;
     private final OwedItems owedItems;
     private final InventoryWipes wipes;
@@ -69,7 +75,8 @@ public final class InventoryAccess {
 
     InventoryAccess(
             GroupInventories inventories,
-            InventoryRepository repository,
+            Function<UUID, Snapshot> groups,
+            boolean remote,
             InventoryCopies copies,
             OwedItems owedItems,
             InventoryWipes wipes,
@@ -78,7 +85,8 @@ public final class InventoryAccess {
             TaskScheduler scheduler,
             Logger logger) {
         this.inventories = inventories;
-        this.repository = repository;
+        this.groups = groups;
+        this.remote = remote;
         this.copies = copies;
         this.owedItems = owedItems;
         this.wipes = wipes;
@@ -92,7 +100,7 @@ public final class InventoryAccess {
     /** @param group null for the group the player carries */
     public CompletableFuture<Answer> read(Player viewer, UUID target, ItemContainer container, @Nullable String group) {
         CompletableFuture<Answer> answer = new CompletableFuture<>();
-        Player online = Bukkit.getPlayer(target);
+        Player online = this.remote ? null : Bukkit.getPlayer(target);
         if (online != null) {
             this.runOn(
                     online,
@@ -104,9 +112,7 @@ public final class InventoryAccess {
                 .submit(
                         target,
                         () -> new Offline(
-                                this.store.copy(target),
-                                this.store.pending(target),
-                                this.wipes.hideOld(target, this.repository.load(target))))
+                                this.store.copy(target), this.store.pending(target), this.groups.apply(target)))
                 .whenComplete((offline, error) -> {
                     if (error != null) {
                         this.logFailure("read the items of " + target, error);
@@ -152,7 +158,7 @@ public final class InventoryAccess {
         boolean carried = group.equals(copy.group());
         try {
             @Nullable String text;
-            boolean isOld = this.wipes.isOld(copy.player(), copy.copiedAt());
+            boolean isOld = this.isWiped(copy.player(), copy.copiedAt());
             if (isOld && (carried || container == ItemContainer.ENDER_CHEST)) {
                 text = null;
             } else if (container == ItemContainer.ENDER_CHEST) {
@@ -174,7 +180,7 @@ public final class InventoryAccess {
             @Nullable ItemStack[] contents =
                     text == null ? new ItemStack[container.size()] : ItemCodec.slots(text, container.size());
             for (StoredEdit stored : offline.pending()) {
-                if (this.wipes.isOld(copy.player(), stored.created())) continue;
+                if (this.isWiped(copy.player(), stored.created())) continue;
                 InventoryEdit edit = stored.edit();
                 boolean sameGroup = edit.group().equals(InventoryEdit.CARRIED)
                         ? carried
@@ -197,6 +203,15 @@ public final class InventoryAccess {
             this.logger.log(Level.WARNING, "Could not show the items of " + copy.player(), ex);
             return Missing.UNREADABLE;
         }
+    }
+
+    /** Wipes are written down on the server that did them, so another one knows nothing of them. */
+    private boolean isWiped(UUID player, long time) {
+        return !this.remote && this.wipes.isOld(player, time);
+    }
+
+    private boolean isWiped(UUID player, LocalDateTime time) {
+        return !this.remote && this.wipes.isOld(player, time);
     }
 
     private static List<String> sorted(Set<String> groups, String carried) {
@@ -239,7 +254,7 @@ public final class InventoryAccess {
             return answer;
         }
 
-        Player online = Bukkit.getPlayer(target);
+        Player online = this.remote ? null : Bukkit.getPlayer(target);
         if (seen.online() != (online != null)) {
             answer.complete(false);
         } else if (online != null) {
@@ -289,7 +304,7 @@ public final class InventoryAccess {
                     if (stored) {
                         this.logger.info(edit.editor() + " changed slot " + edit.slot() + " of " + edit.player() + " ("
                                 + edit.container() + " " + edit.group() + "), follows on the next join");
-                        this.applyIfOnline(edit.player());
+                        if (!this.remote) this.applyIfOnline(edit.player());
                     }
                     return stored;
                 });

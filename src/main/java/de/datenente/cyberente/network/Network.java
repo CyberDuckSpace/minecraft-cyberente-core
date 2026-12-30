@@ -40,7 +40,9 @@ import java.time.Duration;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BiConsumer;
@@ -89,6 +91,10 @@ public final class Network {
     private volatile Predicate<Player> hidden = player -> false;
     private volatile boolean movesBedrock;
     private volatile Consumer<Player> onArrival = player -> {};
+    private volatile Consumer<List<NetworkServer>> onServers = servers -> {};
+    /** Problems of {@link SyncCheck} that are logged already. */
+    private final Set<String> syncProblems = ConcurrentHashMap.newKeySet();
+
     private volatile BiConsumer<Player, String> onSwitch = (player, server) -> {};
 
     /**
@@ -122,7 +128,8 @@ public final class Network {
                     new NetworkDatabase(settings, UUID.randomUUID().toString()),
                     this.outbox,
                     this::localServer,
-                    new MessageDisplay(scheduler, messages)::show);
+                    new MessageDisplay(scheduler, messages)::show,
+                    this::listed);
         } else {
             this.database = null;
             this.link = null;
@@ -257,6 +264,18 @@ public final class Network {
     /** After a player was hidden or shown: tells the other servers at once. */
     public void refreshPlayers() {
         if (this.link != null) this.link.playersChanged();
+    }
+
+    /** Runs on a thread of the database each time the list of servers is read. */
+    public void onServers(Consumer<List<NetworkServer>> action) {
+        this.onServers = action;
+    }
+
+    private void listed(List<NetworkServer> servers) {
+        for (String problem : SyncCheck.problems(this.settings, servers)) {
+            if (this.syncProblems.add(problem)) this.logger.warning("network.server.sync: " + problem);
+        }
+        this.onServers.accept(servers);
     }
 
     /**
