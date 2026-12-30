@@ -53,6 +53,11 @@ public class GroupInventoryDatabase implements InventoryStore {
         this.hibernateConnection.addAnnotatedClass(SQLGroupInventory.class);
     }
 
+    /** Key of the inventories this one works on. */
+    public String scope() {
+        return this.scope;
+    }
+
     /** The same for the inventories under another key, those of another server. */
     public GroupInventoryDatabase withScope(String otherScope) {
         return new GroupInventoryDatabase(this.hibernateConnection, otherScope);
