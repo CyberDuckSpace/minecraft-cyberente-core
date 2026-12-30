@@ -41,11 +41,10 @@ public final class SettingTable implements SettingDatabase {
     public static final Class<?>[] ENTITIES = {SQLPlayerSetting.class};
 
     /** The choice first: it compares with the time that is still the old one. */
-    private static final String SAVE =
-            "INSERT INTO player_settings (scope, playerUuid, setting, choice, changedAt)"
-                    + " VALUES (:scope, :player, :setting, :choice, :changedAt)"
-                    + " ON DUPLICATE KEY UPDATE choice = IF(VALUES(changedAt) > changedAt, VALUES(choice), choice),"
-                    + " changedAt = GREATEST(changedAt, VALUES(changedAt))";
+    private static final String SAVE = "INSERT INTO player_settings (scope, playerUuid, setting, choice, changedAt)"
+            + " VALUES (:scope, :player, :setting, :choice, :changedAt)"
+            + " ON DUPLICATE KEY UPDATE choice = IF(VALUES(changedAt) > changedAt, VALUES(choice), choice),"
+            + " changedAt = GREATEST(changedAt, VALUES(changedAt))";
 
     private final PluginDatabase database;
     private final Transactions transactions;

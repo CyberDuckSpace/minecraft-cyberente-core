@@ -34,6 +34,7 @@ import de.datenente.cyberente.party.PartyMember;
 import de.datenente.cyberente.party.PartyProblem;
 import de.datenente.cyberente.party.PartyRole;
 import de.datenente.cyberente.party.PartySetting;
+import de.datenente.cyberente.serverdata.DataKind;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -55,9 +56,13 @@ final class PartyChecks {
     private final PluginDatabase database;
     private final List<String> heard = new CopyOnWriteArrayList<>();
 
+    /** Key of the parties of this server (ADR-074). */
+    private final String scope;
+
     PartyChecks(CoreServerTest test, CyberEnteCore core) {
         this.test = test;
         this.parties = core.getParties().orElseThrow();
+        this.scope = core.getCoreConfig().getDataScopes().key(DataKind.PARTY);
         this.actions = this.parties.actions();
         this.database = core.getDatabases().openShared(core.getCoreConfig().getSharedDatabase(), test);
         this.parties.addListener(new PartyListener() {
@@ -160,14 +165,19 @@ final class PartyChecks {
         group(lea, mia);
         UUID party = partyOf(lea).id();
         forget();
-        sql(
-                "INSERT INTO party_members (playerUuid, partyId, name, role, follows, joined, lastSeen) VALUES ('"
-                        + tom.id() + "', '" + party + "', 'Tom', 'MEMBER', TRUE, UTC_TIMESTAMP(3), UTC_TIMESTAMP(3))",
-                event(party, "JOINED", tom));
+        // A server with its own parties writes into the same tables (ADR-074)
+        UUID elsewhere = UUID.randomUUID();
+        sql(member("server:other", tom, elsewhere), event("server:other", elsewhere, "JOINED", tom));
+        TimeUnit.MILLISECONDS.sleep(SETTLE_MILLIS);
+        CoreServerTest.isTrue(this.parties.of(tom.id()).isEmpty(), "Tom is in a party of another server");
+        CoreServerTest.isTrue(this.heard.isEmpty(), "heard of a party of another server: " + this.heard);
+        sql(member(this.scope, tom, party), event(party, "JOINED", tom));
         CoreServerTest.eventually(() -> this.parties.of(tom.id()).isPresent(), "Tom is missing");
         heard("joined Tom");
         // A newer version may tell what this one does not know
-        sql("DELETE FROM party_members WHERE playerUuid = '" + tom.id() + "'", event(party, "FROM_THE_FUTURE", tom));
+        sql(
+                "DELETE FROM party_members WHERE scope = '" + this.scope + "' AND playerUuid = '" + tom.id() + "'",
+                event(party, "FROM_THE_FUTURE", tom));
         CoreServerTest.eventually(() -> this.parties.of(tom.id()).isEmpty(), "Tom is still there");
         heard("joined Tom", "left Tom");
         CoreServerTest.isTrue(this.parties.isReady(), "an unknown event broke the parties");
@@ -205,10 +215,10 @@ final class PartyChecks {
         List<Person> guests = new ArrayList<>();
         for (int i = 0; i < 2 * MAX_MEMBERS; i++) {
             guests.add(person("Guest" + i));
-            sql(
-                    "INSERT INTO party_invites (partyId, playerUuid, playerName, inviterUuid, inviterName, answered, created)"
-                            + " VALUES ('" + party + "', '" + guests.get(i).id() + "', 'Guest', '" + lea.id()
-                            + "', 'Lea', FALSE, UTC_TIMESTAMP(3))");
+            sql("INSERT INTO party_invites (scope, partyId, playerUuid, playerName, inviterUuid, inviterName,"
+                    + " answered, created) VALUES ('" + this.scope + "', '" + party + "', '"
+                    + guests.get(i).id() + "', 'Guest', '" + lea.id()
+                    + "', 'Lea', FALSE, UTC_TIMESTAMP(3))");
         }
         List<CompletableFuture<Optional<PartyProblem>>> answers =
                 guests.stream().map(guest -> this.actions.accept(guest, party)).toList();
@@ -297,9 +307,20 @@ final class PartyChecks {
         this.heard.clear();
     }
 
-    private static String event(UUID party, String kind, Person target) {
-        return "INSERT INTO party_events (partyId, kind, targetUuid, targetName, text, created) VALUES ('" + party
-                + "', '" + kind + "', '" + target.id() + "', '" + target.name() + "', '', UTC_TIMESTAMP(3))";
+    private String event(UUID party, String kind, Person target) {
+        return event(this.scope, party, kind, target);
+    }
+
+    private static String event(String scope, UUID party, String kind, Person target) {
+        return "INSERT INTO party_events (scope, partyId, kind, targetUuid, targetName, text, created) VALUES ('"
+                + scope + "', '" + party + "', '" + kind + "', '" + target.id() + "', '" + target.name()
+                + "', '', UTC_TIMESTAMP(3))";
+    }
+
+    private static String member(String scope, Person player, UUID party) {
+        return "INSERT INTO party_members (scope, playerUuid, partyId, name, role, follows, joined, lastSeen) VALUES ('"
+                + scope + "', '" + player.id() + "', '" + party + "', '" + player.name()
+                + "', 'MEMBER', TRUE, UTC_TIMESTAMP(3), UTC_TIMESTAMP(3))";
     }
 
     /** All in one transaction. */

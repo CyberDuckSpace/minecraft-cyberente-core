@@ -90,6 +90,7 @@ public final class Parties {
      * Opens the database, blocks until connected or failed.
      *
      * @param sharedDatabase see {@link Databases#openShared}
+     * @param scope key of the parties of this server, from {@code DataScopes}
      */
     public Parties(
             Plugin plugin,
@@ -100,7 +101,8 @@ public final class Parties {
             Messages messages,
             Menus menus,
             BedrockPlayers bedrockPlayers,
-            PlayerNames names) {
+            PlayerNames names,
+            String scope) {
         this.plugin = plugin;
         this.logger = plugin.getLogger();
         this.network = network;
@@ -108,7 +110,7 @@ public final class Parties {
         this.messages = messages;
         PluginDatabase database = databases.openShared(sharedDatabase, plugin, PartyTables.ENTITIES);
         Transactions transactions = new Transactions(database.getHibernateConnection());
-        PartyTables tables = new PartyTables();
+        PartyTables tables = new PartyTables(scope);
         PartyChanges changes = new PartyChanges(tables);
         Whereabouts whereabouts = new Whereabouts(network);
         PartyLink link = new PartyLink(transactions, tables, changes, this.book, whereabouts::online, this::tell);

@@ -33,6 +33,7 @@ import org.jspecify.annotations.Nullable;
  *
  * @param kind null for one of a newer version: then the party is only read again
  * @param age by the clock of the database
+ * @param ours of a party of this server or group (ADR-074); the others are only counted as read
  */
 record PartyEvent(
         long id,
@@ -41,7 +42,8 @@ record PartyEvent(
         @Nullable Person actor,
         @Nullable Person target,
         String text,
-        Duration age) {
+        Duration age,
+        boolean ours) {
 
     boolean changesParty() {
         return this.kind == null || this.kind.changesParty();

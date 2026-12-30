@@ -60,11 +60,20 @@ final class PartyTables {
             "lastSeen < " + NOW + " - INTERVAL " + PartyRules.OFFLINE_TIME.toSeconds() + " SECOND";
 
     private static final String EVENTS = "SELECT id, partyId, kind, actorUuid, actorName, targetUuid, targetName, text,"
-            + " TIMESTAMPDIFF(MICROSECOND, created, " + NOW + ")"
+            + " TIMESTAMPDIFF(MICROSECOND, created, " + NOW + "), IF(scope = :scope, 1, 0)"
             + " FROM party_events WHERE id > :last OR id IN (:gaps) ORDER BY id LIMIT :limit";
 
     /** No event has it; {@code IN ()} is no valid SQL. */
     private static final long NO_ID = -1;
+
+    private static final String SCOPE = "scope";
+
+    /** Server or group whose parties these are (ADR-074). */
+    private final String scope;
+
+    PartyTables(String scope) {
+        this.scope = scope;
+    }
 
     // region Read
     /** Holds back everybody else who wants to change this party until the transaction ends. */
@@ -79,7 +88,9 @@ final class PartyTables {
 
     Optional<UUID> partyOf(Session session, UUID player) {
         return session
-                .createNativeQuery("SELECT partyId FROM party_members WHERE playerUuid = :player", String.class)
+                .createNativeQuery(
+                        "SELECT partyId FROM party_members WHERE scope = :scope AND playerUuid = :player", String.class)
+                .setParameter(SCOPE, this.scope)
                 .setParameter("player", player.toString())
                 .getResultList()
                 .stream()
@@ -91,8 +102,9 @@ final class PartyTables {
     int partySizeOf(Session session, UUID player) {
         return (int) number(session.createNativeQuery(
                         "SELECT COUNT(*) FROM party_members m JOIN party_members p ON p.partyId = m.partyId"
-                                + " WHERE p.playerUuid = :player",
+                                + " WHERE p.scope = :scope AND p.playerUuid = :player",
                         Object.class)
+                .setParameter(SCOPE, this.scope)
                 .setParameter("player", player.toString())
                 .getSingleResult());
     }
@@ -130,7 +142,7 @@ final class PartyTables {
         return states;
     }
 
-    private static Map<UUID, List<PartyInvite>> invites(Session session, @Nullable Set<UUID> ids) {
+    private Map<UUID, List<PartyInvite>> invites(Session session, @Nullable Set<UUID> ids) {
         long now = System.nanoTime();
         Map<UUID, List<PartyInvite>> invites = new HashMap<>();
         for (Object[] row : select(
@@ -154,10 +166,11 @@ final class PartyTables {
         return invites;
     }
 
-    private static List<Object[]> select(
+    private List<Object[]> select(
             Session session, String select, String idColumn, String order, @Nullable Set<UUID> ids) {
-        String where = ids == null ? "" : " WHERE " + idColumn + " IN (:ids)";
-        NativeQuery<Object[]> query = session.createNativeQuery(select + where + order, Object[].class);
+        String where = " WHERE scope = :scope" + (ids == null ? "" : " AND " + idColumn + " IN (:ids)");
+        NativeQuery<Object[]> query = session.createNativeQuery(select + where + order, Object[].class)
+                .setParameter(SCOPE, this.scope);
         if (ids != null) query.setParameterList("ids", texts(ids));
         return query.getResultList();
     }
@@ -166,7 +179,9 @@ final class PartyTables {
     // region Parties
     void addParty(Session session, UUID party) {
         session.createNativeMutationQuery(
-                        "INSERT INTO party_parties (id, settings, created) VALUES (:id, :settings, " + NOW + ")")
+                        "INSERT INTO party_parties (scope, id, settings, created) VALUES (:scope, :id, :settings, "
+                                + NOW + ")")
+                .setParameter(SCOPE, this.scope)
                 .setParameter("id", party.toString())
                 .setParameter("settings", PartySetting.toText(PartySetting.standard()))
                 .executeUpdate();
@@ -194,8 +209,9 @@ final class PartyTables {
     // region Members
     void addMember(Session session, UUID party, Person player, PartyRole role) {
         session.createNativeMutationQuery(
-                        "INSERT INTO party_members (playerUuid, partyId, name, role, follows, joined, lastSeen)"
-                                + " VALUES (:player, :party, :name, :role, TRUE, " + NOW + ", " + NOW + ")")
+                        "INSERT INTO party_members (scope, playerUuid, partyId, name, role, follows, joined, lastSeen)"
+                                + " VALUES (:scope, :player, :party, :name, :role, TRUE, " + NOW + ", " + NOW + ")")
+                .setParameter(SCOPE, this.scope)
                 .setParameter("player", player.id().toString())
                 .setParameter("party", party.toString())
                 .setParameter("name", player.name())
@@ -204,26 +220,31 @@ final class PartyTables {
     }
 
     void removeMember(Session session, UUID player) {
-        session.createNativeMutationQuery("DELETE FROM party_members WHERE playerUuid = :player")
+        session.createNativeMutationQuery("DELETE FROM party_members WHERE scope = :scope AND playerUuid = :player")
+                .setParameter(SCOPE, this.scope)
                 .setParameter("player", player.toString())
                 .executeUpdate();
     }
 
     void setRole(Session session, UUID player, PartyRole role) {
-        session.createNativeMutationQuery("UPDATE party_members SET role = :role WHERE playerUuid = :player")
+        session.createNativeMutationQuery(
+                        "UPDATE party_members SET role = :role WHERE scope = :scope AND playerUuid = :player")
+                .setParameter(SCOPE, this.scope)
                 .setParameter("role", role.name())
                 .setParameter("player", player.toString())
                 .executeUpdate();
     }
 
     void setFollows(Session session, UUID player, boolean follows) {
-        session.createNativeMutationQuery("UPDATE party_members SET follows = :follows WHERE playerUuid = :player")
+        session.createNativeMutationQuery(
+                        "UPDATE party_members SET follows = :follows WHERE scope = :scope AND playerUuid = :player")
+                .setParameter(SCOPE, this.scope)
                 .setParameter("follows", follows)
                 .setParameter("player", player.toString())
                 .executeUpdate();
     }
 
-    /** These players are online somewhere. */
+    /** These players are online somewhere; counts for their parties everywhere. */
     void seen(Session session, Collection<UUID> players) {
         if (players.isEmpty()) return;
         session.createNativeMutationQuery(
@@ -241,8 +262,9 @@ final class PartyTables {
 
     /** Parties with somebody who was offline for too long. */
     Set<UUID> partiesWithOffline(Session session) {
-        return ids(
-                session.createNativeQuery("SELECT DISTINCT partyId FROM party_members WHERE " + OFFLINE, String.class));
+        return ids(session.createNativeQuery(
+                        "SELECT DISTINCT partyId FROM party_members WHERE scope = :scope AND " + OFFLINE, String.class)
+                .setParameter(SCOPE, this.scope));
     }
     // endregion
 
@@ -250,8 +272,9 @@ final class PartyTables {
     /** Replaces an old one of the same player. */
     void addInvite(Session session, UUID party, Person player, Person inviter) {
         session.createNativeMutationQuery("REPLACE INTO party_invites"
-                        + " (partyId, playerUuid, playerName, inviterUuid, inviterName, answered, created)"
-                        + " VALUES (:party, :player, :playerName, :inviter, :inviterName, FALSE, " + NOW + ")")
+                        + " (scope, partyId, playerUuid, playerName, inviterUuid, inviterName, answered, created)"
+                        + " VALUES (:scope, :party, :player, :playerName, :inviter, :inviterName, FALSE, " + NOW + ")")
+                .setParameter(SCOPE, this.scope)
                 .setParameter("party", party.toString())
                 .setParameter("player", player.id().toString())
                 .setParameter("playerName", player.name())
@@ -282,7 +305,9 @@ final class PartyTables {
 
     Set<UUID> partiesWithOldInvites(Session session) {
         return ids(session.createNativeQuery(
-                "SELECT DISTINCT partyId FROM party_invites WHERE " + INVITE_IS_OVER, String.class));
+                        "SELECT DISTINCT partyId FROM party_invites WHERE scope = :scope AND " + INVITE_IS_OVER,
+                        String.class)
+                .setParameter(SCOPE, this.scope));
     }
 
     /** @return those nobody has answered */
@@ -313,9 +338,10 @@ final class PartyTables {
             @Nullable Person target,
             String text) {
         session.createNativeMutationQuery(
-                        "INSERT INTO party_events (partyId, kind, actorUuid, actorName, targetUuid, targetName, text,"
-                                + " created) VALUES (:party, :kind, :actor, :actorName, :target, :targetName, :text, "
-                                + NOW + ")")
+                        "INSERT INTO party_events (scope, partyId, kind, actorUuid, actorName, targetUuid, targetName,"
+                                + " text, created) VALUES (:scope, :party, :kind, :actor, :actorName, :target,"
+                                + " :targetName, :text, " + NOW + ")")
+                .setParameter(SCOPE, this.scope)
                 .setParameter("party", party.toString())
                 .setParameter("kind", kind.name())
                 .setParameter("actor", actor == null ? null : actor.id().toString(), String.class)
@@ -335,6 +361,7 @@ final class PartyTables {
     List<PartyEvent> events(Session session, long last, Set<Long> gaps, int limit) {
         return session
                 .createNativeQuery(EVENTS, Object[].class)
+                .setParameter(SCOPE, this.scope)
                 .setParameter("last", last)
                 .setParameterList("gaps", gaps.isEmpty() ? List.of(NO_ID) : List.copyOf(gaps))
                 .setParameter("limit", limit)
@@ -347,7 +374,8 @@ final class PartyTables {
                         row[3] == null ? null : person(row[3], row[4]),
                         row[5] == null ? null : person(row[5], row[6]),
                         (String) row[7],
-                        Duration.of(number(row[8]), ChronoUnit.MICROS)))
+                        Duration.of(number(row[8]), ChronoUnit.MICROS),
+                        number(row[9]) != 0))
                 .toList();
     }
 

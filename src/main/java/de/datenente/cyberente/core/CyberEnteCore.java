@@ -385,7 +385,8 @@ public final class CyberEnteCore extends JavaPlugin {
                 this.messages,
                 getPeopleMenus(),
                 this.bedrockPlayers,
-                this.playerNames);
+                this.playerNames,
+                this.coreConfig.getDataScopes().key(DataKind.PARTY));
         this.parties.start();
         this.shutdown.add("parties", this.parties::stop);
     }

@@ -122,7 +122,7 @@ final class PartyLink implements SharedState.Reader {
                 this.transactions.run(session -> this.tables.events(session, cursor.last(), cursor.gaps(), BATCH));
         List<PartyEvent> fresh = new ArrayList<>(read.size());
         for (PartyEvent event : read) {
-            if (cursor.read(event.id())) fresh.add(event);
+            if (cursor.read(event.id()) && event.ours()) fresh.add(event);
         }
         if (fresh.isEmpty()) return;
         Set<UUID> ids = fresh.stream()
