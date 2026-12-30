@@ -1,6 +1,6 @@
 # Dunkle Formulare auf Bedrock
 
-Bedrock-Spieler sehen unsere Menüs als Formulare. Mit dem Schalter `bedrock_forms` sind sie dunkel mit Türkis, alle anderen Formulare bleiben, wie sie sind. Anfangs aus.
+Bedrock-Spieler sehen unsere Menüs als Formulare. Mit dem Schalter `bedrockForms` sind sie dunkel mit Türkis, alle anderen Formulare bleiben, wie sie sind. Anfangs aus.
 **Noch auf keinem echten Gerät gesehen.**
 
 ## Einschalten
@@ -8,13 +8,13 @@ Bedrock-Spieler sehen unsere Menüs als Formulare. Mit dem Schalter `bedrock_for
 1. Core ab 5.1.0 und Resource Pack ab 4.3.0 installieren, neu starten. Zuerst das Pack veröffentlichen: Core bietet nur Pack-Releases an, in denen alle Dateien liegen.
 2. `/update install resourcepack` legt `CyberEnte-ResourcePack-BedrockForms.mcpack` nach `plugins/CyberEnte-Core/bedrock-packs/`, mit automatischen Updates geschieht das
    von selbst. Ist der Updater aus, die Datei aus dem Release von Hand dorthin legen, **nicht** in den Ordner von Geyser.
-3. `/core features enable bedrock_forms` (Permission `cyberente.features`) oder `"bedrockForms": {"enabled": true}` in `config.json`. Wirkt ohne Neustart für alle, die danach beitreten.
+3. `/core features enable bedrockForms` (Permission `cyberente.features`) oder `"bedrockForms": true` in `config.json`. Wirkt ohne Neustart für alle, die danach beitreten.
 
 Geyser muss als Plugin auf diesem Server laufen, nicht auf einem Proxy.
 
 ## Ausschalten
 
-`/core features disable bedrock_forms`. Ab dem nächsten Formular ist alles wie vorher, auch für Spieler, die das Pack schon haben. Wer neu beitritt, bekommt es nicht mehr.
+`/core features disable bedrockForms`. Ab dem nächsten Formular ist alles wie vorher, auch für Spieler, die das Pack schon haben. Wer neu beitritt, bekommt es nicht mehr.
 
 ## Wie es geht
 

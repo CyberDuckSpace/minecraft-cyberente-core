@@ -13,7 +13,7 @@ und Tod und in Listen wie `/party list`. Die Wahl gilt auf allen Servern, wie di
   ein Klick öffnet die eigene Party. Jeder kann es bei sich abschalten.
 
 Anfangs aus, dann sind alle Namen schlicht. Einschalten mit `/core features enable names` (Permission `cyberente.features`) oder
-`"names": {"enabled": true}` in `plugins/CyberEnte-Core/config.json`, dann neu starten.
+`"names": true` in `plugins/CyberEnte-Core/config.json`, dann neu starten.
 
 ## Für andere Plugins
 

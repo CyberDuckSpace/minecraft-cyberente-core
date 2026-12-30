@@ -31,6 +31,8 @@ import de.datenente.cyberente.money.MoneySettings;
 import de.datenente.cyberente.network.NetworkSettings;
 import de.datenente.cyberente.network.ServerAddress;
 import de.datenente.cyberente.restart.RestartMode;
+import de.datenente.cyberente.serverdata.DataKind;
+import de.datenente.cyberente.serverdata.DataScopes;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -169,5 +171,78 @@ class CoreConfigTest {
     void aPortInTheHostIsNoAddress(@TempDir Path folder) throws IOException {
         assertFalse(network(folder, "\"host\": \"a.org:25566\"").java().isSet());
         assertTrue(network(folder, "\"host\": \"2001:db8::1\"").java().isSet());
+    }
+
+    /** The file of the live CyberEnte server before the update (without the database). */
+    private static final String LIVE_VERSION_ONE =
+            "{\"configVersion\": 1, \"restart\": {\"mode\": \"stop\", \"countdownSeconds\": 30},"
+                    + " \"network\": {\"enabled\": true, \"server\": \"cyberente\", \"host\": \"mc.example.org\", \"port\": 27010,"
+                    + " \"bedrockHost\": \"\", \"bedrockPort\": 27013, \"chat\": true, \"playerList\": false, \"joinMessages\": true,"
+                    + " \"switching\": true, \"switchEffect\": false},"
+                    + " \"money\": {\"enabled\": true, \"bank\": true}, \"party\": {\"enabled\": true}, \"names\": {\"enabled\": false},"
+                    + " \"npc\": {\"enabled\": false}, \"coins\": {\"enabled\": true}, \"bedrockForms\": {\"enabled\": false},"
+                    + " \"whitelist\": {\"shared\": true, \"enabled\": true}}";
+
+    @Test
+    void versionOneKeepsAllValues(@TempDir Path folder) throws IOException {
+        Files.writeString(folder.resolve(CoreConfig.FILE_NAME), LIVE_VERSION_ONE);
+        CoreConfig config = new CoreConfig(LOGGER, folder, folder.resolveSibling("CyberEnte"));
+        assertTrue(config.isEnabled(CoreFeature.PARTY));
+        assertFalse(config.isEnabled(CoreFeature.NAMES));
+        assertTrue(config.isEnabled(CoreFeature.COINS));
+        assertTrue(config.isEnabled(CoreFeature.WHITELIST));
+        assertTrue(config.isWhitelistShared());
+        assertEquals("cyberente", config.getServerName());
+        NetworkSettings network = config.getNetworkSettings();
+        assertEquals(
+                new NetworkSettings(
+                        true,
+                        "cyberente",
+                        new ServerAddress("mc.example.org", 27010),
+                        new ServerAddress("mc.example.org", 27013),
+                        true,
+                        false,
+                        true,
+                        true,
+                        false),
+                network);
+        DataScopes scopes = config.getDataScopes();
+        assertEquals("group:bank", scopes.key(DataKind.BANK));
+        assertEquals(config.getServerId(), scopes.key(DataKind.INVENTORIES));
+
+        String saved = Files.readString(folder.resolve(CoreConfig.FILE_NAME));
+        assertTrue(saved.contains("\"configVersion\": 2"), saved);
+        assertTrue(saved.contains("\"party\": true"), saved);
+        assertTrue(saved.contains("\"sharedPlayers\": false"), saved);
+        assertFalse(saved.contains("playerList"), saved);
+        assertFalse(saved.contains("shared\": true"), saved);
+    }
+
+    @Test
+    void theIdOfTheStorageOfSpaceIsTakenOver(@TempDir Path plugins) throws IOException {
+        Path own = Files.createDirectory(plugins.resolve("CyberEnte-Core"));
+        Path space = Files.createDirectory(plugins.resolve("CyberEnte-Space"));
+        String id = "3546a6c2-a5c5-4f2e-b3d6-9011abf80068";
+        Files.writeString(space.resolve("storage-server.txt"), id + "\n");
+        assertEquals(id, new CoreConfig(LOGGER, own, plugins.resolve("CyberEnte")).getServerId());
+        Files.writeString(space.resolve("storage-server.txt"), "b71d04aa-2c3e-4f5a-8b6c-7d8e9f0a1b2c");
+        assertEquals(id, new CoreConfig(LOGGER, own, plugins.resolve("CyberEnte")).getServerId(), "never changes");
+    }
+
+    @Test
+    void aNewServerMakesItsOwnId(@TempDir Path folder) {
+        String id = new CoreConfig(LOGGER, folder, folder.resolveSibling("CyberEnte")).getServerId();
+        assertEquals(36, id.length());
+        assertEquals(id, new CoreConfig(LOGGER, folder, folder.resolveSibling("CyberEnte")).getServerId());
+    }
+
+    @Test
+    void aServerWithItsOwnWhitelistSharesOnlyTheBank(@TempDir Path folder) throws IOException {
+        Files.writeString(
+                folder.resolve(CoreConfig.FILE_NAME),
+                "{\"configVersion\": 1, \"whitelist\": {\"enabled\": true, \"shared\": false}}");
+        DataScopes scopes = new CoreConfig(LOGGER, folder, folder.resolveSibling("CyberEnte")).getDataScopes();
+        assertTrue(scopes.isShared(DataKind.BANK));
+        assertFalse(scopes.isShared(DataKind.WHITELIST));
     }
 }

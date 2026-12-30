@@ -5,19 +5,21 @@ Whitelist jedes Servers. `/whitelist` ist dann unser Befehl; ist die Funktion au
 
 ## Einschalten
 
-1. Jedem Server in `plugins/CyberEnte-Core/config.json` einen eigenen Namen geben (`network.server`), auch ohne Netzwerk.
+1. Jedem Server in `plugins/CyberEnte-Core/config.json` einen eigenen Namen geben (`network.server.name`), auch ohne Netzwerk.
 2. `/core features enable whitelist` (Permission `cyberente.features`) auf jedem Server, dann neu starten. Jeder Server bringt dabei die
    Spieler seiner Whitelist einmal mit. Ob sie an ist, bleibt noch, wie es war.
 3. `/whitelist on` auf einem Server. Die anderen folgen von selbst.
 
 ```json
-"whitelist": { "enabled": false, "shared": true }
+"whitelist": { "enabled": false }
 ```
 
 | Schlüssel | Standard | Wirkung |
 |---|---|---|
 | `enabled` | `false` | Die Funktion. Aus heißt: `/whitelist` von Minecraft, keine Prüfung, keine Tabellen |
-| `shared` | `true` | Eine Liste für alle Server. `false` = dieser Server hat seine eigene |
+
+Geteilt wird die Liste mit allen Servern, die `whitelist` in derselben Gruppe von `network.server.sync` haben, Standard ist das bei allen
+([Daten teilen](network.md#daten-teilen)). Ohne die Gruppe hat der Server seine eigene Liste. Das frühere `shared: false` wird dabei von selbst übernommen.
 
 ## Befehle
 

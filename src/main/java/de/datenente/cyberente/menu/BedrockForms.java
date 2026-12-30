@@ -69,7 +69,7 @@ public final class BedrockForms {
     /** For an admin who wonders why nothing changes. */
     public void warnWithoutPack(Logger logger) {
         if (!this.enabled.getAsBoolean() || pack().isPresent()) return;
-        logger.warning("bedrock_forms is on, but " + this.file + " is missing: forms stay as they are");
+        logger.warning("bedrockForms is on, but " + this.file + " is missing: forms stay as they are");
     }
 
     /** Empty while Core is not running. */

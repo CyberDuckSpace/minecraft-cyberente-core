@@ -25,7 +25,9 @@ package de.datenente.cyberente.utils.configuration;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonParseException;
+import com.google.gson.JsonParser;
 import java.io.*;
 import java.lang.reflect.InvocationTargetException;
 import java.nio.charset.StandardCharsets;
@@ -144,7 +146,8 @@ public abstract class JsonDocument<T> implements Config {
     public void load() throws FileNotFoundException {
         if (this.getFile().exists()) {
             try (final FileReader fileReader = new FileReader(this.getFile(), StandardCharsets.UTF_8)) {
-                this.storage = this.getGson().fromJson(fileReader, this.getClassOfT());
+                JsonElement raw = JsonParser.parseReader(fileReader);
+                this.storage = this.getGson().fromJson(this.upgrade(raw), this.getClassOfT());
             } catch (IOException | JsonParseException ex) {
                 this.getPluginLogger()
                         .log(Level.SEVERE, "Could not load " + this.getFile() + ", using default values", ex);
@@ -197,6 +200,17 @@ public abstract class JsonDocument<T> implements Config {
         } catch (FileNotFoundException ex) {
             this.getPluginLogger().log(Level.SEVERE, "Could not load configuration file: ", ex);
         }
+    }
+
+    /**
+     * Turns an older layout of the file into the current one before it is read. Runs inside the constructor, so it must
+     * not use fields of the subclass.
+     *
+     * @param raw the file as it is
+     * @return the same or a changed tree
+     */
+    protected JsonElement upgrade(JsonElement raw) {
+        return raw;
     }
 
     /**

@@ -35,7 +35,7 @@ Die drei Beträge gehen bis 1.000.000, `0` schaltet sie einzeln aus. Startgeld u
 mehreren Servern (mit Bank: einmal je Server). Die gezählten Minuten bleiben bei Neustart und Serverwechsel erhalten.
 
 **Mehrere Server:** auf jedem dieselbe gemeinsame Datenbank (`network.database`), dieselben Beträge und ein eigener Name
-(`network.server`) eintragen. Die Datenbank muss es schon geben.
+(`network.server.name`) eintragen. Die Datenbank muss es schon geben.
 
 ## Bank
 
@@ -43,7 +43,7 @@ Mit `"bank": true` hat jeder Spieler auf jedem Server eigenes Geld. Die Bank ist
 einzahlen, auf dem anderen abheben.
 
 - **Zugang:** `/bank` oder ein Klick auf einen Bank-NPC öffnet das Menü. Aufstellen: [`/npc create bank`](npc.md).
-- **Einschalten:** auf allen Servern zusammen, jeder mit eigenem Namen (`network.server`). Das bisherige Geld liegt danach
+- **Einschalten:** auf allen Servern zusammen, jeder mit eigenem Namen (`network.server.name`). Das bisherige Geld liegt danach
   auf der Bank, Startgeld und tägliche Belohnung zahlt jeder Server noch einmal selbst.
 - **Namen nicht ändern:** Das Geld eines Servers hängt an seinem Namen. Mit einem neuen Namen fängt jeder dort bei 0 an, mit
   dem alten ist es wieder da.
@@ -53,7 +53,7 @@ einzahlen, auf dem anderen abheben.
 
 ## Geld als Item
 
-Anfangs aus. Einschalten mit `/core features enable coins` (Permission `cyberente.features`) oder `"coins": {"enabled": true}` in
+Anfangs aus. Einschalten mit `/core features enable coins` (Permission `cyberente.features`) oder `"coins": true` in
 `config.json`, gilt nach einem Neustart.
 
 - **Abheben:** `/coins withdraw` öffnet eine Auswahl, `/coins withdraw 250` geht direkt. Man bekommt ein Item über „250 Space
