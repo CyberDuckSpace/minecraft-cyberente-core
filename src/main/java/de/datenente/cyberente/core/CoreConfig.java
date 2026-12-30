@@ -35,6 +35,7 @@ import de.datenente.cyberente.restart.Countdown;
 import de.datenente.cyberente.restart.RestartMode;
 import de.datenente.cyberente.serverdata.DataKind;
 import de.datenente.cyberente.serverdata.DataScopes;
+import de.datenente.cyberente.serverdata.KnownServer;
 import de.datenente.cyberente.utils.configuration.JsonFiles;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -257,6 +258,19 @@ public final class CoreConfig extends BoundedConfig<CoreObject> implements Switc
         if (this.getGson().toJson(others).equals(this.getGson().toJson(network.getServers()))) return;
         network.setServers(others);
         this.save();
+    }
+
+    /** The other servers of the network with a valid id, as last seen; empty without network. */
+    public List<KnownServer> getOtherServers() {
+        List<CoreObject.OtherServer> others = this.getStorage().getNetwork().getServers();
+        if (others == null) return List.of();
+        return others.stream()
+                .filter(other -> other.getName() != null && isId(other.getId()))
+                .map(other -> new KnownServer(
+                        other.getName(),
+                        other.getId(),
+                        DataScopes.of(other.getId(), other.getSync() == null ? Map.of() : other.getSync())))
+                .toList();
     }
 
     /** Under which key each kind of data is saved; problems in {@code sync} are logged once. */

@@ -34,6 +34,7 @@ import de.datenente.cyberente.network.ServerAddress;
 import de.datenente.cyberente.restart.RestartMode;
 import de.datenente.cyberente.serverdata.DataKind;
 import de.datenente.cyberente.serverdata.DataScopes;
+import de.datenente.cyberente.serverdata.KnownServer;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -271,5 +272,9 @@ class CoreConfigTest {
         String saved = Files.readString(folder.resolve(CoreConfig.FILE_NAME));
         assertTrue(saved.contains("b71d04aa-2c3e-4f5a-8b6c-7d8e9f0a1b2c"), saved);
         assertEquals(1, saved.split("\"name\": \"space\"").length - 1, "only the others");
+        KnownServer known = config.getOtherServers().getFirst();
+        assertEquals("space", known.name());
+        assertEquals("group:bank", known.scopes().key(DataKind.BANK));
+        assertEquals("b71d04aa-2c3e-4f5a-8b6c-7d8e9f0a1b2c", known.scopes().key(DataKind.INVENTORIES));
     }
 }
