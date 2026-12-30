@@ -227,7 +227,7 @@ public class UpdaterObject {
         // Check, report and install the pack at all (false = also not sent to Java players)
         boolean notify = true;
         // GitHub repository with the pack releases
-        String repo = "keksgauner/minecraft-cyberente-resource-pack";
+        String repo = "CyberDuckSpace/minecraft-cyberente-resource-pack";
         // Kinds of pack pre-releases offered as well: alpha, beta, rc, snapshot, any (default [] = only stable)
         @JsonAdapter(PreReleasesAdapter.class)
         List<String> preReleases = new ArrayList<>();

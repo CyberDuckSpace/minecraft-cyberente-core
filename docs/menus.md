@@ -61,7 +61,7 @@ void open(Player player, MenuPlace place) {
 
 ## Fenster der Mod
 
-Das [Java-Addon](https://github.com/keksgauner/minecraft-cyberente-java-addon/blob/master/docs/server-menus.md) zeichnet Menüs selbst.
+Das [Java-Addon](https://github.com/CyberDuckSpace/minecraft-cyberente-java-addon/blob/master/docs/server-menus.md) zeichnet Menüs selbst.
 Plugins tun dafür nichts: `Menus` schickt ihm dasselbe Menü als Nachricht (`ModWindows`, `ModMessages`).
 
 - **Wer es sieht:** alle mit der Mod, die nichts anderes gewählt haben. In einem Bereich kann man es auch einzeln wählen (`ModStyle`).

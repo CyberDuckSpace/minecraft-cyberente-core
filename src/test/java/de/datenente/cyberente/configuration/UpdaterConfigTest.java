@@ -345,7 +345,7 @@ class UpdaterConfigTest {
         // 11 -> 12: added behind the entries of the file, which stay as they are
         UpdaterConfig old = config(folder, """
                 {"configVersion": 11, "cyberente": [
-                  {"plugin": "CyberEnte", "source": "github", "repo": "keksgauner/minecraft-cyberente",
+                  {"plugin": "CyberEnte", "source": "github", "repo": "CyberDuckSpace/minecraft-cyberente",
                    "asset": "CyberEnte-paper.jar", "autoUpdate": false}]}
                 """);
         List<UpdaterObject.PluginOptions> own = old.getStorage().getCyberente();
@@ -423,7 +423,7 @@ class UpdaterConfigTest {
         assertTrue(core.switches().stream().noneMatch(entry -> entry.name().equals("installMissing")));
         EntrySettings pack =
                 config.entrySettings(UpdaterConfig.RESOURCE_PACK_KEY).orElseThrow();
-        assertEquals("github keksgauner/minecraft-cyberente-resource-pack", pack.source());
+        assertEquals("github CyberDuckSpace/minecraft-cyberente-resource-pack", pack.source());
         assertTrue(pack.switches().stream().anyMatch(entry -> entry.name().equals("bedrock.autoUpdate")));
         assertTrue(config.entrySettings("nope").isEmpty());
     }
@@ -617,7 +617,7 @@ class UpdaterConfigTest {
     void autoUpdateAtTheEntriesAndInterval(@TempDir Path folder) throws IOException {
         UpdaterConfig config = config(folder, """
                 {"enabled": true, "checkIntervalMinutes": 90, "checkOnStart": false,
-                 "cyberente": [{"plugin": "CyberEnte", "source": "github", "repo": "keksgauner/minecraft-cyberente",
+                 "cyberente": [{"plugin": "CyberEnte", "source": "github", "repo": "CyberDuckSpace/minecraft-cyberente",
                                 "asset": "CyberEnte-paper.jar", "autoUpdate": true}],
                  "plugins": [
                    {"plugin": "ViaVersion", "source": "modrinth", "project": "viaversion", "autoUpdate": true,
@@ -688,7 +688,7 @@ class UpdaterConfigTest {
                  "bedrock": {"geyserFolder": " "}}}
                 """);
         ResourcePackSettings pack = config.getResourcePackSettings();
-        assertEquals("keksgauner/minecraft-cyberente-resource-pack", pack.repository());
+        assertEquals("CyberDuckSpace/minecraft-cyberente-resource-pack", pack.repository());
         assertTrue(pack.java().required());
         assertTrue(pack.java().enabled());
         assertEquals(Path.of("plugins", "Geyser-Spigot"), pack.bedrock().geyserFolder());
@@ -704,7 +704,7 @@ class UpdaterConfigTest {
         UpdaterConfig config = config(folder, """
                 {"configVersion": 12, "enabled": false, "cyberente": [
                   {"plugin": "CyberEnte-Extended", "source": "github",
-                   "repo": "keksgauner/minecraft-cyberente-extended", "asset": "CyberEnte-Extended-paper.jar",
+                   "repo": "CyberDuckSpace/minecraft-cyberente-extended", "asset": "CyberEnte-Extended-paper.jar",
                    "autoUpdate": false}]}
                 """);
         PluginEntry core = config.getOwnEntries().getFirst();
