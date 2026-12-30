@@ -43,18 +43,18 @@ import org.bukkit.plugin.PluginManager;
 public final class UpdateTargets {
 
     public static final String PLUGIN_NAME = "CyberEnte";
-    public static final String PLUGIN_REPOSITORY = "keksgauner/minecraft-cyberente";
+    public static final String PLUGIN_REPOSITORY = "CyberDuckSpace/minecraft-cyberente";
     public static final String PLUGIN_ASSET = "CyberEnte-paper.jar";
 
     /** The core up to 3.0.2, only to recognise old settings. */
     public static final String EXTENDED_NAME = "CyberEnte-Extended";
 
     public static final String CORE_NAME = "CyberEnte-Core";
-    public static final String CORE_REPOSITORY = "keksgauner/minecraft-cyberente-core";
+    public static final String CORE_REPOSITORY = "CyberDuckSpace/minecraft-cyberente-core";
     public static final String CORE_ASSET = "CyberEnte-Core-paper.jar";
 
     public static final String SPACE_NAME = "CyberEnte-Space";
-    public static final String SPACE_REPOSITORY = "keksgauner/minecraft-cyberente-space";
+    public static final String SPACE_REPOSITORY = "CyberDuckSpace/minecraft-cyberente-space";
     public static final String SPACE_ASSET = "CyberEnte-Space-paper.jar";
 
     final Logger logger;
