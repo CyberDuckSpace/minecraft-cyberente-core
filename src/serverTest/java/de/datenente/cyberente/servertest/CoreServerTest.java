@@ -67,17 +67,15 @@ public final class CoreServerTest extends ServerTestPlugin {
     protected void checks() {
         CyberEnteCore core = getPlugin(CyberEnteCore.class);
         check("the core runs", () -> isEnabled("CyberEnte-Core"));
-        // Folia has no way to let somebody join without a client
-        boolean canJoin = !core.getPlatform().isFolia();
         OpenEditChecks openEdits = new OpenEditChecks(this, core);
-        if (DATABASE && canJoin) openEdits.prepare();
+        if (DATABASE) openEdits.prepare();
         check(
                 "inventories start",
                 () -> onServer(() -> {
                     core.startInventories();
                     return true;
                 }));
-        if (DATABASE && canJoin) openEdits.run();
+        if (DATABASE) openEdits.run();
         check("the updater is there", () -> isTrue(core.getUpdaterModule() != null, "no updater"));
         for (String line : List.of("core", "core features", "core version", "update", "update help", "update list 1")) {
             check("/" + line + " works without CyberEnte", () -> command(line));
@@ -98,13 +96,15 @@ public final class CoreServerTest extends ServerTestPlugin {
         check("money is on", () -> isTrue(core.getMoney().isPresent(), "no money"));
         if (core.getPlatform().supportsWorldManagement()) {
             check("our worlds have no patrols and traders", this::startsWorldsWithoutVisitors);
+        } else {
+            skip("our worlds have no patrols and traders", "Folia cannot create or unload worlds");
         }
         new SettingsChecks(this, core).run();
         new MenuChecks(this, core).run();
         new PackChecks(this, core).run();
         new NameChecks(this, core).run();
         new NpcChecks(this, core).run();
-        if (canJoin) new GroupInventoryChecks(this, core).run();
+        new GroupInventoryChecks(this, core).run();
         if (!DATABASE) {
             check("money without a database", () -> MoneyChecks.failsWithoutDatabase(core));
             check("money as an item without a database", () -> CoinChecks.failsWithoutDatabase(this, core));

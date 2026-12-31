@@ -35,9 +35,11 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Queue;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.stream.Stream;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -50,13 +52,17 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * A real player of the server who only has no client: he joins, clicks, dies and leaves like everybody, so all listeners
- * run. For what {@link FakePlayer} cannot do: items, worlds, death. Paper only; there is no API for it, so this does what
- * the game tests of Minecraft do. The same class is in all plugins that need it.
+ * run. For what {@link FakePlayer} cannot do: items, worlds, death. There is no API for it, so this does what the game tests
+ * of Minecraft do. The same class is in all plugins that need it.
+ *
+ * <p>Works on Paper and on Folia. Folia has no main thread: whatever touches him or the blocks beside him goes through
+ * {@link #act}.
  */
 final class TestPlayer implements AutoCloseable {
 
     private static final String LEVEL = "net.minecraft.server.level.";
     private static final String NETWORK = "net.minecraft.network.";
+    private static final boolean FOLIA = isThere("io.papermc.paper.threadedregions.RegionizedServer");
     private static final int HOTBAR = 9;
     private static final int STORAGE = 36;
 
@@ -82,7 +88,32 @@ final class TestPlayer implements AutoCloseable {
         return this.id;
     }
 
-    /** On the server. The game replaces the player on a join, so do not keep him. */
+    /**
+     * Runs {@code action} on the thread he and the blocks around him belong to, and waits for it: his region on Folia, the
+     * main thread on Paper. "On his thread" below means in here.
+     */
+    <T> T act(Callable<T> action) throws Exception {
+        if (!FOLIA) return this.test.onServer(action);
+        CompletableFuture<T> result = new CompletableFuture<>();
+        boolean waits = player().getScheduler()
+                .execute(
+                        this.test,
+                        () -> complete(result, action),
+                        () -> result.completeExceptionally(new AssertionError(this.name + " has left")),
+                        1);
+        if (!waits) throw new AssertionError(this.name + " has left");
+        return ServerTestPlugin.await(result);
+    }
+
+    private static <T> void complete(CompletableFuture<T> result, Callable<T> action) {
+        try {
+            result.complete(action.call());
+        } catch (Exception | LinkageError | AssertionError failure) {
+            result.completeExceptionally(failure);
+        }
+    }
+
+    /** The game replaces the player on a join, so do not keep him. */
     Player player() {
         Player player = Bukkit.getPlayer(this.id);
         if (player == null) throw new AssertionError(this.name + " is not online");
@@ -92,32 +123,69 @@ final class TestPlayer implements AutoCloseable {
     // region Come and go
     /** Joins with what he had when he left. */
     void join() throws Exception {
-        this.test.onServer(() -> {
-            Object server = call(Bukkit.getServer(), "getServer");
-            Object level = call(Bukkit.getWorlds().getFirst(), "getHandle");
-            Object profile = create("com.mojang.authlib.GameProfile", this.id, this.name);
-            Object client = call(type(LEVEL + "ClientInformation"), "createDefault");
-            Object handle = create(LEVEL + "ServerPlayer", server, level, profile, client);
-            ((Player) call(handle, "getBukkitEntity")).loadData();
+        if (!FOLIA) {
+            this.test.onServer(() -> {
+                enter(created());
+                return true;
+            });
+            return;
+        }
+        Object handle = this.test.onServer(this::created);
+        Location place = ((Player) call(handle, "getBukkitEntity")).getLocation();
+        CompletableFuture<Boolean> entered = new CompletableFuture<>();
+        // Loads the chunk first
+        Bukkit.getRegionScheduler()
+                .execute(
+                        this.test,
+                        place,
+                        () -> complete(entered, () -> {
+                            enter(handle);
+                            return true;
+                        }));
+        ServerTestPlugin.await(entered);
+    }
 
-            this.connection = create(NETWORK + "Connection", constant(NETWORK + "protocol.PacketFlow", "SERVERBOUND"));
-            Object handlers = Array.newInstance(type("io.netty.channel.ChannelHandler"), 1);
-            Array.set(handlers, 0, this.connection);
-            this.channel = create("io.netty.channel.embedded.EmbeddedChannel", handlers);
-            field(this.connection.getClass(), "address")
-                    .set(this.connection, new InetSocketAddress(InetAddress.getLoopbackAddress(), 1));
-            Object cookie =
-                    call(type("net.minecraft.server.network.CommonListenerCookie"), "createInitial", profile, false);
-            call(call(server, "getPlayerList"), "placeNewPlayer", this.connection, handle, cookie);
-            loaded();
-            // Mobs are around; only the checks decide who dies
-            player().setInvulnerable(true);
-            return true;
-        });
+    /** With what is in his file, not in the world yet. */
+    private Object created() throws ReflectiveOperationException {
+        Object server = call(Bukkit.getServer(), "getServer");
+        Object level = call(Bukkit.getWorlds().getFirst(), "getHandle");
+        Object client = call(type(LEVEL + "ClientInformation"), "createDefault");
+        Object handle = create(LEVEL + "ServerPlayer", server, level, profile(), client);
+        ((Player) call(handle, "getBukkitEntity")).loadData();
+        return handle;
+    }
+
+    private void enter(Object handle) throws ReflectiveOperationException {
+        this.connection = create(NETWORK + "Connection", constant(NETWORK + "protocol.PacketFlow", "SERVERBOUND"));
+        Object handlers = Array.newInstance(type("io.netty.channel.ChannelHandler"), 1);
+        Array.set(handlers, 0, this.connection);
+        this.channel = create("io.netty.channel.embedded.EmbeddedChannel", handlers);
+        Field received = this.channel.getClass().getDeclaredField("outboundMessages");
+        received.setAccessible(true);
+        received.set(this.channel, new Received());
+        field(this.connection.getClass(), "address")
+                .set(this.connection, new InetSocketAddress(InetAddress.getLoopbackAddress(), 1));
+        Object cookie =
+                call(type("net.minecraft.server.network.CommonListenerCookie"), "createInitial", profile(), false);
+        Object server = call(Bukkit.getServer(), "getServer");
+        call(call(server, "getPlayerList"), "placeNewPlayer", this.connection, handle, cookie);
+        loaded();
+        // Mobs are around; only the checks decide who dies
+        player().setInvulnerable(true);
+    }
+
+    private Object profile() throws ReflectiveOperationException {
+        return create("com.mojang.authlib.GameProfile", this.id, this.name);
     }
 
     /** Like a client that closes the connection. */
     void quit() throws Exception {
+        if (FOLIA) {
+            // His region notices it in its next tick
+            act(() -> call(this.channel, "close"));
+            ServerTestPlugin.eventually(() -> Bukkit.getPlayer(this.id) == null, this.name + " does not leave");
+            return;
+        }
         this.test.onServer(() -> {
             call(this.channel, "close");
             call(this.connection, "handleDisconnection");
@@ -138,23 +206,33 @@ final class TestPlayer implements AutoCloseable {
     }
 
     void teleport(Location place) throws Exception {
-        ServerTestPlugin.isTrue(this.test.onServer(() -> player().teleport(place)), "no teleport to " + place);
+        boolean arrived = FOLIA
+                ? ServerTestPlugin.await(player().teleportAsync(place))
+                : this.test.onServer(() -> player().teleport(place));
+        ServerTestPlugin.isTrue(arrived, "no teleport to " + place);
     }
 
     /** With everything a real death does. */
     void die() throws Exception {
-        this.test.onServer(() -> {
+        act(() -> {
             player().setHealth(0);
             return true;
         });
     }
 
     void respawn() throws Exception {
-        this.test.onServer(() -> {
+        act(() -> {
             player().spigot().respawn();
-            loaded();
+            if (!FOLIA) loaded();
             return true;
         });
+        // Folia looks for a place first; his thread waits until he is there
+        if (FOLIA) {
+            act(() -> {
+                loaded();
+                return true;
+            });
+        }
     }
 
     /** Before the client says so, the game ignores what he does. */
@@ -164,7 +242,7 @@ final class TestPlayer implements AutoCloseable {
     // endregion
 
     // region What he does
-    /** Clicks with the main hand on the top of the block. On the server. */
+    /** Clicks with the main hand on the top of the block. On his thread. */
     void rightClick(Block block) throws ReflectiveOperationException {
         Object handle = handle();
         Object hand = constant("net.minecraft.world.InteractionHand", "MAIN_HAND");
@@ -185,23 +263,23 @@ final class TestPlayer implements AutoCloseable {
                 hit);
     }
 
-    /** Left click on a slot of the open window. On the server. */
+    /** Left click on a slot of the open window. On his thread. */
     void click(int slot) throws ReflectiveOperationException {
         click(slot, "PICKUP");
     }
 
-    /** Shift click on a slot of the open window. On the server. */
+    /** Shift click on a slot of the open window. On his thread. */
     void shiftClick(int slot) throws ReflectiveOperationException {
         click(slot, "QUICK_MOVE");
     }
 
-    /** Where a slot of the own storage is in the open window. On the server. */
+    /** Where a slot of the own storage is in the open window. On his thread. */
     int ownSlot(int slot) {
         int top = window().getSize();
         return slot < HOTBAR ? top + STORAGE - HOTBAR + slot : top + slot - HOTBAR;
     }
 
-    /** The upper part of what he looks at. On the server. */
+    /** The upper part of what he looks at. On his thread. */
     Inventory window() {
         return player().getOpenInventory().getTopInventory();
     }
@@ -223,7 +301,7 @@ final class TestPlayer implements AutoCloseable {
     // endregion
 
     // region What he has
-    /** How many of these he has: inventory, cursor and ender chest. On the server. */
+    /** How many of these he has: inventory, cursor and ender chest. On his thread. */
     int count(ItemStack item) {
         Player player = player();
         return count(player.getInventory(), item)
@@ -240,12 +318,12 @@ final class TestPlayer implements AutoCloseable {
                 .sum();
     }
 
-    /** Whether the server sent him such a packet since the last {@link #forgetPackets}. On the server. */
+    /** Whether the server sent him such a packet since the last {@link #forgetPackets}. On his thread. */
     boolean got(String packet) throws ReflectiveOperationException {
         return packets().anyMatch(sent -> sent.getClass().getSimpleName().equals(packet));
     }
 
-    /** Names of the sounds he heard since the last {@link #forgetPackets}. On the server. */
+    /** Names of the sounds he heard since the last {@link #forgetPackets}. On his thread. */
     List<String> sounds() throws ReflectiveOperationException {
         List<String> names = new ArrayList<>();
         for (Object sent : packets().toList()) {
@@ -255,14 +333,41 @@ final class TestPlayer implements AutoCloseable {
         return names;
     }
 
-    /** A copy: other threads may send something at the same time. */
+    /** The text of all chat messages since the last {@link #forgetPackets}. On his thread. */
+    String chat() throws ReflectiveOperationException {
+        List<String> lines = new ArrayList<>();
+        for (Object sent : packets().toList()) {
+            if (!sent.getClass().getSimpleName().equals("ClientboundSystemChatPacket")) continue;
+            lines.add((String) call(call(sent, "content"), "getString"));
+        }
+        return String.join("\n", lines);
+    }
+
     private Stream<Object> packets() throws ReflectiveOperationException {
-        return Stream.<Object>of(((Queue<?>) call(this.channel, "outboundMessages")).toArray())
-                .filter(Objects::nonNull);
+        return ((Queue<?>) call(this.channel, "outboundMessages")).stream().map(Object.class::cast);
     }
 
     void forgetPackets() throws ReflectiveOperationException {
         ((Queue<?>) call(this.channel, "outboundMessages")).clear();
+    }
+
+    /** What the server sends him, from any thread. Folia kicks who does not answer its keep-alive packets. */
+    private final class Received extends ConcurrentLinkedQueue<Object> {
+
+        @Override
+        public boolean add(Object packet) {
+            if (packet.getClass().getSimpleName().equals("ClientboundKeepAlivePacket")) answer(packet);
+            return super.add(packet);
+        }
+
+        private void answer(Object packet) {
+            try {
+                Object alive = create(NETWORK + "protocol.common.ServerboundKeepAlivePacket", call(packet, "getId"));
+                call(call(TestPlayer.this.connection, "getPacketListener"), "handleKeepAlive", alive);
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException(failure);
+            }
+        }
     }
     // endregion
 
@@ -272,6 +377,7 @@ final class TestPlayer implements AutoCloseable {
             byte.class, Byte.class,
             short.class, Short.class,
             int.class, Integer.class,
+            long.class, Long.class,
             float.class, Float.class,
             double.class, Double.class);
 
@@ -282,6 +388,15 @@ final class TestPlayer implements AutoCloseable {
     private Object listener() throws ReflectiveOperationException {
         Object handle = handle();
         return field(handle.getClass(), "connection").get(handle);
+    }
+
+    private static boolean isThere(String type) {
+        try {
+            type(type);
+            return true;
+        } catch (ClassNotFoundException missing) {
+            return false;
+        }
     }
 
     private static Class<?> type(String name) throws ClassNotFoundException {

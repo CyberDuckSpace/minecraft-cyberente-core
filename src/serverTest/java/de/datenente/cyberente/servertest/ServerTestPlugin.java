@@ -115,6 +115,11 @@ public abstract class ServerTestPlugin extends JavaPlugin {
         }
     }
 
+    /** A check this server cannot do; the result names it, so nobody takes it for done. */
+    protected final void skip(String name, String reason) {
+        this.results.add("SKIP " + name + ": " + reason);
+    }
+
     protected static void isTrue(boolean condition, String otherwise) {
         if (!condition) throw new AssertionError(otherwise);
     }
