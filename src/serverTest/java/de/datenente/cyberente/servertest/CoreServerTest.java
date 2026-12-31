@@ -141,6 +141,7 @@ public final class CoreServerTest extends ServerTestPlugin {
         new PartyChecks(this, core).run();
         new WhitelistChecks(this, core).run();
         new PoolChecks(this, core).run();
+        new InventoryEditChecks(this, core).run();
     }
 
     private void switchesFeatures(CyberEnteCore core) throws Exception {
