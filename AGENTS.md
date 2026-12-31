@@ -14,4 +14,4 @@ Wie alles zusammenhängt, zeigt die [Architektur](https://github.com/CyberDuckSp
 - **Datenbank:** `openFor` für Daten dieses Servers, `openShared` für Daten aller Server. Alle teilen sich einen Pool
   (`DatabasePool`, ADR-068), nur Core schließt ihn. Kein Plugin öffnet eigene Verbindungen.
 - **Prüfen:** `./gradlew build` und `./gradlew serverTest -PtestDatabase=<host:port>` (leere Datenbank `cyberente`, `root`,
-  Passwort `servertest`).
+  Passwort `servertest`). Mit `-PtestFolia -PtestServer=26.3` auf Folia; dort fallen Zugriffe aus der falschen Region auf.

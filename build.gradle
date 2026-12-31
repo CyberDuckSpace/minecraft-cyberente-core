@@ -166,6 +166,11 @@ tasks.register("serverTest", xyz.jpenilla.runpaper.task.RunServer) {
         new File(folder, "server.properties").text = "server-port=0\naccepts-transfers=true\nonline-mode=false\nlevel-type=flat\n"
         new File(data, "config.json").text = '{"configVersion": 1, "installSpace": false}'
         new File(data, "updater.json").text = '{"enabled": false}'
+        // One region at a time would hide what goes wrong between two of them
+        if (folia) {
+            new File(folder, "config").mkdirs()
+            new File(folder, "config/paper-global.yml").text = "threaded-regions:\n  threads: 4\n"
+        }
         // Off on a new server
         def settings = [configVersion: 1, party: [enabled: true], names: [enabled: true], npc: [enabled: true], coins: [enabled: true], whitelist: [enabled: true]]
         if (database != null) {
@@ -189,6 +194,15 @@ tasks.register("serverTest", xyz.jpenilla.runpaper.task.RunServer) {
         def lines = result.readLines()
         // The stop unloads all NPCs, that must not remove them
         if (!new File(folder, "plugins/CyberEnte-Core/npcs.json").text.contains("hello")) lines.add("FAIL the stop forgets NPCs")
+        // The server catches these itself, so no check fails: a wrong thread (Folia), a task or a listener that throws
+        def caught = ~/^\[[^]]*] (.*(Thread failed main thread check|generated an exception|Could not pass event).*)/
+        new File(folder, "logs/latest.log").readLines().collect {
+            (it =~ caught).with { found ->
+                found.find() ? found.group(1).take(200) : null
+            }
+        }.findAll().unique().each {
+            lines.add("FAIL error in the log of the server: " + it)
+        }
         lines.each { logger.lifecycle(it) }
         if (lines.any {
                     it.startsWith("FAIL")
