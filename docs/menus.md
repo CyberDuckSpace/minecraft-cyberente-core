@@ -41,7 +41,8 @@ menus.show(player, Menu.list(messages.text(TITLE))
 
 - **Eingaben:** Menüs damit sind immer ein Formular oder das Fenster der Mod. Auf Bedrock sind sie mit mehreren Knöpfen unhandlich, dafür gibt es `page`. Schließen gilt dort als Klick,
   leere Eingaben also abfangen.
-- **Schalter:** Mit `staysOpen` bleibt das Fenster beim Klick stehen, bis das nächste kommt. Jeder Klick muss wieder ein Menü zeigen.
+- **Schalter:** Mit `staysOpen` bleibt das Fenster beim Klick stehen, bis das nächste kommt. Jeder Klick muss wieder ein Menü zeigen. Auf Bedrock schließt ein
+  Formular immer beim Klick, dort kommt das nächste danach.
 - **Auf der Seite bleiben:** Wer das Menü nach einem Klick neu zeigt, gibt ihm denselben `MenuPlace` mit. Für Befehle mit Seite: `MenuPlace.onPage(2)`.
 - **Klicks** laufen im Thread des Spielers und gelten einmal, 10 Minuten lang. Im Chat stehen die anderen Knöpfe danach noch da: Rechte beim Klick prüfen.
 

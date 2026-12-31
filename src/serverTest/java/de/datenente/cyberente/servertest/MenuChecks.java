@@ -42,6 +42,7 @@ import java.util.Base64;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import org.bukkit.DyeColor;
@@ -77,6 +78,7 @@ final class MenuChecks {
         this.test.check("a question is there in every style", this::asks);
         this.test.check("menus take all inputs", this::takesInputs);
         this.test.check("a menu that stays open is a dialog of the game", this::staysOpen);
+        this.test.check("on Bedrock it closes, because Geyser would show the old form again", this::closesOnBedrock);
         this.test.check("a long list has pages in every style", this::turnsPages);
         this.test.check("a list has tabs and marks what is chosen", this::marksTheChosen);
         this.test.check("a flag in a chest keeps its pattern", this::showsPatterns);
@@ -171,6 +173,42 @@ final class MenuChecks {
         FakePlayer chat = show(MenuStyle.CHAT, menu);
         CoreServerTest.isTrue(!chat.lastMessage().contains("Schließen"), "something to close in the chat");
         CoreServerTest.isTrue(show(MenuStyle.CHEST, menu).chest().contains("Schließen"), "no way out of the chest");
+    }
+
+    private void closesOnBedrock() throws Exception {
+        Menu menu = Menu.list(TITLE).button(button("Schalter")).staysOpen().build();
+        MoneyChecks.same("NONE", afterClick("vanilla", menu));
+        MoneyChecks.same("CLOSE", afterClick("Geyser", menu));
+    }
+
+    /** What the client is told to do with the window after a click. */
+    private String afterClick(String brand, Menu menu) throws Exception {
+        FakePlayer player = new FakePlayer(this.test);
+        player.joinWith(brand);
+        AtomicReference<String> after = new AtomicReference<>("no dialog");
+        player.answer("showDialog", args -> {
+            after.set(afterAction(args[0]));
+            return null;
+        });
+        this.test.onServer(() -> {
+            MenuStyle.DIALOG.save(player.player());
+            this.menus.show(player.player(), menu);
+            return true;
+        });
+        return after.get();
+    }
+
+    /** The API only builds dialogs, it does not say what is in them. */
+    private static String afterAction(Object dialog) {
+        Object found = dialog;
+        try {
+            for (String part : List.of("getHandle", "common", "afterAction")) {
+                found = found.getClass().getMethod(part).invoke(found);
+            }
+        } catch (ReflectiveOperationException ex) {
+            throw new IllegalStateException(ex);
+        }
+        return ((Enum<?>) found).name();
     }
 
     private void turnsPages() throws Exception {
