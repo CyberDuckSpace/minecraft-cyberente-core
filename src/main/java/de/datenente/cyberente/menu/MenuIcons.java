@@ -79,6 +79,15 @@ final class MenuIcons {
             Map.entry(Material.GOAT_HORN, "\u266A"),
             Map.entry(Material.EMERALD, "\u2666"));
 
+    /** Their symbols say what a button does. In front of an item for sale they would say back, on or off, too. */
+    private static final Set<Material> SIGNS = Set.of(
+            Material.ARROW,
+            Material.BARRIER,
+            Material.LIME_DYE,
+            Material.RED_DYE,
+            Material.GRAY_DYE,
+            Material.LAVA_BUCKET);
+
     private static final String OTHER_SYMBOL = "\u25AA";
 
     private static final Map<String, String> SPRITES = read();
@@ -103,7 +112,7 @@ final class MenuIcons {
     /** The text of a button with its picture in front. */
     static Component label(MenuIcon icon, Component label, Viewer viewer) {
         Component picture = switch (viewer) {
-            case BEDROCK -> Component.text(SYMBOLS.getOrDefault(icon.type(), OTHER_SYMBOL));
+            case BEDROCK -> Component.text(symbol(icon));
             case JAVA -> picture(icon.type());
             case JAVA_WITH_PACK -> {
                 String look = icon.look();
@@ -111,6 +120,11 @@ final class MenuIcons {
             }
         };
         return picture == null ? label : Component.textOfChildren(picture, Component.space(), label);
+    }
+
+    private static String symbol(MenuIcon icon) {
+        if (icon.like() != null && SIGNS.contains(icon.type())) return OTHER_SYMBOL;
+        return SYMBOLS.getOrDefault(icon.type(), OTHER_SYMBOL);
     }
 
     /** The same, but a button without an item of its own has no picture. */
