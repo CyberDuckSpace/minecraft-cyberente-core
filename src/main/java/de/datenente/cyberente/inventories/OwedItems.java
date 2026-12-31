@@ -32,6 +32,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -45,20 +46,35 @@ import org.jspecify.annotations.Nullable;
 /**
  * Items that are on their way to or from an editor of {@code /player}, one file per trade in {@code inventory/owed/}.
  * The file goes away once the editor has the items; what a crash, a server stop or a quit leaves behind is handed out on
- * the next join. After a crash in the middle of a trade an item may exist twice, but none is lost.
+ * the next join. If a change in the database is still open then, only once {@link PendingEdits} knows its outcome. After a
+ * crash in the middle of a trade with an online player an item may exist twice, but none is lost.
  */
 final class OwedItems {
 
     static final String FOLDER = "owed";
     private static final String SUFFIX = ".json";
     private static final String ITEMS = "items";
+    /** Instead of {@link #ITEMS} while nobody knows which of both he gets. */
+    private static final String PAID = "paid";
+
+    private static final String GAINED = "gained";
 
     /** One trade, open until {@link #done} or {@link #leave}. */
-    record Owed(Path file, UUID player) {}
+    record Owed(Path file, UUID player) {
+
+        /** Of the file, without the ending. */
+        String name() {
+            String name = this.file.getFileName().toString();
+            return name.substring(0, name.length() - SUFFIX.length());
+        }
+    }
 
     private final Path folder;
     private final Logger logger;
     private final Set<Path> open = ConcurrentHashMap.newKeySet();
+    /** The last trade of an editor, until his change takes it. */
+    private final Map<UUID, Owed> latest = new ConcurrentHashMap<>();
+
     private final AtomicLong number = new AtomicLong(System.currentTimeMillis());
 
     OwedItems(Path inventoryFolder, Logger logger) {
@@ -66,17 +82,69 @@ final class OwedItems {
         this.logger = logger;
     }
 
-    /** Afterwards the items are safe on the disk. */
-    Owed open(UUID player, List<ItemStack> items) throws IOException {
+    /**
+     * Afterwards the items are safe on the disk.
+     *
+     * @param paid what he gets back if the change fails
+     * @param gained what he gets if it succeeds
+     */
+    Owed open(UUID player, @Nullable ItemStack paid, @Nullable ItemStack gained) throws IOException {
         Owed owed = new Owed(this.folder.resolve(player + "." + this.number.incrementAndGet() + SUFFIX), player);
         this.open.add(owed.file());
         try {
-            save(owed.file(), items);
+            JsonObject json = new JsonObject();
+            json.addProperty(PAID, ItemCodec.text(paid));
+            json.addProperty(GAINED, ItemCodec.text(gained));
+            InventoryJson.save(owed.file(), json);
         } catch (IOException ex) {
             this.open.remove(owed.file());
             throw ex;
         }
+        this.latest.put(player, owed);
         return owed;
+    }
+
+    /** The trade this editor has just opened, for the change that follows on the same thread; null without one. */
+    @Nullable Owed claim(UUID editor) {
+        return this.latest.remove(editor);
+    }
+
+    /** A trade from before the start whose change is still open: not handed out until {@link #leave}. */
+    Owed hold(String name) {
+        Owed owed =
+                new Owed(this.folder.resolve(name + SUFFIX), UUID.fromString(name.substring(0, name.lastIndexOf('.'))));
+        this.open.add(owed.file());
+        return owed;
+    }
+
+    /** Whether it is known what the editor gets, or he has it already. */
+    boolean isDecided(Owed owed) {
+        if (Files.notExists(owed.file())) return true;
+        try {
+            return InventoryJson.read(owed.file()).has(ITEMS);
+        } catch (IOException ex) {
+            // Reported when it is handed out
+            return false;
+        }
+    }
+
+    /** The outcome of the change is known: from now on only one side is owed. Only once. */
+    void decide(Owed owed, boolean changed) {
+        try {
+            JsonObject json = InventoryJson.read(owed.file());
+            JsonElement items = json.get(changed ? GAINED : PAID);
+            if (items == null || items.isJsonNull()) {
+                Files.deleteIfExists(owed.file());
+                return;
+            }
+            JsonObject decided = new JsonObject();
+            decided.add(ITEMS, items);
+            InventoryJson.save(owed.file(), decided);
+        } catch (IOException ex) {
+            // Without the exception: its text may quote the file
+            this.logger.severe("Could not change " + owed.file() + " ("
+                    + ex.getClass().getSimpleName() + "), it may hold items too many");
+        }
     }
 
     /** From now on only this item is owed. */
@@ -90,6 +158,7 @@ final class OwedItems {
 
     /** The player has everything. */
     void done(Owed owed) {
+        this.latest.remove(owed.player(), owed);
         this.delete(owed.file());
         this.open.remove(owed.file());
     }
@@ -147,12 +216,20 @@ final class OwedItems {
     }
 
     private static List<ItemStack> read(Path file) throws IOException {
-        JsonElement text = InventoryJson.read(file).get(ITEMS);
-        if (text == null || !text.isJsonPrimitive()) throw new IOException("No items in the file");
+        JsonObject json = InventoryJson.read(file);
         List<ItemStack> items = new ArrayList<>();
-        for (@Nullable ItemStack item : ItemCodec.decode(text.getAsString())) {
-            if (item != null) items.add(item);
+        boolean found = false;
+        for (String key : List.of(ITEMS, PAID, GAINED)) {
+            JsonElement text = json.get(key);
+            if (text == null) continue;
+            found = true;
+            if (text.isJsonNull()) continue;
+            if (!text.isJsonPrimitive()) throw new IOException("Broken items in the file");
+            for (@Nullable ItemStack item : ItemCodec.decode(text.getAsString())) {
+                if (item != null) items.add(item);
+            }
         }
+        if (!found) throw new IOException("No items in the file");
         return items;
     }
 

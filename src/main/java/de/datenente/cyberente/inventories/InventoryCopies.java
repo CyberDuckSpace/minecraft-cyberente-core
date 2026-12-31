@@ -51,6 +51,7 @@ final class InventoryCopies {
     private static final long[] NONE = {};
 
     private final EditStore store;
+    private final PendingEdits pendingEdits;
     private final PlayerQueue queue;
     private final GroupSwitch groupSwitch;
     private final TaskScheduler scheduler;
@@ -61,6 +62,7 @@ final class InventoryCopies {
 
     InventoryCopies(
             EditStore store,
+            PendingEdits pendingEdits,
             PlayerQueue queue,
             GroupSwitch groupSwitch,
             TaskScheduler scheduler,
@@ -68,6 +70,7 @@ final class InventoryCopies {
             InventoryWipes wipes,
             Logger logger) {
         this.store = store;
+        this.pendingEdits = pendingEdits;
         this.queue = queue;
         this.groupSwitch = groupSwitch;
         this.scheduler = scheduler;
@@ -91,7 +94,10 @@ final class InventoryCopies {
             this.logger.log(Level.WARNING, "Could not copy the items of " + player.getName(), ex);
             return;
         }
-        this.run(copy.player(), "copy the items", () -> this.store.saveCopy(copy));
+        this.run(copy.player(), "copy the items", () -> {
+            this.pendingEdits.settle(copy.player());
+            this.store.saveCopy(copy);
+        });
     }
 
     /** Runs a database job in the background; failures are logged. */
@@ -111,7 +117,10 @@ final class InventoryCopies {
     void applyPending(Player player, PlayerSession session) {
         UUID uuid = player.getUniqueId();
         this.queue
-                .submit(uuid, () -> this.store.pending(uuid))
+                .submit(uuid, () -> {
+                    this.pendingEdits.settle(uuid);
+                    return this.store.pending(uuid);
+                })
                 .thenAccept(edits -> {
                     if (edits.isEmpty()) return;
                     this.scheduler.runOn(player, () -> this.apply(player, session, edits), null);

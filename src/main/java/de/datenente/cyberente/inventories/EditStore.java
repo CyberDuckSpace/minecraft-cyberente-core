@@ -55,6 +55,9 @@ public interface EditStore {
      */
     boolean addPending(InventoryEdit edit, Seen seen, UUID request);
 
+    /** Whether a change was stored under this key, for any inventories. */
+    boolean isStored(UUID request);
+
     /** Whether work can reach the database now; without a connection nothing is sent. */
     boolean isConnected();
 

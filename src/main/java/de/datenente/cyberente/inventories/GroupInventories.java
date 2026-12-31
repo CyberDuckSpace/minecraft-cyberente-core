@@ -69,6 +69,9 @@ public final class GroupInventories {
     /** A crash loses the copy for {@code /player} of at most this time, never items. */
     private static final long COPY_PERIOD_TICKS = 5 * 60 * 20;
 
+    /** Like the connection check of the database. */
+    private static final long SETTLE_PERIOD_TICKS = 30 * 20;
+
     private final TaskScheduler scheduler;
     private final WorldsConfig worldsConfig;
     private final Messages messages;
@@ -79,6 +82,7 @@ public final class GroupInventories {
     private final PlayerQueue queue;
     private final InventoryRepository repository;
     private final GroupSwitch groupSwitch;
+    private final PendingEdits pendingEdits;
     private final InventoryCopies copies;
     private final OwedItems owedItems;
     private final InventoryAccess access;
@@ -123,17 +127,26 @@ public final class GroupInventories {
                 this.logger);
         this.wipes = new InventoryWipes(folder, System::currentTimeMillis, logger);
         this.wipedKey = new NamespacedKey(NAMESPACE, "inventory_wiped");
+        this.owedItems = new OwedItems(folder, this.logger);
+        this.editStore = databases.getInventoryEditDatabase();
+        this.pendingEdits = new PendingEdits(
+                new OpenEdits(folder, this.owedItems, this.logger),
+                this.owedItems,
+                this::editStore,
+                this.editStore,
+                this::handOut,
+                PendingEdits.PAUSE,
+                this.logger);
         this.copies = new InventoryCopies(
-                databases.getInventoryEditDatabase(),
+                this.editStore,
+                this.pendingEdits,
                 this.queue,
                 this.groupSwitch,
                 scheduler,
                 new NamespacedKey(NAMESPACE, "applied_inventory_edits"),
                 this.wipes,
                 this.logger);
-        this.owedItems = new OwedItems(folder, this.logger);
         this.groupStore = databases.getGroupInventoryDatabase();
-        this.editStore = databases.getInventoryEditDatabase();
         this.access = new InventoryAccess(
                 this,
                 player -> this.wipes.hideOld(player, this.repository.load(player)),
@@ -141,7 +154,9 @@ public final class GroupInventories {
                 this.copies,
                 this.owedItems,
                 this.wipes,
-                databases.getInventoryEditDatabase(),
+                this.editStore,
+                this.groupStore.scope(),
+                this.pendingEdits,
                 this.queue,
                 scheduler,
                 this.logger);
@@ -168,7 +183,9 @@ public final class GroupInventories {
                 this.copies,
                 this.owedItems,
                 this.wipes,
-                this.editStore.withScope(scope),
+                editStore(scope),
+                scope,
+                this.pendingEdits,
                 this.queue,
                 this.scheduler,
                 this.logger);
@@ -180,7 +197,14 @@ public final class GroupInventories {
         return new Snapshot(slots, true, null);
     }
 
+    private EditStore editStore(String scope) {
+        return scope.equals(this.groupStore.scope()) ? this.editStore : this.editStore.withScope(scope);
+    }
+
     public void start() {
+        this.pendingEdits.restore();
+        this.settleEdits();
+        this.scheduler.runGlobalTimer(handle -> this.settleEdits(), SETTLE_PERIOD_TICKS, SETTLE_PERIOD_TICKS);
         this.scheduler.runGlobalTimer(
                 handle -> {
                     for (Player player : Bukkit.getOnlinePlayers()) {
@@ -199,6 +223,32 @@ public final class GroupInventories {
                 },
                 COPY_PERIOD_TICKS,
                 COPY_PERIOD_TICKS);
+    }
+
+    /** Changes that a stop or a crash left open; again later while the database is away. */
+    private void settleEdits() {
+        for (UUID player : this.pendingEdits.waiting()) {
+            if (this.queue.isBusy(player)) continue;
+            this.queue
+                    .submit(player, () -> {
+                        this.pendingEdits.settle(player);
+                        return null;
+                    })
+                    // The connection check reports a failure
+                    .thenRun(() -> this.access.applyIfOnline(player));
+        }
+    }
+
+    /** Items of an interrupted change, if the editor is here; else on the next join or respawn. From any thread. */
+    void handOut(UUID editor) {
+        Player online = Bukkit.getPlayer(editor);
+        if (online == null) return;
+        this.scheduler.runOn(
+                online,
+                () -> {
+                    if (online.isConnected() && !online.isDead()) this.owedItems.handOut(online);
+                },
+                null);
     }
 
     /** Server stop: no quit events come any more. Not on Folia, the players belong to other threads there. */
