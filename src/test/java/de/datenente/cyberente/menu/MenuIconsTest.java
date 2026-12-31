@@ -27,10 +27,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
 
 import de.datenente.cyberente.menu.MenuIcons.Viewer;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Material;
+import org.bukkit.inventory.ItemStack;
 import org.junit.jupiter.api.Test;
 
 class MenuIconsTest {
@@ -50,8 +53,21 @@ class MenuIconsTest {
     }
 
     @Test
+    void anItemForSaleDoesNotLookLikeAWayBack() {
+        assertEquals("\u00AB Pfeil", onBedrock(MenuIcon.of(Material.ARROW)));
+        assertEquals("\u25AA Pfeil", onBedrock(new MenuIcon(Material.ARROW, mock(ItemStack.class))));
+        assertEquals("\u2691 Pfeil", onBedrock(new MenuIcon(Material.WHITE_BANNER, mock(ItemStack.class))));
+    }
+
+    private static String onBedrock(MenuIcon icon) {
+        Component label = MenuIcons.label(icon, Component.text("Pfeil"), Viewer.BEDROCK);
+        return PlainTextComponentSerializer.plainText().serialize(label);
+    }
+
+    @Test
     void ourItemsHaveTheirOwnPictures() {
         assertTrue(MenuIcons.hasOwn("suit_helmet"));
+        assertTrue(MenuIcons.hasOwn("wind_up_duckling"));
         assertTrue(MenuIcons.hasOwn("ship_scout_blue"));
         assertFalse(MenuIcons.hasOwn("from_a_newer_version"));
         assertFalse(MenuIcons.hasOwn(null));
