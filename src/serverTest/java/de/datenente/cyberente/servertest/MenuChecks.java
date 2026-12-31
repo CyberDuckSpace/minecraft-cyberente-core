@@ -36,6 +36,7 @@ import de.datenente.cyberente.menu.Menus;
 import de.datenente.cyberente.menu.SlotPicture;
 import de.datenente.cyberente.menu.SlotPictures;
 import io.papermc.paper.datacomponent.DataComponentTypes;
+import io.papermc.paper.datacomponent.item.BannerPatternLayers;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.List;
@@ -43,7 +44,10 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
+import org.bukkit.DyeColor;
 import org.bukkit.Material;
+import org.bukkit.block.banner.Pattern;
+import org.bukkit.block.banner.PatternType;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 
@@ -75,6 +79,7 @@ final class MenuChecks {
         this.test.check("a menu that stays open is a dialog of the game", this::staysOpen);
         this.test.check("a long list has pages in every style", this::turnsPages);
         this.test.check("a list has tabs and marks what is chosen", this::marksTheChosen);
+        this.test.check("a flag in a chest keeps its pattern", this::showsPatterns);
         this.test.check("a locked button does nothing", this::locks);
         this.test.check("the mod shows menus in its window", this::showsInTheMod);
         this.test.check("another version of the mod gets a dialog", this::keepsOtherMods);
@@ -201,6 +206,25 @@ final class MenuChecks {
             CoreServerTest.isTrue(seen.contains("\u2714 Wahl") && seen.contains("\u2714 Reiter"), seen);
             CoreServerTest.isTrue(!seen.contains("\u2714 Andere"), seen);
         }
+    }
+
+    private void showsPatterns() throws Exception {
+        ItemStack flag = ItemStack.of(Material.RED_BANNER);
+        BannerPatternLayers layers = BannerPatternLayers.bannerPatternLayers()
+                .add(new Pattern(DyeColor.WHITE, PatternType.CROSS))
+                .build();
+        flag.setData(DataComponentTypes.BANNER_PATTERNS, layers);
+        Menu menu = Menu.list(TITLE)
+                .button(MenuEntry.of(Component.text("Flagge"), MenuIcon.of(flag), player -> {}))
+                .build();
+        Inventory chest = show(MenuStyle.CHEST, menu).openChest();
+        CoreServerTest.isTrue(chest != null, "no chest");
+        ItemStack shown = null;
+        for (ItemStack item : chest.getContents()) {
+            if (item != null && item.getType() == Material.RED_BANNER) shown = item;
+        }
+        CoreServerTest.isTrue(shown != null, "no flag");
+        CoreServerTest.isTrue(layers.equals(shown.getData(DataComponentTypes.BANNER_PATTERNS)), "pattern: " + shown);
     }
 
     private void locks() throws Exception {

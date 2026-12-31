@@ -223,6 +223,11 @@ final class FakePlayer implements InvocationHandler {
     }
 
     /** Names of the items in the open chest, or an empty text. */
+    /** The chest the player looks into, or null. */
+    @Nullable Inventory openChest() {
+        return this.chest;
+    }
+
     String chest() {
         Inventory open = this.chest;
         if (open == null) return "";
