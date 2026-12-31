@@ -34,12 +34,12 @@ import java.util.List;
  * @param enabled check and install the pack at all ({@code resourcePack.notify})
  * @param repository GitHub {@code owner/name} with the pack releases
  * @param preReleases the kinds of pack pre-releases offered as well (default none)
- * @param majorUpdates a pack with a newer major version than CyberEnte is installable too (default true)
+ * @param majorUpdates a pack with a newer major version than Core is installable too (default true)
  */
 public record ResourcePackSettings(
         boolean enabled, String repository, PreReleases preReleases, boolean majorUpdates, Java java, Bedrock bedrock) {
 
-    /** Only stable pack releases of CyberEnte's major version. */
+    /** Only stable pack releases of Core's major version. */
     public ResourcePackSettings(boolean enabled, String repository, Java java, Bedrock bedrock) {
         this(enabled, repository, PreReleases.NONE, false, java, bedrock);
     }

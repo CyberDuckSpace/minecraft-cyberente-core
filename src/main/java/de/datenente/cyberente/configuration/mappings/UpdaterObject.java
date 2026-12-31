@@ -231,7 +231,7 @@ public class UpdaterObject {
         // Kinds of pack pre-releases offered as well: alpha, beta, rc, snapshot, any (default [] = only stable)
         @JsonAdapter(PreReleasesAdapter.class)
         List<String> preReleases = new ArrayList<>();
-        // Also a pack with a newer major version than CyberEnte; false = only reported
+        // Also a pack with a newer major version than Core; false = only reported
         boolean majorUpdates = true;
         // Java pack: sent by the plugin on join
         JavaOptions java = new JavaOptions();
