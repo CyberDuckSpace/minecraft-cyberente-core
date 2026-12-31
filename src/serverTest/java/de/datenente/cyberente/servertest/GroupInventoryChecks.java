@@ -208,17 +208,18 @@ final class GroupInventoryChecks {
             ItemStack dirt = ItemStack.of(Material.DIRT, 7);
             give(player, dirt);
             player.die();
+            // At once: later they may lie in lava or in an unloaded chunk
+            int dropped = this.test.onServer(() -> this.away.getEntitiesByClass(Item.class).stream()
+                    .filter(item -> item.getItemStack().isSimilar(dirt))
+                    .mapToInt(item -> item.getItemStack().getAmount())
+                    .sum());
+            isTrue(dropped == 7, dropped + " of 7 dropped away");
             // Longer than the timer: nothing may be switched before the respawn
             TimeUnit.MILLISECONDS.sleep(LATER_MILLIS);
             player.respawn();
             isTrue(this.test.onServer(() -> player.player().getWorld()).equals(this.home), "respawned away");
             settled(player);
             isTrue(carried(player).equals(packed), "home after the death with " + carried(player));
-            int dropped = this.test.onServer(() -> this.away.getEntitiesByClass(Item.class).stream()
-                    .filter(item -> item.getItemStack().isSimilar(dirt))
-                    .mapToInt(item -> item.getItemStack().getAmount())
-                    .sum());
-            isTrue(dropped == 7, dropped + " of 7 dropped away");
             go(player, this.away);
             isTrue(carried(player).isNothing(), "still has after the death: " + carried(player));
             this.test.onServer(() -> {
