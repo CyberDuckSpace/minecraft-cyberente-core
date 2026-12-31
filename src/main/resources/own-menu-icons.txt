@@ -212,6 +212,7 @@ cow_helmet
 crystal_deer
 drill_bread
 energy_blade
+energy_cell
 energy_shield
 fog_cat
 glow_panda
@@ -397,6 +398,13 @@ suit_module_scanner
 suit_module_shield
 suit_module_soft_landing
 suit_module_speed
+town/brass_gear
+town/clockwork
+town/copper_spring
+town/pillow
+town/pond_biscuits
+town/reed_basket
+town/water_lily_tea
 ufo
 ufo_black
 ufo_blue
