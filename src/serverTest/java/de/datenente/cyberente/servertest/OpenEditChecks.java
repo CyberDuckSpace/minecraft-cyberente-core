@@ -156,13 +156,13 @@ final class OpenEditChecks {
     }
 
     private int count(TestPlayer player, ItemStack item) throws Exception {
-        return this.test.onServer(() -> player.count(item));
+        return player.act(() -> player.count(item));
     }
 
     // region What the crash leaves
     private Case newCase(String name, Material there, Material paid) throws Exception {
         Case open = Case.of(this.test, name, there, paid);
-        this.test.onServer(() -> {
+        open.player().act(() -> {
             open.player().player().getInventory().setItem(SLOT, open.there().clone());
             return true;
         });

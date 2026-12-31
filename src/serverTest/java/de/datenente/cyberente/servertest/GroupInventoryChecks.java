@@ -31,6 +31,7 @@ import de.datenente.cyberente.core.CyberEnteCore;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
@@ -59,6 +60,8 @@ final class GroupInventoryChecks {
             Material.GOLD_INGOT);
     /** Longer than the timer that looks for missed switches. */
     private static final long LATER_MILLIS = 1500;
+
+    private static final int NEAR = 32;
 
     private final CoreServerTest test;
     private final CyberEnteCore core;
@@ -125,7 +128,7 @@ final class GroupInventoryChecks {
             isTrue(carried(player).isNothing(), "took along: " + carried(player));
             // The same in all groups
             isTrue(
-                    this.test.onServer(() -> player.player().getEnderChest().contains(Material.EMERALD)),
+                    player.act(() -> player.player().getEnderChest().contains(Material.EMERALD)),
                     "the ender chest is another one");
             give(player, ItemStack.of(Material.DIRT, 7));
             Carried there = carried(player);
@@ -158,7 +161,7 @@ final class GroupInventoryChecks {
             Carried packed = pack(player);
             ItemStack held = ItemStack.of(Material.GOLD_INGOT, 12);
             WorldsConfig worlds = this.core.getWorldsConfig();
-            this.test.onServer(() -> {
+            player.act(() -> {
                 player.player().setItemOnCursor(held.clone());
                 worlds.removeWorldGroup(AWAY, this.alsoAway.getName());
                 return true;
@@ -166,7 +169,7 @@ final class GroupInventoryChecks {
             try {
                 carriesGroup(player, "default");
                 isTrue(carried(player).isNothing(), "kept: " + carried(player));
-                isTrue(this.test.onServer(() -> player.count(held)) == 0, "kept what was on the cursor");
+                isTrue(player.act(() -> player.count(held)) == 0, "kept what was on the cursor");
             } finally {
                 this.test.onServer(() -> {
                     worlds.addWorldGroup(AWAY, this.alsoAway.getName());
@@ -174,9 +177,9 @@ final class GroupInventoryChecks {
                 });
             }
             carriesGroup(player, AWAY);
-            int back = this.test.onServer(() -> player.count(held));
+            int back = player.act(() -> player.count(held));
             isTrue(back == held.getAmount() && onGround(this.alsoAway) == 0, back + " from the cursor came back");
-            this.test.onServer(() -> {
+            player.act(() -> {
                 player.player().getInventory().remove(Material.GOLD_INGOT);
                 return true;
             });
@@ -209,7 +212,7 @@ final class GroupInventoryChecks {
             give(player, dirt);
             player.die();
             // At once: later they may lie in lava or in an unloaded chunk
-            int dropped = this.test.onServer(() -> this.away.getEntitiesByClass(Item.class).stream()
+            int dropped = player.act(() -> items(this.away).stream()
                     .filter(item -> item.getItemStack().isSimilar(dirt))
                     .mapToInt(item -> item.getItemStack().getAmount())
                     .sum());
@@ -217,13 +220,13 @@ final class GroupInventoryChecks {
             // Longer than the timer: nothing may be switched before the respawn
             TimeUnit.MILLISECONDS.sleep(LATER_MILLIS);
             player.respawn();
-            isTrue(this.test.onServer(() -> player.player().getWorld()).equals(this.home), "respawned away");
+            isTrue(player.act(() -> player.player().getWorld()).equals(this.home), "respawned away");
             settled(player);
             isTrue(carried(player).equals(packed), "home after the death with " + carried(player));
             go(player, this.away);
             isTrue(carried(player).isNothing(), "still has after the death: " + carried(player));
-            this.test.onServer(() -> {
-                this.away.getEntitiesByClass(Item.class).forEach(Item::remove);
+            player.act(() -> {
+                items(this.away).forEach(Item::remove);
                 return true;
             });
         }
@@ -239,7 +242,7 @@ final class GroupInventoryChecks {
             player.teleport(this.away);
             TimeUnit.MILLISECONDS.sleep(LATER_MILLIS);
             isTrue(carried(player).equals(packed), "changed without the database: " + carried(player));
-            int taken = this.test.onServer(() -> {
+            int taken = player.act(() -> {
                 player.click(player.ownSlot(3));
                 return player.player().getItemOnCursor().getAmount();
             });
@@ -259,7 +262,7 @@ final class GroupInventoryChecks {
 
     /** Things of every kind and in every part of the inventory. */
     private Carried pack(TestPlayer player) throws Exception {
-        this.test.onServer(() -> {
+        player.act(() -> {
             Player online = player.player();
             ItemStack sword = ItemStack.of(Material.DIAMOND_SWORD);
             sword.addEnchantment(Enchantment.SHARPNESS, 3);
@@ -277,7 +280,7 @@ final class GroupInventoryChecks {
     }
 
     private void give(TestPlayer player, ItemStack item) throws Exception {
-        this.test.onServer(() -> player.player().getInventory().addItem(item.clone()));
+        player.act(() -> player.player().getInventory().addItem(item.clone()));
     }
 
     /** Changes the world and waits until he may use his items there. */
@@ -288,12 +291,12 @@ final class GroupInventoryChecks {
 
     /** The first switch waits for the database. */
     private void settled(TestPlayer player) throws Exception {
-        String group = this.test.onServer(() -> player.player().getWorld().equals(this.home) ? "default" : AWAY);
+        String group = player.act(() -> player.player().getWorld().equals(this.home) ? "default" : AWAY);
         carriesGroup(player, group);
     }
 
     private void carriesGroup(TestPlayer player, String group) throws Exception {
-        eventually(() -> this.test.onServer(() -> group.equals(markedGroup(player.player()))), "not in " + group);
+        eventually(() -> player.act(() -> group.equals(markedGroup(player.player()))), "not in " + group);
     }
 
     /** The group of the items he carries, as his file says. */
@@ -303,14 +306,19 @@ final class GroupInventoryChecks {
     }
 
     private Carried carried(TestPlayer player) throws Exception {
-        return this.test.onServer(() -> Carried.of(player.player()));
+        return player.act(() -> Carried.of(player.player()));
     }
 
     /** Not what the animals around drop. */
     private int onGround(World world) throws Exception {
-        return this.test.onServer(() -> (int) world.getEntitiesByClass(Item.class).stream()
+        return this.test.onRegion(world.getSpawnLocation(), () -> (int) items(world).stream()
                 .filter(item -> USED.contains(item.getItemStack().getType()))
                 .count());
+    }
+
+    /** All that lie where he comes in; on the thread of that place. Folia knows no items of a whole world. */
+    private static Collection<Item> items(World world) {
+        return world.getNearbyEntitiesByType(Item.class, world.getSpawnLocation(), NEAR, world.getMaxHeight(), NEAR);
     }
     // endregion
 }
