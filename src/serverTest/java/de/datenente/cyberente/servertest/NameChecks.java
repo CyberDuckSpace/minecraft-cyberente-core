@@ -58,6 +58,8 @@ final class NameChecks {
         if (this.core.getPlatform().supportsScoreboards()) {
             this.test.check("the name above the head leaves other teams alone", this::leavesOtherTeamsAlone);
             this.test.check("the name above the head has a color of its own", this::colorsOnlyAboveTheHead);
+        } else {
+            this.test.skip("the name above the head", "Folia has no scoreboard teams");
         }
     }
 

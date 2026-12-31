@@ -96,6 +96,8 @@ public final class CoreServerTest extends ServerTestPlugin {
         check("money is on", () -> isTrue(core.getMoney().isPresent(), "no money"));
         if (core.getPlatform().supportsWorldManagement()) {
             check("our worlds have no patrols and traders", this::startsWorldsWithoutVisitors);
+        } else {
+            skip("our worlds have no patrols and traders", "Folia cannot create or unload worlds");
         }
         new SettingsChecks(this, core).run();
         new MenuChecks(this, core).run();
