@@ -26,6 +26,7 @@ package de.datenente.cyberente.menu;
 import io.papermc.paper.datacomponent.DataComponentType;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.CustomModelData;
+import io.papermc.paper.datacomponent.item.TooltipDisplay;
 import java.util.stream.Stream;
 import net.kyori.adventure.key.Key;
 import org.bukkit.Material;
@@ -76,6 +77,16 @@ public record MenuIcon(Material type, @Nullable ItemStack like) {
         // Where the needle of a compass points to
         copy(DataComponentTypes.LODESTONE_TRACKER, item);
         copy(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, item);
+        // Flags and shields: the patterns are the look, not a list for the tooltip
+        copy(DataComponentTypes.BASE_COLOR, item);
+        if (this.like.hasData(DataComponentTypes.BANNER_PATTERNS)) {
+            copy(DataComponentTypes.BANNER_PATTERNS, item);
+            item.setData(
+                    DataComponentTypes.TOOLTIP_DISPLAY,
+                    TooltipDisplay.tooltipDisplay()
+                            .addHiddenComponents(DataComponentTypes.BANNER_PATTERNS)
+                            .build());
+        }
         return item;
     }
 
