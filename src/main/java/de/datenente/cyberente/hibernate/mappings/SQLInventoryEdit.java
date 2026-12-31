@@ -43,12 +43,18 @@ import org.jspecify.annotations.Nullable;
 @Entity
 @Table(
         name = "inventory_edits",
-        indexes = {@Index(name = "ix_inventory_edits_scope_player_state", columnList = "scope, playerUuid, state")})
+        indexes = {
+            @Index(name = "ix_inventory_edits_scope_player_state", columnList = "scope, playerUuid, state"),
+            @Index(name = "ux_inventory_edits_request", columnList = "request", unique = true)
+        })
 @NamedQuery(
         name = SQLInventoryEdit.HQL_GET_BY_PLAYER_AND_STATE,
         query = "FROM SQLInventoryEdit edit WHERE edit.scope = :scope AND edit.playerUuid = :playerUuid"
                 + " AND edit.state = :state"
                 + " ORDER BY edit.id")
+@NamedQuery(
+        name = SQLInventoryEdit.HQL_COUNT_BY_REQUEST,
+        query = "SELECT count(edit) FROM SQLInventoryEdit edit WHERE edit.request = :request")
 @NamedQuery(
         name = SQLInventoryEdit.HQL_GET_NEWEST_BY_PLAYER,
         query = "FROM SQLInventoryEdit edit WHERE edit.scope = :scope AND edit.playerUuid = :playerUuid"
@@ -57,6 +63,7 @@ public class SQLInventoryEdit extends TimestampEntity implements Scoped {
 
     public static final String HQL_GET_BY_PLAYER_AND_STATE = "@HQL_GET_SQLINVENTORYEDIT_BY_PLAYER_AND_STATE";
     public static final String HQL_GET_NEWEST_BY_PLAYER = "@HQL_GET_SQLINVENTORYEDIT_NEWEST_BY_PLAYER";
+    public static final String HQL_COUNT_BY_REQUEST = "@HQL_COUNT_SQLINVENTORYEDIT_BY_REQUEST";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -92,4 +99,8 @@ public class SQLInventoryEdit extends TimestampEntity implements Scoped {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, columnDefinition = "varchar(16)")
     EditState state;
+
+    /** Key of the pending change, so that sending it again after a lost answer stores it once; null in the log. */
+    @Column(columnDefinition = "varchar(36) character set ascii collate ascii_bin")
+    @Nullable String request;
 }

@@ -47,8 +47,19 @@ public interface EditStore {
 
     void add(InventoryEdit edit, EditState state);
 
-    /** @return false if something changed since {@code seen}; nothing is stored then */
-    boolean addPending(InventoryEdit edit, Seen seen);
+    /**
+     * Safe to send again: a change stored under {@code request} before is not stored twice.
+     *
+     * @return whether the change under this key is stored; false if something changed since {@code seen}, nothing is
+     *     stored then
+     */
+    boolean addPending(InventoryEdit edit, Seen seen, UUID request);
+
+    /** Whether work can reach the database now; without a connection nothing is sent. */
+    boolean isConnected();
+
+    /** Closed for good: no answer will come any more. */
+    boolean isClosed();
 
     void finish(Collection<Long> edits, EditState state);
 
