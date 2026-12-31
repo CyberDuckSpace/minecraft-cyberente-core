@@ -214,6 +214,7 @@ drill_bread
 energy_blade
 energy_cell
 energy_shield
+feather_umbrella
 fog_cat
 glow_panda
 glow_parrot
@@ -297,7 +298,9 @@ plane_travel_purple
 plane_travel_red
 plane_travel_white
 plane_travel_yellow
+pond_boots
 probe_data
+quackophone
 quarter_bread
 rett_bread
 ship_fighter_black
@@ -422,3 +425,4 @@ ufo_purple
 ufo_red
 ufo_white
 ufo_yellow
+wind_up_duckling
