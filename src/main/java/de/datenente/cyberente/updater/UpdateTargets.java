@@ -140,7 +140,7 @@ public final class UpdateTargets {
     Optional<PluginTarget> target(Plugin plugin, Path jar, PluginEntry entry, boolean strict, String gameVersion) {
         UpdateSource source;
         try {
-            source = entry.createSource(this.http, gameVersion, this.credentials, jar);
+            source = sources(gameVersion).create(entry, jar);
         } catch (IllegalArgumentException ex) {
             // e.g. "secretKey" names a secret missing in updater.secrets
             this.logger.warning("Updater: " + entry.plugin() + " skipped: " + ex.getMessage());
@@ -164,11 +164,15 @@ public final class UpdateTargets {
                 entry.requireChecksum()));
     }
 
+    private UpdateSources sources(String gameVersion) {
+        return new UpdateSources(this.http, gameVersion, this.credentials);
+    }
+
     /** A plugin that is not on the server and is installed from its source ({@code installMissing}). */
     Optional<MissingPluginTarget> missing(PluginEntry entry, String gameVersion) {
         UpdateSource source;
         try {
-            source = entry.createSource(this.http, gameVersion, this.credentials, null);
+            source = sources(gameVersion).create(entry, null);
         } catch (IllegalArgumentException ex) {
             this.logger.warning("Updater: " + entry.plugin() + " skipped: " + ex.getMessage());
             return Optional.empty();

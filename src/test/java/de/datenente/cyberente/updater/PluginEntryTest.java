@@ -36,6 +36,11 @@ import org.junit.jupiter.api.Test;
 
 class PluginEntryTest {
 
+    /** The update source of an entry, without secrets. */
+    static UpdateSource source(PluginEntry entry) {
+        return new UpdateSources(new FakeHttp(), "26.2", Credentials.NONE).create(entry, null);
+    }
+
     static PluginEntry modrinth(String project, List<String> loaders, List<String> types) {
         return PluginEntry.of("ViaVersion", "Modrinth", project, null, null, loaders, types, null, null, null);
     }
@@ -51,7 +56,7 @@ class PluginEntryTest {
         assertTrue(entry.preReleases().isEmpty());
         assertTrue(entry.majorUpdates());
         assertTrue(entry.requireChecksum());
-        assertInstanceOf(ModrinthSource.class, entry.createSource(new FakeHttp(), "26.2"));
+        assertInstanceOf(ModrinthSource.class, source(entry));
         // installMissing only when set (User, 2026-12-16)
         assertFalse(entry.installMissing());
         PluginEntry install = entry.withInstallMissing(true);
@@ -61,9 +66,9 @@ class PluginEntryTest {
 
     @Test
     void jarNameKeepsPlainNamesOnly() {
-        assertEquals("ViaVersion-5.2.0.jar", PluginEntry.jarName("ViaVersion", "ViaVersion-5.2.0.jar"));
-        assertEquals("My_Plugin.jar", PluginEntry.jarName("My Plugin", "../evil.jar"));
-        assertEquals("ViaVersion.jar", PluginEntry.jarName("ViaVersion", "download"));
+        assertEquals("ViaVersion-5.2.0.jar", UpdateSources.jarName("ViaVersion", "ViaVersion-5.2.0.jar"));
+        assertEquals("My_Plugin.jar", UpdateSources.jarName("My Plugin", "../evil.jar"));
+        assertEquals("ViaVersion.jar", UpdateSources.jarName("ViaVersion", "download"));
     }
 
     @Test
@@ -72,10 +77,10 @@ class PluginEntryTest {
                 "Example", "github", null, "owner/example", "Example-*.jar", null, null, true, null, "Example.jar");
         assertTrue(github.autoUpdate());
         assertEquals("Example.jar", github.fileName());
-        assertInstanceOf(GitHubSource.class, github.createSource(new FakeHttp(), "26.2"));
+        assertInstanceOf(GitHubSource.class, source(github));
         PluginEntry none = PluginEntry.of(
                 "floodgate", "none", null, null, null, null, null, null, "https://geysermc.org/download", null);
-        UpdateSource source = none.createSource(new FakeHttp(), "26.2");
+        UpdateSource source = source(none);
         assertFalse(source.automatic());
     }
 
@@ -116,17 +121,21 @@ class PluginEntryTest {
                         true, "site", "https://downloads.example.org/files/Example-1.2.jar", null, null, false));
         assertEquals(PluginEntry.SourceType.URL, entry.source());
         assertFalse(entry.link().requireChecksum());
-        assertEquals("Example-1.2.jar", entry.downloadName(entry.link().url()));
-        assertEquals("Example.jar", entry.downloadName(URI.create("https://example.org/download?id=5")));
+        assertEquals(
+                "Example-1.2.jar",
+                UpdateSources.downloadName(entry.plugin(), entry.link().url()));
+        assertEquals(
+                "Example.jar",
+                UpdateSources.downloadName(entry.plugin(), URI.create("https://example.org/download?id=5")));
         Credentials credentials = new Credentials(Map.of(
                 "site",
                 new Credentials.Token(
                         "site", Credentials.Service.URL, "abc", "downloads.example.org", "Authorization", "Bearer")));
-        UrlSource source =
-                assertInstanceOf(UrlSource.class, entry.createSource(new FakeHttp(), "26.2", credentials, null));
+        UrlSource source = assertInstanceOf(
+                UrlSource.class, new UpdateSources(new FakeHttp(), "26.2", credentials).create(entry, null));
         assertEquals("Bearer abc", source.credential.value());
         // a missing token is reported when the targets are built
-        assertThrows(IllegalArgumentException.class, () -> entry.createSource(new FakeHttp(), "26.2"));
+        assertThrows(IllegalArgumentException.class, () -> source(entry));
     }
 
     @Test
@@ -218,7 +227,7 @@ class PluginEntryTest {
     void geysermcSource() {
         PluginEntry entry =
                 PluginEntry.of("Geyser-Spigot", "geysermc", "geyser", null, null, null, null, null, null, null);
-        assertInstanceOf(GeyserMcSource.class, entry.createSource(new FakeHttp(), "26.2"));
+        assertInstanceOf(GeyserMcSource.class, source(entry));
         assertThrows(
                 IllegalArgumentException.class,
                 () -> PluginEntry.of("Geyser-Spigot", "geysermc", null, null, null, null, null, null, null, null));
@@ -257,19 +266,17 @@ class PluginEntryTest {
                 List.of("release"),
                 withPreReleases("modrinth", List.of("snapshot")).versionTypes());
         PluginEntry entry = withPreReleases("modrinth", List.of("ALPHA"));
-        ModrinthSource source = assertInstanceOf(ModrinthSource.class, entry.createSource(new FakeHttp(), "26.2"));
+        ModrinthSource source = assertInstanceOf(ModrinthSource.class, source(entry));
         assertEquals(List.of("release", "alpha"), source.versionTypes);
         assertThrows(IllegalArgumentException.class, () -> withPreReleases("modrinth", List.of("nightly")));
     }
 
     @Test
     void preReleasesReachTheGitHubSource() {
-        GitHubSource source = assertInstanceOf(
-                GitHubSource.class,
-                withPreReleases("github", List.of("beta", "rc")).createSource(new FakeHttp(), "26.2"));
+        GitHubSource source =
+                assertInstanceOf(GitHubSource.class, source(withPreReleases("github", List.of("beta", "rc"))));
         assertEquals(PreReleases.of(PreReleases.Kind.BETA, PreReleases.Kind.RC), source.preReleases);
-        GitHubSource stable = assertInstanceOf(
-                GitHubSource.class, withPreReleases("github", List.of()).createSource(new FakeHttp(), "26.2"));
+        GitHubSource stable = assertInstanceOf(GitHubSource.class, source(withPreReleases("github", List.of())));
         assertTrue(stable.preReleases.isEmpty());
     }
 
