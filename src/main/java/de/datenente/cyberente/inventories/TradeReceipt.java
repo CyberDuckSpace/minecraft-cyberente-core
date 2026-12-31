@@ -24,9 +24,8 @@
 package de.datenente.cyberente.inventories;
 
 import de.datenente.cyberente.inventories.OwedItems.Owed;
-import de.datenente.cyberente.scheduler.TaskScheduler;
 import java.util.UUID;
-import org.bukkit.Bukkit;
+import java.util.function.Consumer;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
@@ -35,12 +34,13 @@ public final class TradeReceipt {
 
     private final OwedItems items;
     private final Owed owed;
-    private final TaskScheduler scheduler;
+    /** Hands out what is owed to an online player. */
+    private final Consumer<UUID> handOut;
 
-    TradeReceipt(OwedItems items, Owed owed, TaskScheduler scheduler) {
+    TradeReceipt(OwedItems items, Owed owed, Consumer<UUID> handOut) {
         this.items = items;
         this.owed = owed;
-        this.scheduler = scheduler;
+        this.handOut = handOut;
     }
 
     /** The editor gets nothing. */
@@ -64,15 +64,7 @@ public final class TradeReceipt {
     public void giveLater(ItemStack item) {
         this.items.reduce(this.owed, item);
         this.items.leave(this.owed);
-        UUID uuid = this.owed.player();
-        // Back already
-        Player online = Bukkit.getPlayer(uuid);
-        if (online == null) return;
-        this.scheduler.runOn(
-                online,
-                () -> {
-                    if (online.isConnected() && !online.isDead()) this.items.handOut(online);
-                },
-                null);
+        // He may be back already
+        this.handOut.accept(this.owed.player());
     }
 }

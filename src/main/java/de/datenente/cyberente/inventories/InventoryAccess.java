@@ -23,6 +23,9 @@
  */
 package de.datenente.cyberente.inventories;
 
+import de.datenente.cyberente.inventories.OpenEdit.Content;
+import de.datenente.cyberente.inventories.OwedItems.Owed;
+import de.datenente.cyberente.inventories.PendingEdits.OutcomeUnknownException;
 import de.datenente.cyberente.inventories.ViewedItems.Answer;
 import de.datenente.cyberente.inventories.ViewedItems.Found;
 import de.datenente.cyberente.inventories.ViewedItems.Missing;
@@ -38,10 +41,10 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.function.Function;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-import java.util.stream.Stream;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
@@ -69,6 +72,9 @@ public final class InventoryAccess {
     private final OwedItems owedItems;
     private final InventoryWipes wipes;
     private final EditStore store;
+    /** Key of the inventories in {@link #store}. */
+    private final String scope;
+
     private final PendingEdits pendingEdits;
     private final PlayerQueue queue;
     private final TaskScheduler scheduler;
@@ -82,6 +88,8 @@ public final class InventoryAccess {
             OwedItems owedItems,
             InventoryWipes wipes,
             EditStore store,
+            String scope,
+            PendingEdits pendingEdits,
             PlayerQueue queue,
             TaskScheduler scheduler,
             Logger logger) {
@@ -92,7 +100,8 @@ public final class InventoryAccess {
         this.owedItems = owedItems;
         this.wipes = wipes;
         this.store = store;
-        this.pendingEdits = new PendingEdits(store, PendingEdits.PAUSE, logger);
+        this.scope = scope;
+        this.pendingEdits = pendingEdits;
         this.queue = queue;
         this.scheduler = scheduler;
         this.logger = logger;
@@ -111,10 +120,10 @@ public final class InventoryAccess {
             return answer;
         }
         this.queue
-                .submit(
-                        target,
-                        () -> new Offline(
-                                this.store.copy(target), this.store.pending(target), this.groups.apply(target)))
+                .submit(target, () -> {
+                    this.pendingEdits.settle(target);
+                    return new Offline(this.store.copy(target), this.store.pending(target), this.groups.apply(target));
+                })
                 .whenComplete((offline, error) -> {
                     if (error != null) {
                         this.logFailure("read the items of " + target, error);
@@ -231,13 +240,16 @@ public final class InventoryAccess {
 
     // region Changing
     /**
-     * Replaces the item of one slot, but only if it still is what the editor saw.
+     * Replaces the item of one slot, but only if it still is what the editor saw. Right after {@link #openTrade}, if the
+     * editor pays or gets something for it.
      *
-     * @return whether it was replaced (offline: stored for the next join)
+     * @return whether it was replaced (offline: stored for the next join). Stays open if the server stops before that is
+     *     known: the editor gets his items on a later join then
      */
     public CompletableFuture<Boolean> replace(
             Player editor, UUID target, ViewedItems seen, int slot, @Nullable ItemStack after) {
         CompletableFuture<Boolean> answer = new CompletableFuture<>();
+        Owed owed = this.owedItems.claim(editor.getUniqueId());
         String group = seen.container() == ItemContainer.ENDER_CHEST ? InventoryEdit.CARRIED : seen.group();
         ItemStack before = seen.contents()[slot];
         InventoryEdit edit;
@@ -266,7 +278,9 @@ public final class InventoryAccess {
                     () -> this.answer(editor, answer, this.replaceOnline(online, edit, change)),
                     () -> this.answer(editor, answer, false));
         } else {
-            this.replaceOffline(edit, seen.seen()).thenAccept(stored -> this.answer(editor, answer, stored));
+            // Without an outcome there is no answer
+            this.replaceOffline(new Content(this.scope, edit, seen.seen()), owed)
+                    .thenAccept(stored -> this.answer(editor, answer, stored));
         }
         return answer;
     }
@@ -295,11 +309,21 @@ public final class InventoryAccess {
         return true;
     }
 
-    private CompletableFuture<Boolean> replaceOffline(InventoryEdit edit, EditStore.Seen seen) {
+    /** @return fails if the outcome is not known */
+    private CompletableFuture<Boolean> replaceOffline(Content content, @Nullable Owed owed) {
+        InventoryEdit edit = content.edit();
+        OpenEdit open;
+        try {
+            open = this.pendingEdits.open(content, owed);
+        } catch (IOException ex) {
+            this.logger.log(Level.SEVERE, "Could not write down a change of " + edit.player(), ex);
+            return CompletableFuture.completedFuture(false);
+        }
         return this.queue
-                .submit(edit.player(), () -> this.pendingEdits.add(edit, seen))
+                .submit(edit.player(), () -> this.pendingEdits.add(open))
                 .handle((stored, error) -> {
                     if (error != null) {
+                        this.failIfUnknown(HibernateDatabase.unwrap(error));
                         this.logFailure("change the items of " + edit.player(), error);
                         return false;
                     }
@@ -312,8 +336,14 @@ public final class InventoryAccess {
                 });
     }
 
+    /** The change waits on the disk: it is not sent any more because the server stops, or its answer is missing. */
+    private void failIfUnknown(Throwable cause) {
+        if (cause instanceof OutcomeUnknownException unknown) throw unknown;
+        if (cause instanceof RejectedExecutionException stopping) throw stopping;
+    }
+
     /** The player may have joined after the editor looked. */
-    private void applyIfOnline(UUID player) {
+    void applyIfOnline(UUID player) {
         Player online = Bukkit.getPlayer(player);
         if (online == null) return;
         this.scheduler.runOn(
@@ -331,12 +361,11 @@ public final class InventoryAccess {
      * @return empty if they cannot be written; the change must not happen then
      */
     public Optional<TradeReceipt> openTrade(Player editor, @Nullable ItemStack paid, @Nullable ItemStack gained) {
-        List<ItemStack> items = Stream.of(Optional.ofNullable(paid), Optional.ofNullable(gained))
-                .flatMap(Optional::stream)
-                .toList();
         try {
-            return Optional.of(
-                    new TradeReceipt(this.owedItems, this.owedItems.open(editor.getUniqueId(), items), this.scheduler));
+            return Optional.of(new TradeReceipt(
+                    this.owedItems,
+                    this.owedItems.open(editor.getUniqueId(), paid, gained),
+                    this.inventories::handOut));
         } catch (IOException ex) {
             this.logger.log(Level.SEVERE, "Could not secure the items of a change by " + editor.getName(), ex);
             return Optional.empty();

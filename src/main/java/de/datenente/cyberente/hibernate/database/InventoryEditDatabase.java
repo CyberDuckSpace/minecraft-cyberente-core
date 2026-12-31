@@ -115,6 +115,11 @@ public class InventoryEditDatabase implements EditStore {
     }
 
     @Override
+    public boolean isStored(UUID request) {
+        return this.hibernateConnection.fromTransaction(session -> isStored(session, request));
+    }
+
+    @Override
     public boolean isConnected() {
         return this.hibernateConnection.isConnected();
     }
