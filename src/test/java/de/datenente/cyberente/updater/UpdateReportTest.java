@@ -119,6 +119,65 @@ class UpdateReportTest {
         assertEquals(List.of(MessageLine.of("updater.status.all-current", 2, PLAN, UpdateReport.listLink())), lines);
     }
 
+    /** The resource pack of Core 6 with pack 5.8.0; pack 5.9.0 is newer but does not fit Core. */
+    static UpdateStatus packOfAnOlderMajor() {
+        Installed pack = new Installed("Java 5.8.0", Version.of(5, 8, 0), 6, true);
+        UpdateCandidates offered = UpdateCandidates.select(pack, List.of(strict("5.9.0", Candidates.sha256())));
+        UpdateTarget target = new Candidates.Target(new Candidates.Fixed(offered));
+        return UpdateStatus.initial(target, pack).checked(pack, offered);
+    }
+
+    @Test
+    void aNewerPackThatDoesNotFitCoreIsNamed() {
+        UpdateStatus pack = packOfAnOlderMajor();
+        MessageLine line = MessageLine.of("updater.status.incompatible", "Test", "5.9.0", 6);
+        assertEquals(
+                List.of(MessageLine.of("updater.status.some-current", 1, 2, PLAN, UpdateReport.listLink()), line),
+                UpdateReport.status(List.of(status(UpdateCandidates.NONE), pack), PLAN));
+        assertEquals(
+                MessageLine.of(
+                        "updater.row",
+                        "Test",
+                        "Java 5.8.0",
+                        "5.9.0",
+                        MessageLine.of("updater.state.incompatible"),
+                        "Test"),
+                UpdateReport.page(List.of(pack), 1, PLAN).getLast());
+        // asked for it: the reason instead of "up to date", also for "install all"
+        assertEquals(List.of(line), UpdateReport.notInstalled(pack, true));
+        // nothing an admin could do now: no notice on join
+        assertTrue(UpdateReport.onJoin(List.of(pack), List.of(), PLAN).isEmpty());
+    }
+
+    @Test
+    void failedChecksAreNamedInOneLine() {
+        MessageLine line = MessageLine.of("updater.status.check-failed", "Test, Test");
+        UpdateStatus never = UpdateStatus.initial(status(UpdateCandidates.NONE).target(), CURRENT)
+                .failed();
+        UpdateStatus keptCurrent =
+                status(new UpdateCandidates(null, null, strict("3.1.0"))).failed();
+        assertEquals(
+                List.of(MessageLine.of("updater.status.some-current", 1, 3, PLAN, UpdateReport.listLink()), line),
+                UpdateReport.status(List.of(never, status(UpdateCandidates.NONE), keptCurrent), PLAN));
+        for (UpdateStatus failed : List.of(never, keptCurrent)) {
+            MessageLine row = UpdateReport.page(List.of(failed), 1, PLAN).getLast();
+            assertEquals("updater.row.current", row.key());
+            assertEquals(
+                    MessageLine.of("updater.state.check-failed"), row.values().get(2));
+        }
+    }
+
+    @Test
+    void anUpdateFoundBeforeStaysButTheFailedCheckIsNamed() {
+        UpdateStatus kept = installable().failed();
+        assertEquals(
+                List.of("chat.title", "updater.status.row", "updater.status.check-failed"),
+                keys(UpdateReport.status(List.of(kept), PLAN)));
+        assertEquals(
+                List.of("chat.title", "updater.row", "updater.row.check-failed"),
+                keys(UpdateReport.page(List.of(kept), 1, PLAN)));
+    }
+
     @Test
     void listIsPagedWithLinksToTurn() {
         List<UpdateStatus> statuses = IntStream.range(0, 10)

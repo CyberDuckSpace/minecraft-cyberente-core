@@ -32,6 +32,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.restart.AutoRestart;
@@ -310,6 +311,42 @@ class UpdaterTest {
         // nothing to check at all
         Updater empty = updater(folder, mock(TaskScheduler.class), AutoRestartSettings.OFF, critical);
         assertEquals(List.of(MessageLine.of("updater.status.no-targets")), empty.statusLines());
+    }
+
+    @Test
+    void aFailedCheckIsNotUpToDate(@TempDir Path folder) {
+        AtomicBoolean offline = new AtomicBoolean();
+        UpdateSource source = new UpdateSource() {
+            @Override
+            public UpdateCandidates check(Installed installed) throws IOException {
+                if (offline.get()) throw new IOException("offline");
+                return UpdateCandidates.NONE;
+            }
+
+            @Override
+            public String describe() {
+                return "Test";
+            }
+        };
+        UpdateTarget target = mock(UpdateTarget.class);
+        when(target.name()).thenReturn("Plan");
+        when(target.key()).thenReturn("plan");
+        when(target.installed()).thenReturn(Installed.plugin("3.1.0", Version.of(3, 1, 0)));
+        when(target.source()).thenReturn(source);
+        Updater updater =
+                updater(folder, mock(TaskScheduler.class), AutoRestartSettings.OFF, new CriticalWork(), target);
+        assertEquals(
+                "updater.status.all-current",
+                updater.checkAndInstallAutomatically().getFirst().key());
+
+        offline.set(true);
+
+        assertEquals(
+                MessageLine.of("updater.status.check-failed", "Plan"),
+                updater.checkAndInstallAutomatically().getLast());
+        assertEquals(
+                MessageLine.of("updater.status.check-failed", "Plan"),
+                updater.statusLines().getLast());
     }
 
     @Test

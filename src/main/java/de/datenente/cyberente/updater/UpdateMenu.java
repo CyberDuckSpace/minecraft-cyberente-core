@@ -100,7 +100,7 @@ public final class UpdateMenu {
                 .searchable()
                 .place(place);
         for (Tab other : Tab.values()) menu.tab(this.tab(other, all, other == tab));
-        if (shown.isEmpty()) menu.text(this.nothing(updater, all));
+        for (MessageLine note : notes(tab, all, updater.runs.targets.isEmpty())) menu.text(this.text(note));
         List<String> waiting = this.module.pendingRestart.names();
         if (!waiting.isEmpty()) menu.text(this.messages.text("updater.menu.restart", String.join(", ", waiting)));
         long installable =
@@ -134,17 +134,19 @@ public final class UpdateMenu {
                 .withHint(this.text(status.hint()));
     }
 
-    /** Why the list is empty. */
-    private Component nothing(Updater updater, List<UpdateStatus> all) {
-        if (updater.runs.targets.isEmpty()) return this.messages.text("updater.status.no-targets");
-        if (all.isEmpty()) return this.messages.text("updater.menu.not-checked");
-        return this.messages.text("updater.menu.all-current");
+    /** Above the list: what is wrong (the tab with all entries says it at each), else why the list is empty. */
+    static List<MessageLine> notes(Tab tab, List<UpdateStatus> all, boolean noTargets) {
+        List<MessageLine> problems = tab == Tab.UPDATES ? UpdateReport.problems(all) : List.of();
+        if (!problems.isEmpty() || !tab.of(all).isEmpty()) return problems;
+        if (noTargets) return List.of(MessageLine.of("updater.status.no-targets"));
+        return List.of(MessageLine.of(all.isEmpty() ? "updater.menu.not-checked" : "updater.menu.all-current"));
     }
 
     static Material icon(UpdateStatus status) {
         if (isInstallable(status)) return Material.EMERALD;
         if (status.isPending()) return Material.ORANGE_DYE;
-        return status.state() == UpdateStatus.State.READY ? Material.CLOCK : Material.PAPER;
+        if (status.state() == UpdateStatus.State.READY) return Material.CLOCK;
+        return status.isProblem() ? Material.ORANGE_DYE : Material.PAPER;
     }
 
     private static boolean isInstallable(UpdateStatus status) {

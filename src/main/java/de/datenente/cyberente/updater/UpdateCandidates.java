@@ -33,7 +33,8 @@ import org.jspecify.annotations.Nullable;
  *
  * @param compatible the newest newer version with the compatible major version; may be installed
  * @param major the newest version with a higher major version; only reported, installed by hand
- * @param newest the newest version at all, for the overview (also when the installed version is not readable)
+ * @param newest the newest version at all, for the overview (also when the installed version is not readable or the
+ *     version has a lower major version than the compatible one; then {@link UpdateStatus} says so)
  */
 public record UpdateCandidates(
         @Nullable Candidate compatible,
