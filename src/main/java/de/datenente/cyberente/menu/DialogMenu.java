@@ -77,6 +77,7 @@ final class DialogMenu {
         Component title = title(menu.title());
         DialogBase base = base(
                 menu,
+                staysOpen(menu, viewer),
                 viewer == Viewer.BEDROCK
                         ? BedrockForms.find()
                                 .map(forms -> forms.title(player.getUniqueId(), title))
@@ -86,11 +87,19 @@ final class DialogMenu {
         player.showDialog(Dialog.create(builder -> builder.empty().base(base).type(type)));
     }
 
+    /**
+     * A form always closes on a click. Told to keep it, Geyser would show the old one again before the next one comes, and
+     * its buttons are used up.
+     */
+    private static boolean staysOpen(MenuPage menu, Viewer viewer) {
+        return menu.staysOpen() && viewer != Viewer.BEDROCK;
+    }
+
     static Component title(Component title) {
         return title.colorIfAbsent(NamedTextColor.GOLD).decorate(TextDecoration.BOLD);
     }
 
-    private static DialogBase base(MenuPage menu, Component title) {
+    private static DialogBase base(MenuPage menu, boolean staysOpen, Component title) {
         boolean page = menu.kind() == Menu.Kind.PAGE || menu.kind() == Menu.Kind.TEXT;
         int width = page ? WIDE : TEXT;
         DialogBase.Builder base = DialogBase.builder(title)
@@ -99,7 +108,7 @@ final class DialogMenu {
                         .toList())
                 .inputs(menu.inputs().stream().map(DialogMenu::input).toList());
         // Only a game that is not paused may keep its window
-        if (menu.staysOpen()) base.pause(false).afterAction(DialogAfterAction.NONE);
+        if (staysOpen) base.pause(false).afterAction(DialogAfterAction.NONE);
         return base.build();
     }
 
@@ -149,7 +158,7 @@ final class DialogMenu {
     private ActionButton button(MenuPage menu, MenuEntry entry, Viewer viewer, int width) {
         Component label = MenuIcons.drawn(entry.icon(), entry.label(), viewer);
         if (viewer == Viewer.BEDROCK) label = withHint(label, entry.hint());
-        return ActionButton.create(label, entry.hint(), width, action(menu, entry));
+        return ActionButton.create(label, entry.hint(), width, action(menu, entry, viewer));
     }
 
     /** There is no mouse to hold over a button of a form, so a short hint is its second line. */
@@ -161,8 +170,8 @@ final class DialogMenu {
     }
 
     /** @return null if the game closes the window by itself */
-    private @Nullable DialogAction action(MenuPage menu, MenuEntry entry) {
-        boolean closes = menu.staysOpen() && entry == menu.exit();
+    private @Nullable DialogAction action(MenuPage menu, MenuEntry entry, Viewer viewer) {
+        boolean closes = staysOpen(menu, viewer) && entry == menu.exit();
         if (entry.onlyCloses() && !closes) return null;
         return DialogAction.customClick(
                 (view, audience) -> {
