@@ -142,7 +142,8 @@ public class HomeDatabase implements HibernateDatabase {
 
     /**
      * Cached home names for tab completion, never queries synchronously. If the player has no
-     * entry yet (e.g. after a plugin reload) a background load is started and an empty list returned.
+     * entry yet (e.g. after a plugin reload or while the database was down at join) a background load
+     * is started and an empty list returned.
      */
     public List<String> getCachedHomeNames(final UUID playerUuid) {
         final List<String> names = this.homeNameCache.get(playerUuid);
@@ -171,6 +172,12 @@ public class HomeDatabase implements HibernateDatabase {
                 .thenApply(names -> {
                     this.homeNameCache.replace(playerUuid, names);
                     return names;
+                })
+                .whenComplete((names, error) -> {
+                    // Not loaded: forget the empty placeholder, so the next tab completion tries again
+                    if (error != null)
+                        this.homeNameCache.computeIfPresent(
+                                playerUuid, (uuid, known) -> known.isEmpty() ? null : known);
                 });
     }
 
