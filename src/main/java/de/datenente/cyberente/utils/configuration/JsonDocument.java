@@ -218,8 +218,8 @@ public abstract class JsonDocument<T> implements Config {
      */
     @Override
     public void save() {
-        try (final FileWriter fileWriter = new FileWriter(this.getFile(), StandardCharsets.UTF_8, false)) {
-            this.getGson().toJson(this.getStorage(), fileWriter);
+        try {
+            JsonFiles.replace(this.getFile().toPath(), this.getGson().toJson(this.getStorage()));
         } catch (IOException ex) {
             this.getPluginLogger().log(Level.SEVERE, "Could not save configuration file: ", ex);
         }

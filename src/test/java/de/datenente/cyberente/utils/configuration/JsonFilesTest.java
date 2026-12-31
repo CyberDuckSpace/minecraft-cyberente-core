@@ -70,6 +70,39 @@ class JsonFilesTest {
     }
 
     @Test
+    void writeReplacesTheFileWithoutLeftovers() throws Exception {
+        Path file = dir.resolve("data.json");
+        Files.writeString(file, "{\"old\": true, \"long\": \"" + "x".repeat(1000) + "\"}");
+        JsonObject json = new JsonObject();
+        json.addProperty("v", 2);
+
+        JsonFiles.write(file, json, logger);
+
+        assertEquals(2, JsonFiles.file(file, logger).orElseThrow().get("v").getAsInt());
+        try (var files = Files.list(dir)) {
+            assertEquals(1, files.count());
+        }
+    }
+
+    @Test
+    void readersNeverSeeHalfAFile() throws Exception {
+        Path file = dir.resolve("config.json");
+        JsonObject json = new JsonObject();
+        json.addProperty("text", "x".repeat(20_000));
+        JsonFiles.write(file, json, logger);
+        Thread writer = new Thread(() -> {
+            for (int i = 0; i < 300; i++) JsonFiles.write(file, json, logger);
+        });
+
+        writer.start();
+        while (writer.isAlive()) {
+            String text = Files.readString(file);
+            assertTrue(text.endsWith("}\n"), "read a file that was only partly written");
+        }
+        writer.join();
+    }
+
+    @Test
     void missingFileIsEmptyWithoutWarning() {
         assertTrue(JsonFiles.file(dir.resolve("none.json"), logger).isEmpty());
         verify(logger, never()).log(any(Level.class), anyString(), any(Throwable.class));

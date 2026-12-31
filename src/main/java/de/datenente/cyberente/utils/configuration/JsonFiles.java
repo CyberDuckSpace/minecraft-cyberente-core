@@ -92,7 +92,7 @@ public final class JsonFiles {
         }
     }
 
-    /** Writes pretty-printed JSON (UTF-8, without HTML escaping). */
+    /** Writes pretty-printed JSON (UTF-8, without HTML escaping); readers never see half a file ({@link #replace}). */
     public static void write(Path file, JsonElement json, Logger logger) {
         String text = new GsonBuilder()
                 .setPrettyPrinting()
@@ -101,7 +101,7 @@ public final class JsonFiles {
                 .toJson(json);
         try {
             Files.createDirectories(file.getParent());
-            Files.writeString(file, text + "\n", StandardCharsets.UTF_8);
+            replace(file, text + "\n");
         } catch (IOException ex) {
             logger.log(Level.WARNING, "Could not write " + file, ex);
         }
