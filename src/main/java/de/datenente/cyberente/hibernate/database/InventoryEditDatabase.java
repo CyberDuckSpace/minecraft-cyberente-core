@@ -98,17 +98,30 @@ public class InventoryEditDatabase implements EditStore {
     }
 
     @Override
-    public boolean addPending(InventoryEdit edit, Seen seen) {
+    public boolean addPending(InventoryEdit edit, Seen seen, UUID request) {
         return this.hibernateConnection.fromTransaction(session -> {
+            if (isStored(session, request)) return true;
             long copiedAt = findCopy(session, edit.player())
                     .map(SQLInventoryCopy::getCopiedAt)
                     .orElse(0L);
             List<SQLInventoryEdit> pending = findPending(session, edit.player());
             long lastEdit = pending.isEmpty() ? 0 : pending.getLast().getId();
             if (!seen.equals(new Seen(copiedAt, lastEdit))) return false;
-            session.persist(toRow(edit, EditState.PENDING));
+            SQLInventoryEdit row = toRow(edit, EditState.PENDING);
+            row.setRequest(request.toString());
+            session.persist(row);
             return true;
         });
+    }
+
+    @Override
+    public boolean isConnected() {
+        return this.hibernateConnection.isConnected();
+    }
+
+    @Override
+    public boolean isClosed() {
+        return this.hibernateConnection.isClosed();
     }
 
     @Override
@@ -141,6 +154,13 @@ public class InventoryEditDatabase implements EditStore {
                 .setParameter(SCOPE, this.scope)
                 .setParameter(PLAYER, player.toString())
                 .uniqueResultOptional();
+    }
+
+    private static boolean isStored(Session session, UUID request) {
+        return session.createNamedQuery(SQLInventoryEdit.HQL_COUNT_BY_REQUEST, Long.class)
+                        .setParameter("request", request.toString())
+                        .getSingleResult()
+                > 0;
     }
 
     private List<SQLInventoryEdit> findPending(Session session, UUID player) {

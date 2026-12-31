@@ -69,6 +69,7 @@ public final class InventoryAccess {
     private final OwedItems owedItems;
     private final InventoryWipes wipes;
     private final EditStore store;
+    private final PendingEdits pendingEdits;
     private final PlayerQueue queue;
     private final TaskScheduler scheduler;
     private final Logger logger;
@@ -91,6 +92,7 @@ public final class InventoryAccess {
         this.owedItems = owedItems;
         this.wipes = wipes;
         this.store = store;
+        this.pendingEdits = new PendingEdits(store, PendingEdits.PAUSE, logger);
         this.queue = queue;
         this.scheduler = scheduler;
         this.logger = logger;
@@ -295,7 +297,7 @@ public final class InventoryAccess {
 
     private CompletableFuture<Boolean> replaceOffline(InventoryEdit edit, EditStore.Seen seen) {
         return this.queue
-                .submit(edit.player(), () -> this.store.addPending(edit, seen))
+                .submit(edit.player(), () -> this.pendingEdits.add(edit, seen))
                 .handle((stored, error) -> {
                     if (error != null) {
                         this.logFailure("change the items of " + edit.player(), error);
