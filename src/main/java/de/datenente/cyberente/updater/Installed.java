@@ -31,7 +31,7 @@ import org.jspecify.annotations.Nullable;
  * @param text the version as shown in the overview ({@code -} if nothing is installed)
  * @param version the readable version; {@code null} if unknown or not installed
  * @param compatibleMajor the major version that may be installed; {@code null} means "none" (then updates are
- *     only reported). For plugins the major of {@code version}, for the resource pack the one of CyberEnte.
+ *     only reported). For plugins the major of {@code version}, for the resource pack the one of Core.
  * @param majorUpdates a newer major version may be installed as well ({@code majorUpdates} of the entry)
  */
 public record Installed(

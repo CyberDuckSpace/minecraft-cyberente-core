@@ -23,6 +23,8 @@
  */
 package de.datenente.cyberente.updater;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 
@@ -57,6 +59,8 @@ public record UpdateStatus(
         INSTALLABLE("updater.state.installable"),
         NO_CHECKSUM("updater.state.no-checksum"),
         MAJOR_ONLY("updater.state.major"),
+        /** A newer version, but of a lower major version than the compatible one: only a resource pack behind Core. */
+        INCOMPATIBLE("updater.state.incompatible"),
         NOT_COMPARABLE("updater.state.not-comparable");
 
         final String key;
@@ -67,7 +71,11 @@ public record UpdateStatus(
 
         /** True if OPs get a notice for it (something new is there or waits for a restart). */
         public boolean isNotice() {
-            return this != NOT_CHECKED && this != CHECK_FAILED && this != MANUAL && this != UP_TO_DATE;
+            return this != NOT_CHECKED
+                    && this != CHECK_FAILED
+                    && this != MANUAL
+                    && this != INCOMPATIBLE
+                    && this != UP_TO_DATE;
         }
     }
 
@@ -100,7 +108,6 @@ public record UpdateStatus(
 
     public State state() {
         if (!this.target.source().automatic()) return State.MANUAL;
-        if (this.checkFailed && this.candidates.equals(UpdateCandidates.NONE)) return State.CHECK_FAILED;
         Candidate compatible = this.candidates.compatible();
         if (compatible != null) {
             if (compatible.versionText().equals(this.ready)) return State.READY;
@@ -114,7 +121,19 @@ public record UpdateStatus(
                 && !newest.versionText().equals(this.installed.text())) {
             return State.NOT_COMPARABLE;
         }
-        return State.UP_TO_DATE;
+        if (isNewestIncompatible()) return State.INCOMPATIBLE;
+        // Nothing found before the failed check does not mean that there is nothing now
+        return this.checkFailed ? State.CHECK_FAILED : State.UP_TO_DATE;
+    }
+
+    /** The newest version is newer than the installed one, but its major version is below the compatible one. */
+    private boolean isNewestIncompatible() {
+        Integer compatibleMajor = this.installed.compatibleMajor();
+        Candidate newest = this.candidates.newest();
+        Version offered = newest == null ? null : newest.version();
+        if (compatibleMajor == null || offered == null || offered.major() >= compatibleMajor) return false;
+        Version current = this.installed.version();
+        return current == null || offered.isNewerThan(current);
     }
 
     /** The version shown as "available": the compatible one, else a new major one, else the newest one. */
@@ -150,16 +169,35 @@ public record UpdateStatus(
     }
 
     /**
-     * One row of {@code /update check}: target, installed version, the version on offer (only if there
+     * One row of {@code /update list}: target, installed version, the version on offer (only if there
      * is a newer one), state and source.
      */
     public MessageLine row() {
         String name = this.target.name();
         String source = this.target.source().describe();
         MessageLine state = MessageLine.of(stateKey());
-        if (!state().isNotice())
+        if (!state().isNotice() && state() != State.INCOMPATIBLE)
             return MessageLine.of("updater.row.current", name, this.installed.text(), state, source);
         return MessageLine.of("updater.row", name, this.installed.text(), available(), state, source);
+    }
+
+    /** Lines below the {@link #row}: the last check failed (if the state does not say so), then those of the target. */
+    List<MessageLine> notes() {
+        List<MessageLine> notes = new ArrayList<>();
+        if (this.checkFailed && state() != State.CHECK_FAILED) notes.add(MessageLine.of("updater.row.check-failed"));
+        notes.addAll(this.target.details(this.candidates));
+        return notes;
+    }
+
+    /** {@link State#INCOMPATIBLE} in words: name, version on offer and the major version it would need. */
+    MessageLine incompatible() {
+        return MessageLine.of(
+                "updater.status.incompatible", this.target.name(), available(), this.installed.compatibleMajor());
+    }
+
+    /** True if the compact output must not count it as up to date although there is nothing to do. */
+    boolean isProblem() {
+        return this.checkFailed || state() == State.INCOMPATIBLE;
     }
 
     /**

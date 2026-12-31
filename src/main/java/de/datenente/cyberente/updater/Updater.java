@@ -53,7 +53,7 @@ import org.jspecify.annotations.Nullable;
  *       above 0 a check every interval. After each automatic check the targets with
  *       {@link UpdateTarget#autoUpdate()} are installed and the console and OPs are told ({@link #runAutomatically}).
  *   <li><b>{@code /update}</b> ({@link #status}): the entries with something to do from the last check,
- *       or one line "everything up to date" (no new request).
+ *       or one line "everything up to date", and what could not be checked or does not fit (no new request).
  *   <li><b>{@code /update check}</b> ({@link #check}): checks now, installs the targets with
  *       {@link UpdateTarget#autoUpdate()} like an automatic check and answers like {@link #status}.
  *   <li><b>{@code /update list [page]}</b> ({@link #list}): every entry of the last check, in pages.

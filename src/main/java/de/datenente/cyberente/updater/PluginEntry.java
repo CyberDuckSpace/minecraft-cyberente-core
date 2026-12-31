@@ -24,7 +24,6 @@
 package de.datenente.cyberente.updater;
 
 import java.net.URI;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -34,7 +33,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * A checked entry of {@code plugins} in {@code updater.json}: which plugin, where its updates come from and
- * whether it may be installed or is only reported.
+ * whether it may be installed or is only reported. {@link UpdateSources} makes its update source.
  *
  * @param plugin exact plugin name ({@code Plugin#getName()})
  * @param project Modrinth slug or ID (source {@code modrinth}), {@code geyser}/{@code floodgate} (source {@code geysermc})
@@ -100,11 +99,6 @@ public record PluginEntry(
 
         public static final Access NONE = new Access(null, null, null, null, null, null);
     }
-
-    /** Characters of a plugin name kept in a generated file name. */
-    static final Pattern UNSAFE_FILE_CHARACTERS = Pattern.compile("[^A-Za-z0-9._+-]");
-
-    static final String JAR = ".jar";
 
     /** Paper servers: Modrinth versions marked for Paper. */
     public static final List<String> DEFAULT_LOADERS = List.of("paper");
@@ -333,73 +327,5 @@ public record PluginEntry(
             throw new IllegalArgumentException("'" + field + "' must not contain a login, use updater.secrets");
         }
         return uri;
-    }
-
-    /** The update source for this entry without secrets. */
-    public UpdateSource createSource(UpdateHttp http, String gameVersion) {
-        return createSource(http, gameVersion, Credentials.NONE, null);
-    }
-
-    /**
-     * The update source for this entry (strategy).
-     *
-     * @param installedJar the running jar (source {@code geysermc} compares its SHA-256)
-     * @throws IllegalArgumentException if {@code secretKey} names a missing secret or one of another service
-     */
-    public UpdateSource createSource(
-            UpdateHttp http, String gameVersion, Credentials credentials, @Nullable Path installedJar) {
-        return switch (this.source) {
-            case MODRINTH ->
-                new ModrinthSource(
-                        http,
-                        required(this.project),
-                        this.loaders,
-                        this.versionTypes,
-                        gameVersion,
-                        credentials
-                                .forSource(Credentials.Service.MODRINTH, this.secret, null)
-                                .orElse(null));
-            case GITHUB ->
-                new GitHubSource(
-                        http,
-                        required(this.repository),
-                        List.of(required(this.asset)),
-                        credentials
-                                .forSource(Credentials.Service.GITHUB, this.secret, null)
-                                .orElse(null),
-                        this.preReleases);
-            case URL -> {
-                Link direct = required(this.link);
-                yield new UrlSource(
-                        http,
-                        direct.url(),
-                        direct.checksumUrl(),
-                        direct.checksum(),
-                        direct.requireChecksum(),
-                        credentials
-                                .forSource(Credentials.Service.URL, this.secret, direct.url())
-                                .orElse(null),
-                        downloadName(direct.url()));
-            }
-            case GEYSERMC -> new GeyserMcSource(http, required(this.project), installedJar);
-            case NONE -> new ManualSource(required(this.page));
-        };
-    }
-
-    /** The file name of the link if it is a plain jar name, else the plugin name with {@code .jar}. */
-    String downloadName(URI url) {
-        String path = url.getPath() == null ? "" : url.getPath();
-        return jarName(this.plugin, path.substring(path.lastIndexOf(PATH_SEPARATOR) + 1));
-    }
-
-    /** {@code name} if it is a plain jar name, else the plugin name with {@code .jar}. */
-    static String jarName(String plugin, String name) {
-        if (FILE_NAME.matcher(name).matches()) return name;
-        return UNSAFE_FILE_CHARACTERS.matcher(plugin).replaceAll("_") + JAR;
-    }
-
-    static <T> T required(@Nullable T value) {
-        if (value == null) throw new IllegalStateException("Checked in of(...)");
-        return value;
     }
 }

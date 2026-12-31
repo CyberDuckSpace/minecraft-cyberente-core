@@ -86,6 +86,36 @@ class UpdateMenuTest {
     }
 
     @Test
+    void notEverythingIsUpToDateWithAFailedCheckOrAPackThatDoesNotFit() {
+        UpdateOutput output = new UpdateOutput(null, this.messages, () -> false, viewer -> false);
+        UpdateStatus current = UpdateReportTest.status(UpdateCandidates.NONE);
+        UpdateStatus pack = UpdateReportTest.packOfAnOlderMajor();
+        List<UpdateStatus> all = List.of(current, current.failed(), pack);
+        assertEquals(
+                List.of("Test 5.9.0 passt nicht zu Core 6", "Prüfung fehlgeschlagen: Test (Server-Log)"),
+                UpdateMenu.notes(UpdateMenu.Tab.UPDATES, all, false).stream()
+                        .map(line -> plain(output.component(line, false)))
+                        .toList());
+        assertTrue(UpdateMenu.notes(UpdateMenu.Tab.ALL, all, false).isEmpty());
+        assertEquals(Material.ORANGE_DYE, UpdateMenu.icon(pack));
+        assertEquals(Material.ORANGE_DYE, UpdateMenu.icon(current.failed()));
+        assertEquals(
+                List.of(MessageLine.of("updater.menu.all-current")),
+                UpdateMenu.notes(UpdateMenu.Tab.UPDATES, List.of(current), false));
+        assertEquals(
+                List.of(MessageLine.of("updater.menu.not-checked")),
+                UpdateMenu.notes(UpdateMenu.Tab.ALL, List.of(), false));
+        assertEquals(
+                List.of(MessageLine.of("updater.status.no-targets")),
+                UpdateMenu.notes(UpdateMenu.Tab.ALL, List.of(), true));
+        // the console says the same, with the number of entries that are up to date
+        assertEquals(
+                "CyberEnte: 1 von 3 Einträgen aktuell [Liste]",
+                plain(output.component(
+                        UpdateReport.status(all, UpdateReportTest.PLAN).getFirst(), false)));
+    }
+
+    @Test
     void theDetailsInstallWithTheCommand() {
         EntryInfoMenu info = new EntryInfoMenu(this.menus, this.messages);
         info.show(this.player, EntryInfoViewTest.info(), back -> {});

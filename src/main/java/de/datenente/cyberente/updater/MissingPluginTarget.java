@@ -115,7 +115,7 @@ public record MissingPluginTarget(
     /** {@code fileName}, else the name of the release file, else the plugin name with {@code .jar}. */
     String jarName(Candidate.Artifact jarFile) {
         if (this.fileName != null) return this.fileName;
-        return PluginEntry.jarName(this.name, jarFile.name());
+        return UpdateSources.jarName(this.name, jarFile.name());
     }
 
     /** Another jar in the plugins folder whose descriptor names this plugin; unreadable jars are ignored. */

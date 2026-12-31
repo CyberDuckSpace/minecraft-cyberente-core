@@ -35,9 +35,11 @@ import de.datenente.cyberente.updater.HashAlgorithm;
 import de.datenente.cyberente.updater.InstallOutcome;
 import de.datenente.cyberente.updater.Installed;
 import de.datenente.cyberente.updater.MessageLine;
+import de.datenente.cyberente.updater.PreReleases;
 import de.datenente.cyberente.updater.UpdateCandidates;
 import de.datenente.cyberente.updater.UpdateHttp;
 import de.datenente.cyberente.updater.UpdateRequest;
+import de.datenente.cyberente.updater.UpdateStatus;
 import de.datenente.cyberente.updater.Version;
 import java.io.IOException;
 import java.net.URI;
@@ -124,13 +126,19 @@ class ResourcePackTargetTest {
     }
 
     ResourcePackTarget target(boolean autoJava, boolean autoBedrock) {
+        return target(autoJava, autoBedrock, false, 3);
+    }
+
+    ResourcePackTarget target(boolean autoJava, boolean autoBedrock, boolean majorUpdates, int coreMajor) {
         ResourcePackSettings settings = new ResourcePackSettings(
                 true,
                 "CyberDuckSpace/minecraft-cyberente-resource-pack",
+                PreReleases.NONE,
+                majorUpdates,
                 new ResourcePackSettings.Java(true, autoJava, false),
                 new ResourcePackSettings.Bedrock(true, autoBedrock, this.geyser));
         FileInstaller installer = new FileInstaller(LOGGER, this.http, this.folder.resolve("backup"));
-        return new ResourcePackTarget(LOGGER, settings, this.http, installer, this.store, this.folder, 3);
+        return new ResourcePackTarget(LOGGER, settings, this.http, installer, this.store, this.folder, coreMajor);
     }
 
     static String hex(String algorithm, byte[] content) {
@@ -159,6 +167,25 @@ class ResourcePackTargetTest {
                         file(ResourcePackTarget.MAPPINGS, MAPPINGS, sha256),
                         file(ResourcePackTarget.BLOCK_MAPPINGS, BLOCK_MAPPINGS, sha256),
                         file(ResourcePackTarget.FORMS_PACK, FORMS, sha256)));
+    }
+
+    @Test
+    void aNewerPackOfAnOlderMajorIsReportedButNeverInstallable() {
+        this.store.pack = new ActivePack(URI.create(BASE + "old.zip"), hex("SHA-1", MAPPINGS), "3.0.1");
+        for (boolean majorUpdates : List.of(true, false)) {
+            ResourcePackTarget target = target(true, false, majorUpdates, 4);
+            Installed installed = target.installed();
+            UpdateCandidates offered =
+                    target.withChangedJavaPack(UpdateCandidates.select(installed, List.of(release(true))));
+            assertNull(offered.compatible());
+            assertNull(offered.major());
+            MessageLine row = UpdateStatus.initial(target, installed)
+                    .checked(installed, offered)
+                    .row();
+            assertEquals("3.0.2", row.values().get(2));
+            assertEquals(
+                    MessageLine.of("updater.state.incompatible"), row.values().get(3));
+        }
     }
 
     @Test

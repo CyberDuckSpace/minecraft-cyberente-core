@@ -67,14 +67,38 @@ final class UpdateReport {
     // region Compact status
     /**
      * {@code /update} and the answer to {@code check}: the entries with something to do (header and one
-     * line each) or one line "everything up to date" with the count; the plan is in the hover.
+     * line each) or one line with how many are up to date, then the {@link #problems}; the plan is in the hover.
      *
      * @param plan the lines from {@link #plan}
      */
     static List<MessageLine> status(List<UpdateStatus> statuses, MessageLine.Joined plan) {
-        List<MessageLine> pending = pending(statuses, plan);
-        if (!pending.isEmpty()) return pending;
-        return List.of(MessageLine.of("updater.status.all-current", statuses.size(), plan, listLink()));
+        List<MessageLine> lines = new ArrayList<>(pending(statuses, plan));
+        if (lines.isEmpty()) lines.add(current(statuses, plan));
+        lines.addAll(problems(statuses));
+        return lines;
+    }
+
+    /** "All up to date", or how many of them if there are {@link #problems}. */
+    private static MessageLine current(List<UpdateStatus> statuses, MessageLine.Joined plan) {
+        int all = statuses.size();
+        int current =
+                all - (int) statuses.stream().filter(UpdateStatus::isProblem).count();
+        if (current == all) return MessageLine.of("updater.status.all-current", all, plan, listLink());
+        return MessageLine.of("updater.status.some-current", current, all, plan, listLink());
+    }
+
+    /** Newer versions that do not fit, one line each, and one line with all entries whose last check failed. */
+    static List<MessageLine> problems(List<UpdateStatus> statuses) {
+        List<MessageLine> lines = new ArrayList<>();
+        for (UpdateStatus status : statuses) {
+            if (status.state() == UpdateStatus.State.INCOMPATIBLE) lines.add(status.incompatible());
+        }
+        List<String> failed = statuses.stream()
+                .filter(UpdateStatus::checkFailed)
+                .map(status -> status.target().name())
+                .toList();
+        if (!failed.isEmpty()) lines.add(MessageLine.of("updater.status.check-failed", String.join(", ", failed)));
+        return lines;
     }
 
     /**
@@ -176,7 +200,7 @@ final class UpdateReport {
         int from = (shown - 1) * PAGE_SIZE;
         for (UpdateStatus status : statuses.subList(from, Math.min(from + PAGE_SIZE, statuses.size()))) {
             lines.add(status.row());
-            lines.addAll(status.target().details(status.candidates()));
+            lines.addAll(status.notes());
         }
         if (pages > 1) {
             lines.add(MessageLine.of(
@@ -210,6 +234,7 @@ final class UpdateReport {
         return switch (status.state()) {
             case INSTALLABLE -> List.of();
             case CHECK_FAILED -> List.of(MessageLine.of("updater.install.check-failed", name));
+            case INCOMPATIBLE -> List.of(status.incompatible());
             case READY -> List.of(MessageLine.of("updater.install.already", name, available));
             case NO_CHECKSUM -> List.of(MessageLine.of("updater.install.no-checksum", name, available));
             case MAJOR_ONLY, NOT_COMPARABLE -> List.of(MessageLine.of("updater.install.manual", name, available));

@@ -61,7 +61,7 @@ import org.jspecify.annotations.Nullable;
  *       {@code SHA256SUMS.txt}, otherwise only a notice. Geyser reads them on the next start.
  * </ul>
  *
- * <p>Only versions with the major version of CyberEnte are installed (pack 3.x for plugin 3.x), with
+ * <p>Only versions with the major version of Core are installed (pack 6.x for Core 6.x), with
  * {@code majorUpdates} newer major versions too.
  */
 public final class ResourcePackTarget implements UpdateTarget {
@@ -111,8 +111,8 @@ public final class ResourcePackTarget implements UpdateTarget {
     final FileInstaller installer;
     final ActivePackStore store;
     private final Path formsPack;
-    /** Major version of the running CyberEnte; only pack versions with it are installed. */
-    final int pluginMajor;
+    /** Major version of the running Core; only pack versions with it are installed. */
+    final int coreMajor;
 
     public ResourcePackTarget(
             Logger logger,
@@ -121,7 +121,7 @@ public final class ResourcePackTarget implements UpdateTarget {
             FileInstaller installer,
             ActivePackStore store,
             Path dataFolder,
-            int pluginMajor) {
+            int coreMajor) {
         this.logger = logger;
         this.settings = settings;
         GitHubSource releases = new GitHubSource(
@@ -144,7 +144,7 @@ public final class ResourcePackTarget implements UpdateTarget {
         this.installer = installer;
         this.store = store;
         this.formsPack = formsPack(dataFolder);
-        this.pluginMajor = pluginMajor;
+        this.coreMajor = coreMajor;
     }
 
     @Override
@@ -226,7 +226,7 @@ public final class ResourcePackTarget implements UpdateTarget {
         return new Installed(
                 parts.isEmpty() ? Installed.NOTHING : String.join(", ", parts),
                 oldest(versions),
-                this.pluginMajor,
+                this.coreMajor,
                 this.settings.majorUpdates());
     }
 
@@ -290,8 +290,8 @@ public final class ResourcePackTarget implements UpdateTarget {
         }
         Version version = newest.version();
         boolean majorFits = this.settings.majorUpdates()
-                ? version != null && version.major() >= this.pluginMajor
-                : version != null && version.major() == this.pluginMajor;
+                ? version != null && version.major() >= this.coreMajor
+                : version != null && version.major() == this.coreMajor;
         if (!majorFits || !javaSha1Changed(newest, active.get())) {
             return candidates;
         }

@@ -76,7 +76,7 @@ class UpdateCandidatesTest {
 
     @Test
     void nothingInstalledButCompatibleMajor() {
-        // The resource pack: nothing active yet, the major of the plugin decides
+        // The resource pack: nothing active yet, the major of Core decides
         Installed pack = new Installed(Installed.NOTHING, null, 3);
         UpdateCandidates selected =
                 UpdateCandidates.select(pack, List.of(strict("3.0.1"), strict("3.0.2"), strict("4.0.0")));
