@@ -57,6 +57,13 @@ class HistoryViewTest {
         assertEquals("Startgeld", in("start"));
         assertEquals("Belohnung f\u00FCr Missionen", in("space missions"));
         assertEquals("Einkauf im Shop", out("space shop"));
+        assertEquals("Verkauf im Shop", in("space sell"));
+        assertEquals("Einkauf im Flaggenladen", out("space flag_shop"));
+        assertEquals("Fahrzeug lackiert", out("space town_paint"));
+        assertEquals("Mehr Platz in der Stationstruhe", out("space station chest"));
+        assertEquals("Einsatz f\u00FCr ein Rennen", out("Race stake"));
+        assertEquals("Einsatz zur\u00FCck, Rennen abgesagt", in("Race cancelled"));
+        assertEquals("Rennen gewonnen", in("Race won"));
         assertEquals("Als Item abgehoben", out("coin withdraw"));
         assertEquals("Von Admin gutgeschrieben", in("add by Admin"));
         assertEquals("Von der Konsole abgezogen", out("remove by CONSOLE"));
