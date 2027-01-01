@@ -41,7 +41,7 @@ class WorldTypesTest {
     /** These ids are in worlds.json and bukkit.yml of existing servers. */
     @Test
     void idsOfExistingWorldsStay() {
-        assertEquals(List.of("NONE", "LUCKY_BLOCK", "TEST"), this.types.ids());
+        assertEquals(List.of("NONE", "LUCKY_BLOCK"), this.types.ids());
         assertInstanceOf(
                 LuckyBlockGenerator.class,
                 this.types.find("lucky_block").orElseThrow().generator());

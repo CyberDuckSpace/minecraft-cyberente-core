@@ -24,7 +24,6 @@
 package de.datenente.cyberente.utils.worlds;
 
 import de.datenente.cyberente.utils.worlds.generators.LuckyBlockGenerator;
-import de.datenente.cyberente.utils.worlds.generators.MultiNoiseGenerator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -52,7 +51,6 @@ public final class WorldTypes {
     public static WorldTypes bundled() {
         WorldTypes types = new WorldTypes();
         types.register(new WorldType("LUCKY_BLOCK", new LuckyBlockGenerator(), false));
-        types.register(new WorldType("TEST", new MultiNoiseGenerator(), false));
         return types;
     }
 
