@@ -118,6 +118,17 @@ public final class Npcs {
         return this.placed.isNpc(entity);
     }
 
+    /**
+     * What an NPC does right now: the {@link NpcKind#id} of its kind, also of kinds of Core and of other plugins. Empty for all
+     * other entities and while nobody has registered the kind. An admin can change it at any time, so ask again and again.
+     */
+    public Optional<String> kindOf(Entity npc) {
+        return this.file
+                .find(npc.getUniqueId().toString())
+                .map(SavedNpc::kind)
+                .filter(kind -> this.kinds.find(kind).isPresent());
+    }
+
     /** How an NPC of this kind looks right now; empty for all other entities, also once it does something else. */
     public Optional<NpcLook> lookOf(Entity npc, NpcKind kind) {
         return this.file
