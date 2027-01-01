@@ -155,7 +155,9 @@ final class ModeChecks implements Listener {
             await(this.money.deposit(player.id(), 500, "test"));
             give(player, ItemStack.of(Material.DIAMOND, 5));
             go(player, this.away);
-            isTrue(Boolean.TRUE.equals(this.arrivedEmpty.get(player.id())), "the event came with the old items");
+            // On Folia the event comes a moment after the mode, on the thread of the player
+            eventually(() -> this.arrivedEmpty.containsKey(player.id()), "no event");
+            isTrue(this.arrivedEmpty.get(player.id()), "the event came with the old items");
             isTrue(count(player, Material.DIAMOND) == 0, "took the items along");
             MoneyService there = this.money.of(player.id());
             isTrue(there.mode().equals(this.mode), "money of " + there.mode());
