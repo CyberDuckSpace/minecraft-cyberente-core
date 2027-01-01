@@ -7,14 +7,14 @@ miteinander, ein Proxy ist nicht nötig. Jeder Server behält seine eigenen Welt
 
 Beispiel mit zwei Servern, `survival` und `kreativ`, auf einer MariaDB.
 
-1. **Gemeinsame Datenbank anlegen** (einmal). `cyberente` ist hier der Benutzer aus `mysql.json`:
+1. **Gemeinsame Datenbank anlegen** (einmal). `cyberente` ist hier der Benutzer aus `database.json`:
 
    ```sql
    CREATE DATABASE cyberente_network CHARACTER SET utf8mb4;
    GRANT ALL PRIVILEGES ON cyberente_network.* TO 'cyberente'@'%';
    ```
 
-   In `mysql.json` tragen beide Server dieselbe MariaDB ein (`host`, `port`), aber je eine **eigene** `database`.
+   In `plugins/CyberEnte-Core/database.json` (bis Core 6.1 `mysql.json`, wird beim Start umbenannt) tragen beide Server dieselbe MariaDB ein (`host`, `port`), aber je eine **eigene** `database`.
 2. **`plugins/CyberEnte-Core/config.json`** auf jedem Server anpassen. Erster Server:
 
    ```json

@@ -120,7 +120,7 @@ public class Databases {
     }
 
     /**
-     * Opens the database of {@code mysql.json} for a plugin that builds on this one. Tables are created and extended from
+     * Opens the database of {@code database.json} for a plugin that builds on this one. Tables are created and extended from
      * its entities; their names should start with the name of the plugin. Without a connection the work fails with a
      * {@code DatabaseUnavailableException} until the watchdog has reached the database. Blocks until connected or failed.
      *

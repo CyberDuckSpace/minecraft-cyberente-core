@@ -212,6 +212,10 @@ public final class CoreServerTest extends ServerTestPlugin {
         Path own = getPlugin(CyberEnteCore.class).getDataFolder().toPath();
         isTrue(Files.exists(own.resolve("updater.json")), "updater.json did not move");
         isTrue(Files.notExists(own.resolveSibling("CyberEnte/updater.json")), "updater.json is still there");
+        // The build writes mysql.json, as it was called up to 6.1.0; without a database there is a new file
+        isTrue(Files.exists(own.resolve("database.json")), "no database.json");
+        isTrue(Files.notExists(own.resolve("mysql.json")), "a new mysql.json");
+        isTrue(Files.notExists(own.resolveSibling("CyberEnte/mysql.json")), "mysql.json is still there");
     }
 
     /** With a signature of the release workflow and a key that was thrown away; off until the owner wants it. */

@@ -30,6 +30,7 @@ import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -46,6 +47,11 @@ final class CoreFolder {
     private static final String OLD_WORLDS_FILE = "storage.json";
 
     private static final String WORLDS_FILE = "worlds.json";
+
+    static final String DATABASE_FILE = "database.json";
+
+    /** Up to 6.1.0. */
+    static final String OLD_DATABASE_FILE = "mysql.json";
 
     /** Old names and new ones, folders too. */
     private static final Map<String, String> MOVED = moved();
@@ -66,7 +72,6 @@ final class CoreFolder {
         names.put("core.json", CoreConfig.FILE_NAME);
         names.put("core-messages.json", "messages.json");
         for (String name : new String[] {
-            "mysql.json",
             WORLDS_FILE,
             "updater.json",
             "updater.secrets",
@@ -91,8 +96,8 @@ final class CoreFolder {
     }
 
     /**
-     * Before anything is read. All files or none: with only a part of them the core would start with an empty database
-     * login or without the inventories that are not saved yet.
+     * Before anything is read. All files or none: with only a part of them the core would start without its settings or
+     * the inventories that are not saved yet. The login of the database comes after that, see {@link #databaseFile}.
      *
      * @throws UncheckedIOException if a file cannot be moved; everything is where it was then
      */
@@ -111,6 +116,26 @@ final class CoreFolder {
         if (!done.isEmpty()) {
             this.logger.info("Moved " + done.size() + " files and folders from " + this.old + " to " + this.folder);
         }
+    }
+
+    /**
+     * The file with the login of the database, before it is read. One with the old name is renamed, from this folder or
+     * that of CyberEnte; nobody looks into it. Never fails: without its login the core would start with an empty one.
+     *
+     * @return the file to read, the old one if it could not be renamed; a new server has none yet
+     */
+    Path databaseFile() {
+        Path file = this.folder.resolve(DATABASE_FILE);
+        for (Path from : List.of(this.folder.resolve(OLD_DATABASE_FILE), this.old.resolve(OLD_DATABASE_FILE))) {
+            try {
+                if (move(from, file)) this.logger.info("Renamed " + from + " to " + file + ", the login is the same");
+            } catch (IOException ex) {
+                this.logger.log(
+                        Level.WARNING, "Could not rename " + from + " to " + file + ", using it where it is", ex);
+                return from;
+            }
+        }
+        return file;
     }
 
     /** The worlds of very old versions, once CyberEnte has taken its settings out of that file. */

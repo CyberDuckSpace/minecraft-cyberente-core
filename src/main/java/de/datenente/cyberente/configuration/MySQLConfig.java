@@ -29,11 +29,17 @@ import java.nio.file.Path;
 import java.util.logging.Logger;
 import lombok.Getter;
 
+/** The login of the database, {@code database.json}. */
 @Getter
 public class MySQLConfig extends JsonDocument<MySQLObject> {
 
-    public MySQLConfig(Logger pluginLogger, Path dataDirectory) {
-        super(pluginLogger, dataDirectory, MySQLObject.class, "mysql.json");
+    /** @param file made with default values if it does not exist */
+    public MySQLConfig(Logger pluginLogger, Path file) {
+        super(
+                pluginLogger,
+                file.getParent(),
+                MySQLObject.class,
+                file.getFileName().toString());
     }
 
     @Override

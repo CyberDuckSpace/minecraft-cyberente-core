@@ -102,7 +102,7 @@ public class CoreObject {
     public static class Network {
         // false: this server is on its own, no chat, no list, no /server
         private boolean enabled = false;
-        // Database all servers share, e.g. "cyberente_network"; it has to exist. Empty = the own one of mysql.json
+        // Database all servers share, e.g. "cyberente_network"; it has to exist. Empty = the own one of database.json
         private String database = "";
         // This server
         private Server server = new Server();

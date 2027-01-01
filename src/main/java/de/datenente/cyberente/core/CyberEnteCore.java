@@ -230,7 +230,7 @@ public final class CyberEnteCore extends JavaPlugin {
         this.playModes = new PlayModes(logger, this.messages);
         this.coreConfig = new CoreConfig(logger, dataFolder, this.folder.old());
         this.switches = new Switches<>(CoreFeature.class, this.coreConfig);
-        this.mySQLConfig = new MySQLConfig(logger, dataFolder);
+        this.mySQLConfig = new MySQLConfig(logger, this.folder.databaseFile());
 
         DataScopes scopes = this.coreConfig.getDataScopes();
         this.databases = new Databases(
