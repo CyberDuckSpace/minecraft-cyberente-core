@@ -27,10 +27,12 @@ import de.datenente.cyberente.core.CyberEnteCore;
 import de.datenente.cyberente.menu.MenuStyle;
 import de.datenente.cyberente.npc.NpcKind;
 import de.datenente.cyberente.npc.NpcLook;
+import de.datenente.cyberente.npc.Npcs;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
@@ -400,6 +402,9 @@ final class NpcChecks {
         CoreServerTest.isTrue(list().contains("NPCs (1)"), "twice in the list: " + list());
         CoreServerTest.isTrue(this.core.getNpcs().lookOf(npc, kind).isPresent(), "has no look");
         CoreServerTest.isTrue(this.core.getNpcs().isNpc(npc), "not an NPC");
+        CoreServerTest.isTrue(
+                this.core.getNpcs().kindOf(npc).equals(Optional.of(kind.id())), "another kind than its own");
+        CoreServerTest.isTrue(this.core.getNpcs().kindOf(standIn).isEmpty(), "the other figure has a kind");
         CoreServerTest.isTrue(!this.core.getNpcs().isNpc(standIn), "the other figure is an NPC of its own");
         click(newPlayer(), npc);
         click(newPlayer(), standIn);
@@ -407,6 +412,8 @@ final class NpcChecks {
         this.lookedAt = standIn;
         execute(this.admin, "set bank");
         CoreServerTest.isTrue(this.core.getNpcs().lookOf(npc, kind).isEmpty(), "still the look of the kind");
+        CoreServerTest.isTrue(
+                this.core.getNpcs().kindOf(npc).equals(Optional.of(Npcs.BANK_KIND)), "still the kind from before");
         this.test.onRegion(this.place, () -> {
             standIn.remove();
             return true;
