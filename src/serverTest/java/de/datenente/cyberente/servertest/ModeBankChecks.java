@@ -312,10 +312,11 @@ final class ModeBankChecks {
     private void countsPlaytimeTogether() throws Exception {
         try (TestPlayer player = joined("ModePlaytime")) {
             int due = this.main.getSettings().playtimeMinutes();
+            go(player, this.away);
+            // All but one minute in the main mode, the last one here. Not before he is here: the timer of the server
+            // counts, too
             execute("UPDATE money_accounts SET playMinutes = " + (due - 1) + " WHERE scope = 'group:bank'"
                     + " AND playerUuid = '" + player.id() + "'");
-            // All but one minute in the main mode, the last one here
-            go(player, this.away);
             String paid = "receiver = '" + player.id() + "' AND reason = 'playtime'";
             countMinute();
             eventually(() -> log(paid) == 1, "not paid");
