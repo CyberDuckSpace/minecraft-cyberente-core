@@ -35,6 +35,7 @@ import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.concurrent.CompletableFuture;
 import java.util.logging.Logger;
+import net.kyori.adventure.text.Component;
 import org.bukkit.command.CommandSender;
 
 /** {@code /coins admin add|set|remove <spieler> <betrag>}, in the mode of whoever does it; the console in the main one. */
@@ -125,14 +126,14 @@ final class CoinAdmin {
 
     private void changed(
             CommandSender sender, PlayMode mode, Change change, Account account, long amount, Booking booking) {
-        String balance = this.money.formatBoth(booking.balance());
+        Component balance = this.money.textBoth(booking.balance());
         switch (booking.status()) {
             case NOT_ENOUGH -> this.messages.send(sender, "money.other", account.name(), balance);
             case ACCOUNT_FULL -> this.messages.send(sender, "money.account-full", account.name());
             case BOOKED, ALREADY_BOOKED -> {
                 this.logger.info(sender.getName() + ": money " + change.word() + " " + account.name() + " " + amount
                         + ", balance " + booking.balance() + ", mode " + mode.id());
-                this.messages.send(sender, change.messageKey, account.name(), this.money.format(amount), balance);
+                this.messages.send(sender, change.messageKey, account.name(), this.money.text(amount), balance);
                 if (this.modes.isSplit()) this.messages.send(sender, "money.of-mode", this.modes.name(mode));
             }
         }

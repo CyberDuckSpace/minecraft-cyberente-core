@@ -14,6 +14,9 @@ version = project.property("version")
 def serverVersion = "26.2"
 def vaultVersion = "1.7.3"
 def vaultUnlockedVersion = "2.20.3"
+// The oldest releases that still work with this core, it warns about older ones at the start. Raise them when something
+// they use is removed here.
+def oldestPlugins = [oldestCyberEnte: "6.0.0", oldestSpace: "3.0.0"]
 
 repositories {
     mavenCentral()
@@ -258,10 +261,13 @@ compileJava {
 }
 
 processResources {
-    def props = [version: version]
+    def props = [version: version] + oldestPlugins
     inputs.properties props
     filteringCharset "UTF-8"
-    filesMatching("paper-plugin.yml") {
+    filesMatching([
+        "paper-plugin.yml",
+        "cyberente-versions.properties"
+    ]) {
         expand props
     }
 }

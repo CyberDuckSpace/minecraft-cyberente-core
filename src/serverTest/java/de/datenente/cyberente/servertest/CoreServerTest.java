@@ -69,6 +69,7 @@ public final class CoreServerTest extends ServerTestPlugin {
     protected void checks() {
         CyberEnteCore core = getPlugin(CyberEnteCore.class);
         check("the core runs", () -> isEnabled("CyberEnte-Core"));
+        check("the core warns about plugins that do not fit", CoreServerTest::warnsAboutOldVersions);
         OpenEditChecks openEdits = new OpenEditChecks(this, core);
         if (DATABASE) openEdits.prepare();
         check(
@@ -112,6 +113,7 @@ public final class CoreServerTest extends ServerTestPlugin {
         new SettingsChecks(this, core).run();
         new MenuChecks(this, core).run();
         new PackChecks(this, core).run();
+        new CoinSymbolChecks(this, core).run();
         new NameChecks(this, core).run();
         new NpcChecks(this, core).run();
         new EnderChestChecks(this, core).run();
@@ -205,6 +207,14 @@ public final class CoreServerTest extends ServerTestPlugin {
     private void suggests(String line, String... expected) throws Exception {
         List<String> words = suggestions(line);
         isTrue(words != null && words.containsAll(List.of(expected)), "only " + words);
+    }
+
+    /** This test says in its own {@code cyberente-versions.properties} that it needs a core of the future. */
+    private static void warnsAboutOldVersions() throws Exception {
+        String log = Files.readString(Path.of("logs", "latest.log"));
+        String version = getPlugin(CyberEnteCore.class).getPluginMeta().getVersion();
+        String warning = "CyberEnte-Core " + version + " is too old: ServerTest 1 needs CyberEnte-Core 999.0.0";
+        isTrue(log.contains(warning), "not in the log: " + warning);
     }
 
     /** The build writes them where they were up to 3.1.0. */

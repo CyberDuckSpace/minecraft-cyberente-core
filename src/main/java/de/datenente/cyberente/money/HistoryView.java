@@ -80,11 +80,11 @@ final class HistoryView {
                 "money.history.details",
                 TimeFormat.dateTime(entry.created()),
                 place(entry),
-                this.settings.format(entry.amount()),
-                entry.balance() == null ? NO_BALANCE : this.settings.formatBoth(entry.balance()));
+                this.settings.text(entry.amount()),
+                entry.balance() == null ? NO_BALANCE : this.settings.textBoth(entry.balance()));
         if (entry.onBank() == null) return details;
         return details.appendNewline()
-                .append(this.messages.text("money.history.details-bank", this.settings.formatBoth(entry.onBank())));
+                .append(this.messages.text("money.history.details-bank", this.settings.textBoth(entry.onBank())));
     }
 
     /** What it was for, in words. */

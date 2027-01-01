@@ -75,4 +75,5 @@ Freiwillig sind `greeting` (Gruß an Spieler in der Nähe), `findTarget` (Ziele,
 Aufstellen zusätzlich braucht). `click` läuft im Thread des Spielers, alles andere wird immer wieder aus beliebigen Threads gefragt.
 
 Hat ein Plugin schon NPCs aus der Zeit vor `/npc` aufgestellt, übergibt es sie mit `adopt`, dann stehen sie in der Liste. Zeigt es an ihrer Stelle
-manchen Spielern eine andere Figur, meldet es sie mit `standIn`: Klicks und `/npc` meinen dann den NPC. `lookOf` sagt, wie er gerade aussehen soll.
+manchen Spielern eine andere Figur, meldet es sie mit `standIn`: Klicks und `/npc` meinen dann den NPC. `lookOf` sagt, wie er gerade aussehen soll,
+`kindOf`, was ein NPC gerade tut, auch einer von Core (`Npcs.BANK_KIND`).

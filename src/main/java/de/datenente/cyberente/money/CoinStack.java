@@ -68,7 +68,7 @@ final class CoinStack {
     }
 
     Component name(long amount) {
-        return this.messages.text("money.coin.name", this.settings.format(amount));
+        return this.messages.text("money.coin.name", this.settings.text(amount));
     }
 
     private static Component plain(Component line) {

@@ -112,7 +112,7 @@ final class MoneyEarnings {
         if (amount == 0) return CompletableFuture.completedFuture(null);
         return purse.deposit(player, amount, reason, key).thenAccept(booking -> {
             if (booking.status() == Booking.Status.BOOKED) {
-                this.notice.send(player, messageKey, this.settings.format(amount));
+                this.notice.send(player, messageKey, this.settings.text(amount));
             }
         });
     }
@@ -152,7 +152,7 @@ final class MoneyEarnings {
                         .ifPresent(booking -> this.notice.send(
                                 player,
                                 "money.earned.playtime",
-                                this.settings.format(amount),
+                                this.settings.text(amount),
                                 TimeFormat.minutes(minutes))));
     }
 }

@@ -96,6 +96,26 @@ record MenuPage(
                 this.staysOpen);
     }
 
+    /** The same page with other texts everywhere but at the inputs. */
+    MenuPage withTexts(UnaryOperator<Component> change) {
+        UnaryOperator<MenuEntry> button = entry -> entry == null ? null : entry.withTexts(change);
+        return new MenuPage(
+                this.kind,
+                change.apply(this.title),
+                this.texts.stream().map(change).toList(),
+                this.inputs,
+                this.tabs.stream().map(button).toList(),
+                this.buttons.stream().map(button).toList(),
+                this.number,
+                this.pages,
+                button.apply(this.previous),
+                button.apply(this.search),
+                button.apply(this.next),
+                button.apply(this.exit),
+                this.columns,
+                this.staysOpen);
+    }
+
     // region Rules
     /** The buttons that contain every word, in their text or their hint. */
     static List<MenuEntry> matching(List<MenuEntry> buttons, String search) {

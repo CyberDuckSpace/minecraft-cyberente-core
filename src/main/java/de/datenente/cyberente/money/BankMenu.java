@@ -149,9 +149,9 @@ final class BankMenu {
         if (result != null) texts.add(result);
         texts.add(
                 this.modes.isSplit()
-                        ? this.messages.text("bank.on-hand-mode", money.formatBoth(here), this.modes.name(money.mode()))
-                        : this.messages.text("bank.on-hand", money.formatBoth(here)));
-        texts.add(this.messages.text("bank.on-bank", this.money.formatBoth(bank)));
+                        ? this.messages.text("bank.on-hand-mode", money.textBoth(here), this.modes.name(money.mode()))
+                        : this.messages.text("bank.on-hand", money.textBoth(here)));
+        texts.add(this.messages.text("bank.on-bank", this.money.textBoth(bank)));
         return texts;
     }
 
@@ -213,10 +213,10 @@ final class BankMenu {
 
     private CompletableFuture<Component> book(Player player, MoneyService money, Move move, long amount) {
         return move.book(money, player.getUniqueId(), amount).thenApply(booking -> switch (booking.status()) {
-            case NOT_ENOUGH -> this.messages.text(move.notEnoughKey, this.money.formatBoth(booking.balance()));
+            case NOT_ENOUGH -> this.messages.text(move.notEnoughKey, this.money.textBoth(booking.balance()));
             case ACCOUNT_FULL -> this.messages.text("bank.full");
             case BOOKED, ALREADY_BOOKED ->
-                this.done(player, money, this.messages.text(move.doneKey, money.format(amount)));
+                this.done(player, money, this.messages.text(move.doneKey, money.text(amount)));
         });
     }
 
@@ -234,7 +234,7 @@ final class BankMenu {
     private CompletableFuture<Component> bookAll(Player player, MoneyService money, Move move) {
         return move.available(money, player.getUniqueId()).thenCompose(available -> {
             if (available > 0) return book(player, money, move, available);
-            return CompletableFuture.completedFuture(this.messages.text(move.notEnoughKey, this.money.format(0)));
+            return CompletableFuture.completedFuture(this.messages.text(move.notEnoughKey, this.money.text(0)));
         });
     }
     // endregion

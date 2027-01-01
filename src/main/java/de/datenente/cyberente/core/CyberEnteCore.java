@@ -43,6 +43,7 @@ import de.datenente.cyberente.menu.Menus;
 import de.datenente.cyberente.menu.ModWindows;
 import de.datenente.cyberente.menu.PluginTab;
 import de.datenente.cyberente.menu.SlotPictures;
+import de.datenente.cyberente.messages.BedrockCoins;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.messages.MovedTexts;
 import de.datenente.cyberente.modes.PlayModes;
@@ -215,6 +216,7 @@ public final class CyberEnteCore extends JavaPlugin {
     @Override
     public void onEnable() {
         Logger logger = getLogger();
+        new VersionCheck(logger).warn(getServer().getPluginManager().getPlugins());
         this.shutdown = new Shutdown(logger);
         this.folder = new CoreFolder(logger, getDataFolder().toPath());
         this.folder.takeOver();
@@ -223,7 +225,7 @@ public final class CyberEnteCore extends JavaPlugin {
         logger.info("Server-Type: " + this.platform.getName());
         this.taskScheduler = new PaperFoliaTaskScheduler(this);
 
-        this.messages = new Messages(CyberEnteCore.class, logger, dataFolder);
+        this.messages = new Messages(CyberEnteCore.class, logger, dataFolder, new BedrockCoins(this.bedrockPacks));
         this.messages.takeOver(this.folder.old().resolve(OLD_MESSAGES_FILE));
         MovedTexts.toCyberEnte(dataFolder, this.folder.old(), logger);
         this.messages.load();
@@ -496,11 +498,6 @@ public final class CyberEnteCore extends JavaPlugin {
         // Folia: players are on other threads, the last copy is at most a few minutes old
         if (!this.platform.supportsWorldEntityIteration()) return;
         this.shutdown.add("inventory copies", this.groupInventories::copyAll);
-    }
-
-    /** The folder of CyberEnte, only for CyberEnte-Space up to 0.2.2. */
-    public Path getSharedFolder() {
-        return this.folder.old();
     }
 
     @Override

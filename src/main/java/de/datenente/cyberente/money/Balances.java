@@ -30,6 +30,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
+import net.kyori.adventure.text.Component;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -53,6 +54,13 @@ public final class Balances {
         Long amount = this.known.get(player);
         if (amount == null) return null;
         return this.money.get().map(service -> service.formatShort(amount)).orElse(null);
+    }
+
+    /** {@link #text} for the player to see, with the symbol of the currency. */
+    public @Nullable Component shown(UUID player) {
+        Long amount = this.known.get(player);
+        if (amount == null) return null;
+        return this.money.get().map(service -> service.textShort(amount)).orElse(null);
     }
 
     /** Reads these players again and forgets all others. A player who cannot be read keeps what was known. */

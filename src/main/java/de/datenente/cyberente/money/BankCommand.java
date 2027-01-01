@@ -90,7 +90,7 @@ final class BankCommand extends Command implements TreeCommand {
 
     private void answer(Player player, CompletableFuture<Component> answer) {
         answer.whenComplete((text, error) -> {
-            if (error == null) player.sendMessage(text);
+            if (error == null) player.sendMessage(this.messages.shownTo(player, text));
             else this.messages.send(player, "common.database-unavailable");
         });
     }

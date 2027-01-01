@@ -41,6 +41,7 @@ import java.util.regex.Pattern;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -72,6 +73,9 @@ public final class Messages {
     /** Where keys are looked up that this plugin does not have. */
     private final @Nullable Messages shared;
 
+    /** Of the core, for the texts of all plugins. */
+    private final PlayerTexts playerTexts;
+
     volatile Map<String, List<String>> texts = Map.of();
 
     /** The bundled texts of this plugin. */
@@ -95,20 +99,35 @@ public final class Messages {
      * @param shared the texts of the core, for all keys this plugin does not have itself
      */
     public Messages(Class<?> owner, Logger logger, @Nullable Path dataDirectory, Messages shared) {
-        this(owner, logger, dataDirectory, FILE_NAME, shared);
+        this(owner, logger, dataDirectory, FILE_NAME, shared, shared::shownTo);
+    }
+
+    /**
+     * The texts of the core itself.
+     *
+     * @param playerTexts also for the plugins that build on it
+     */
+    public Messages(Class<?> owner, Logger logger, @Nullable Path dataDirectory, PlayerTexts playerTexts) {
+        this(owner, logger, dataDirectory, FILE_NAME, null, playerTexts);
     }
 
     /** @param fileName the file in the folder, for plugins that share one */
     public Messages(Class<?> owner, Logger logger, @Nullable Path dataDirectory, String fileName) {
-        this(owner, logger, dataDirectory, fileName, null);
+        this(owner, logger, dataDirectory, fileName, null, (player, text) -> text);
     }
 
     private Messages(
-            Class<?> owner, Logger logger, @Nullable Path dataDirectory, String fileName, @Nullable Messages shared) {
+            Class<?> owner,
+            Logger logger,
+            @Nullable Path dataDirectory,
+            String fileName,
+            @Nullable Messages shared,
+            PlayerTexts playerTexts) {
         this.owner = owner;
         this.logger = logger;
         this.file = dataDirectory == null ? null : dataDirectory.resolve(fileName);
         this.shared = shared;
+        this.playerTexts = playerTexts;
     }
 
     /** Only the bundled texts, without a file in the plugin folder (tests). */
@@ -239,12 +258,21 @@ public final class Messages {
     }
 
     public void send(CommandSender receiver, String key, Object... replacements) {
-        receiver.sendMessage(text(key, replacements));
+        Component text = text(key, replacements);
+        receiver.sendMessage(receiver instanceof Player player ? shownTo(player, text) : text);
+    }
+
+    /**
+     * A text as this player can see it, with symbols his game has pictures for. {@link #send} and all menus do it by
+     * themselves; for a text that goes to a player in another way. On any thread.
+     */
+    public Component shownTo(Player player, Component text) {
+        return this.playerTexts.shownTo(player, text);
     }
 
     public void broadcast(String key, Object... replacements) {
         Component message = text(key, replacements);
-        Bukkit.getOnlinePlayers().forEach(player -> player.sendMessage(message));
+        Bukkit.getOnlinePlayers().forEach(player -> player.sendMessage(shownTo(player, message)));
     }
     // endregion
 }

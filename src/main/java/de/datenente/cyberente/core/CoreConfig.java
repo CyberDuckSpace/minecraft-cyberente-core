@@ -74,7 +74,6 @@ public final class CoreConfig extends BoundedConfig<CoreObject> implements Switc
 
     private static final String MONEY = "money.";
 
-    static final String DEFAULT_CURRENCY = "Space Coins";
     private static final int MAX_CURRENCY_LENGTH = 32;
     private static final int MAX_TOP_LIMIT = 50;
     private static final int MAX_REWARD = 1_000_000;
@@ -290,8 +289,10 @@ public final class CoreConfig extends BoundedConfig<CoreObject> implements Switc
 
     public MoneySettings getMoneySettings() {
         CoreObject.Money money = this.getStorage().getMoney();
+        String currency = currency(money.getCurrency());
         return new MoneySettings(
-                currency(money.getCurrency()),
+                currency,
+                money.getSymbol() == null ? MoneySettings.hasSymbol(currency) : money.getSymbol(),
                 bounded(MONEY + "startingBalance", money.getStartingBalance(), 0, MAX_REWARD),
                 bounded(MONEY + "dailyReward", money.getDailyReward(), 0, MAX_REWARD),
                 bounded(MONEY + "playtimeReward", money.getPlaytimeReward(), 0, MAX_REWARD),
@@ -302,8 +303,8 @@ public final class CoreConfig extends BoundedConfig<CoreObject> implements Switc
 
     private String currency(String name) {
         if (name != null && !name.isBlank() && name.length() <= MAX_CURRENCY_LENGTH) return name.trim();
-        warnOnce(MONEY + "currency", String.valueOf(name), "is no name, using " + DEFAULT_CURRENCY);
-        return DEFAULT_CURRENCY;
+        warnOnce(MONEY + "currency", String.valueOf(name), "is no name, using " + MoneySettings.SPACE_COINS);
+        return MoneySettings.SPACE_COINS;
     }
 
     /** {@code network}: the connection to the other servers. */

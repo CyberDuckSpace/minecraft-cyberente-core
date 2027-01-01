@@ -32,6 +32,7 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BooleanSupplier;
+import net.kyori.adventure.text.Component;
 import org.bukkit.command.CommandSender;
 import org.jspecify.annotations.Nullable;
 
@@ -226,6 +227,21 @@ public final class MoneyService {
     /** See {@link MoneySettings#formatBoth}, for balances somebody asks for. */
     public String formatBoth(long balance) {
         return this.settings.formatBoth(balance);
+    }
+
+    /** See {@link MoneySettings#text}: {@link #format} for what players see. */
+    public Component text(long amount) {
+        return this.settings.text(amount);
+    }
+
+    /** See {@link MoneySettings#textShort}: {@link #formatShort} for what players see. */
+    public Component textShort(long balance) {
+        return this.settings.textShort(balance);
+    }
+
+    /** See {@link MoneySettings#textBoth}: {@link #formatBoth} for what players see. */
+    public Component textBoth(long balance) {
+        return this.settings.textBoth(balance);
     }
 
     public MoneySettings getSettings() {

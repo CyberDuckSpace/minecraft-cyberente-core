@@ -31,6 +31,7 @@ import java.time.Instant;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import net.kyori.adventure.text.Component;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
@@ -60,7 +61,7 @@ final class CoinDesk {
     /** On the player's thread. @param mode whose money it is */
     void withdraw(Player player, PlayMode mode, long amount) {
         if (amount > CoinItems.MAX_AMOUNT) {
-            this.messages.send(player, "money.coin.limit", this.money.format(CoinItems.MAX_AMOUNT));
+            this.messages.send(player, "money.coin.limit", this.money.text(CoinItems.MAX_AMOUNT));
             return;
         }
         // Asked again when the item is handed out
@@ -80,14 +81,14 @@ final class CoinDesk {
                 this.messages.send(
                         player,
                         "money.coin.withdrawn",
-                        this.money.format(amount),
-                        this.money.formatShort(withdrawal.balance()));
+                        this.money.text(amount),
+                        this.money.textShort(withdrawal.balance()));
             case ACCOUNT -> {
                 if (this.modes.of(player).equals(mode)) this.messages.send(player, "money.coin.no-room");
                 else this.messages.send(player, "money.coin.left-mode", this.modes.name(mode));
             }
             case NOT_ENOUGH, ALREADY_GIVEN ->
-                this.messages.send(player, "money.not-enough", this.money.formatBoth(withdrawal.balance()));
+                this.messages.send(player, "money.not-enough", this.money.textBoth(withdrawal.balance()));
         }
     }
 
@@ -125,14 +126,14 @@ final class CoinDesk {
     }
 
     private void tell(Player player, Redemption redemption) {
-        String amount = this.money.format(redemption.amount());
+        Component amount = this.money.text(redemption.amount());
         switch (redemption.status()) {
             case PAID ->
                 this.messages.send(
                         player,
                         "money.coin.redeemed",
                         amount,
-                        this.money.formatShort(redemption.balance().amount()));
+                        this.money.textShort(redemption.balance().amount()));
             case ALREADY_YOURS -> this.messages.send(player, "money.coin.already-yours", amount);
             case COPY -> this.messages.send(player, "money.coin.copy");
             case OTHER_MODE ->
@@ -158,7 +159,7 @@ final class CoinDesk {
     /** After the join: money of items that got lost on their way. */
     void returnLost(Player player) {
         this.coins.returnLost(player.getUniqueId(), Instant.now()).thenAccept(amount -> {
-            if (amount > 0) this.messages.send(player, "money.coin.returned", this.money.format(amount));
+            if (amount > 0) this.messages.send(player, "money.coin.returned", this.money.text(amount));
         });
     }
 }
