@@ -25,12 +25,10 @@ package de.datenente.cyberente.utils.worlds;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import de.datenente.cyberente.utils.worlds.generators.LuckyBlockGenerator;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -38,13 +36,9 @@ class WorldTypesTest {
 
     final WorldTypes types = WorldTypes.bundled();
 
-    /** These ids are in worlds.json and bukkit.yml of existing servers. */
     @Test
-    void idsOfExistingWorldsStay() {
-        assertEquals(List.of("NONE", "LUCKY_BLOCK"), this.types.ids());
-        assertInstanceOf(
-                LuckyBlockGenerator.class,
-                this.types.find("lucky_block").orElseThrow().generator());
+    void theCoreHasOnlyTheVanillaTerrain() {
+        assertEquals(List.of("NONE"), this.types.ids());
     }
 
     @Test
