@@ -23,6 +23,8 @@
  */
 package de.datenente.cyberente.money;
 
+import de.datenente.cyberente.modes.PlayMode;
+
 /**
  * Keys of the money of this server in the database (ADR-074).
  *
@@ -30,6 +32,11 @@ package de.datenente.cyberente.money;
  * @param bank key of the bank, or of all money without a bank
  */
 public record MoneyScopes(String wallet, String bank) {
+
+    /** The keys of a mode; the main one has those from before there were modes. */
+    MoneyScopes in(PlayMode mode) {
+        return new MoneyScopes(this.wallet + mode.suffix(), this.bank + mode.suffix());
+    }
 
     /** The bank, or all money if there is no bank. */
     Purse account() {

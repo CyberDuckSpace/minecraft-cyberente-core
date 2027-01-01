@@ -33,7 +33,7 @@ import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The money of some players as last read from the database, for plugins that show it all the time, such as in a sidebar.
+ * The money some players have in the mode they are in, as last read from the database, for plugins that show it all the time, such as in a sidebar.
  * Reading happens only when asked to and in the background, never for {@link #text}.
  */
 public final class Balances {
@@ -67,7 +67,7 @@ public final class Balances {
                 this.money.get().filter(MoneyService::isAvailable).orElse(null);
         if (service == null || !this.asking.add(player)) return;
         // The money service logs what went wrong
-        service.balance(player).whenComplete((amount, error) -> {
+        service.of(player).balance(player).whenComplete((amount, error) -> {
             this.asking.remove(player);
             if (error == null) this.known.put(player, amount);
         });

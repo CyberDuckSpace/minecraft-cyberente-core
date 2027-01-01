@@ -114,7 +114,8 @@ final class MoneyChecks {
                 core.getMessages(),
                 core.getMenus(),
                 core.getAfkState(),
-                core.getPlayerNames());
+                core.getPlayerNames(),
+                core.getPlayModes());
     }
 
     static void failsWithoutDatabase(CyberEnteCore core) throws Exception {

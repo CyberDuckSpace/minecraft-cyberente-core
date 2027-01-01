@@ -23,6 +23,7 @@
  */
 package de.datenente.cyberente.money;
 
+import de.datenente.cyberente.modes.PlayMode;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
@@ -32,6 +33,7 @@ import org.jspecify.annotations.Nullable;
  * @param number of the item, random
  * @param reason for the log
  * @param key an item with a key is made only once on all servers
+ * @param mode whose money it is, now and when it is paid in
  * @param payer {@code null}: the money is new
  * @param owner who gets the item, {@code null} for nobody in particular
  */
@@ -40,6 +42,7 @@ record CoinIssue(
         long amount,
         String reason,
         String key,
+        PlayMode mode,
         @Nullable UUID payer,
         @Nullable UUID owner) {
 
@@ -54,12 +57,12 @@ record CoinIssue(
     }
 
     /** A player turns own money into an item. */
-    static CoinIssue withdraw(UUID player, long amount) {
-        return new CoinIssue(UUID.randomUUID(), amount, WITHDRAW, BookingRequest.newKey(), player, player);
+    static CoinIssue withdraw(PlayMode mode, UUID player, long amount) {
+        return new CoinIssue(UUID.randomUUID(), amount, WITHDRAW, BookingRequest.newKey(), mode, player, player);
     }
 
     /** The server pays. */
-    static CoinIssue gift(@Nullable UUID owner, long amount, String reason, String key) {
-        return new CoinIssue(UUID.randomUUID(), amount, reason, key, null, owner);
+    static CoinIssue gift(PlayMode mode, @Nullable UUID owner, long amount, String reason, String key) {
+        return new CoinIssue(UUID.randomUUID(), amount, reason, key, mode, null, owner);
     }
 }

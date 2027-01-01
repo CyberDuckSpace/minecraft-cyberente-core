@@ -39,11 +39,14 @@ final class AccountAnswers {
         this.messages = messages;
     }
 
-    /** @param then only if there is such a player */
-    void find(CommandSender sender, String name, Consumer<Account> then) {
+    /**
+     * @param money of the mode whose account it is
+     * @param then only if there is such a player
+     */
+    void find(CommandSender sender, MoneyService money, String name, Consumer<Account> then) {
         answer(
                 sender,
-                this.accounts.find(name),
+                this.accounts.find(money, name),
                 found -> found.ifPresentOrElse(then, () -> this.messages.send(sender, "stats.never-joined", name)));
     }
 

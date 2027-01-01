@@ -1,0 +1,73 @@
+# Spielmodi
+
+Ein Spielmodus ist ein Teil des Servers mit eigenen Inventaren und eigenem Geld, zum Beispiel ein Minigame. Alles andere (Freunde, Party,
+Einstellungen, Spielzeit …) ist in allen Modi gleich. Ohne eingetragenen Modus ist alles wie bisher, der ganze Server ist das **Hauptspiel**.
+
+## Einrichten
+
+Meist trägt ein Plugin seinen Modus selbst ein. Von Hand in `plugins/CyberEnte-Core/worlds.json`, gilt nach einem Neustart:
+
+```json
+"worldGroups": {
+  "lucky_block": ["lucky_islands"]
+},
+"modes": {
+  "lucky_block": ["lucky_block"]
+}
+```
+
+`modes` ist aufgebaut wie `sync` bei den [Servern](network.md#daten-teilen): links die ID des Modus, rechts seine Welt-Gruppen.
+
+- **ID:** `a-z`, `0-9`, `_`, bis 24 Zeichen, nicht `main`. Nie ändern: Das Geld hängt an ihr, nicht an der Welt. Eine neu erstellte Welt mit demselben
+  Namen behält also alles.
+- **Welten** gehören über ihre Gruppe zum Modus. Eine Gruppe hat ein Inventar und ist nur in einem Modus; steht sie in zweien, gilt der erste. Mehrere
+  Gruppen in einem Modus teilen das Geld, aber nicht das Inventar. Welten ohne Gruppe gehören immer zum Hauptspiel. Fehler stehen im Log.
+
+Die **Endertruhe** ist in allen Welt-Gruppen dieselbe. Außerhalb des Hauptspiels geht sie deshalb nicht auf, sonst kämen Items von einem Modus in den
+anderen. Lager, Handel und Portale eigener Plugins trennt Core nicht, darum muss sich das Plugin des Modus kümmern.
+
+## Wem welches Geld gehört
+
+Jeder Modus hat eigenes Geld und eine eigene [Bank](money.md#bank). Ein Spieler ist in dem Modus, dessen Items er gerade trägt: Inventar und Geld
+wechseln immer zusammen, auf Folia bis zu eine Sekunde nach der Welt.
+
+| Was | Modus |
+|---|---|
+| `/coins`, `/coins top`, `/bank`, Bank-NPC, `/coins withdraw` | der Modus, in dem man ist. Ein offenes Menü bleibt bei seinem Modus |
+| `/pay` | der Modus des Zahlers. Der Empfänger findet das Geld dort, auch wenn er woanders oder offline ist; beide bekommen dann einen Hinweis |
+| `/coins see`, `/coins admin` | der Modus dessen, der fragt. Konsole: Hauptspiel |
+| `/coins history` | alle Buchungen, bei anderen Modi steht der Name dabei |
+| Item mit Geld | der Modus, in dem es entstand. In einem anderen lässt es sich nicht einzahlen und behält seinen Wert |
+| `/give … cyberente:space_coin` | der Modus des Empfängers |
+| Startgeld, tägliche Belohnung, Spielzeit | jeder Modus zahlt selbst, sobald man ihn betritt |
+| Vault | mit Welt der Modus der Welt, sonst der des Spielers; offline das Hauptspiel |
+| Andere CyberEnte-Plugins | das Hauptspiel, wenn sie keinen Modus nennen |
+
+Wer während einer Buchung den Modus wechselt, beendet sie im alten: Ein abgehobenes Item kommt dann nicht mehr an, das Geld bleibt auf dem Konto.
+
+**Vault-Shops** in einem Modus nur mit Plugins, die die Welt mitgeben. Sonst bekommt ein Verkäufer, der offline oder woanders ist, das Geld im falschen Modus.
+
+## Speicherung
+
+Der Schlüssel in der Datenbank ist der des Servers oder der Gruppe, dahinter `/` und die ID des Modus: `group:bank/lucky_block`. Das Hauptspiel hat
+den Schlüssel ohne Zusatz, also alles von vor den Modi. Zwei Server mit gemeinsamer Bank und demselben Modus teilen auch dessen Bank. `money_log` und
+`money_coins` haben eine Spalte `playMode`, leer heißt Hauptspiel. Inventare liegen wie bisher unter ihrer Welt-Gruppe.
+
+Alle Server mit derselben Datenbank sollten diese Version von Core haben: Ältere zählen das Geld der Modi in `/coins top` mit und lösen ihre Items ein.
+
+## Für CyberEnte-Plugins
+
+```java
+// In onEnable, bei jedem Start: legt Welt-Gruppe und Modus an, falls sie fehlen
+PlayMode lucky = core.getPlayModes().register("lucky_block", "Lucky Block", List.of("lucky_islands"));
+
+core.getPlayModes().of(player);   // auch mit World; UUID und Spieler aus jedem Thread
+@EventHandler void on(PlayModeChangeEvent event) {}   // im Thread des Spielers, seine neuen Items sind schon da
+
+MoneyService money = core.getMoney().orElseThrow();   // Hauptspiel, egal wo der Spieler ist
+money.in(lucky).deposit(player, 50, "lucky block");
+money.of(player).withdraw(...);                       // der Modus, in dem er jetzt ist: einmal holen, bis zum Ende benutzen
+core.getCoins().orElseThrow().in(lucky).issue(50, "lucky block");
+```
+
+Ein Schlüssel einer Buchung gilt für alle Modi. Derselbe in einem anderen Modus ist ein Fehler, keine zweite Buchung.

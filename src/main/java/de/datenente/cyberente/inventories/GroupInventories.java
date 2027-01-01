@@ -28,6 +28,7 @@ import de.datenente.cyberente.hibernate.Databases;
 import de.datenente.cyberente.hibernate.database.GroupInventoryDatabase;
 import de.datenente.cyberente.hibernate.database.InventoryEditDatabase;
 import de.datenente.cyberente.messages.Messages;
+import de.datenente.cyberente.modes.PlayModes;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -53,7 +54,7 @@ import org.jspecify.annotations.Nullable;
 public final class GroupInventories {
 
     /** Group of all worlds without one. */
-    static final String DEFAULT_GROUP = "default";
+    public static final String DEFAULT_GROUP = "default";
 
     static final String FOLDER = "inventory";
 
@@ -74,6 +75,7 @@ public final class GroupInventories {
 
     private final TaskScheduler scheduler;
     private final WorldsConfig worldsConfig;
+    private final PlayModes modes;
     private final Messages messages;
     private final Logger logger;
     private final NamespacedKey groupKey;
@@ -100,9 +102,11 @@ public final class GroupInventories {
             Databases databases,
             TaskScheduler scheduler,
             WorldsConfig worldsConfig,
+            PlayModes modes,
             Messages messages) {
         this.scheduler = scheduler;
         this.worldsConfig = worldsConfig;
+        this.modes = modes;
         this.messages = messages;
         this.logger = logger;
         this.groupKey = new NamespacedKey(NAMESPACE, "inventory_group");
@@ -288,6 +292,7 @@ public final class GroupInventories {
     void quit(Player player) {
         PlayerSession session = this.sessions.remove(player.getUniqueId());
         if (session != null) this.copies.copy(player, session);
+        this.modes.forget(player.getUniqueId());
     }
 
     /**
@@ -308,6 +313,8 @@ public final class GroupInventories {
         if (!Objects.equals(before, session.group())) this.copies.copy(player, session);
         if (session.startLoading()) this.load(player, session);
         this.tell(player, session.news());
+        // Last: whoever hears of a new mode finds the right items
+        if (session.group() != null) this.modes.carries(player, session.group());
     }
 
     // region Emptying

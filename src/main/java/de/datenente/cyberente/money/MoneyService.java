@@ -23,6 +23,7 @@
  */
 package de.datenente.cyberente.money;
 
+import de.datenente.cyberente.modes.PlayMode;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -31,11 +32,16 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BooleanSupplier;
+import org.bukkit.command.CommandSender;
 import org.jspecify.annotations.Nullable;
 
 /**
  * The money of the players, for the CyberEnte plugins. Other plugins use Vault. All servers share it, unless there is a
  * bank ({@link MoneySettings#bank()}): then it is what the player has on this server, and only the bank is shared.
+ *
+ * <p>Each mode has its own money and its own bank ({@link PlayMode}). What {@code CyberEnteCore#getMoney} gives always means
+ * the main mode, wherever the player is. {@link #in} and {@link #of} give the same for another mode: ask once at the
+ * start and use that to the end, then everything is booked in one mode, even if the player leaves it meanwhile.
  *
  * <p>Everything runs in the database: the futures complete on its thread, so go back to the thread of the player before
  * you touch the world. They fail with a {@code DatabaseUnavailableException} if the database is gone; then nothing was
@@ -48,14 +54,49 @@ public final class MoneyService {
 
     private final MoneyDatabase database;
     private final MoneySettings settings;
+    private final PlayMode mode;
+    private final MoneyModes modes;
 
     /** Balances of the players on this server, for Vault. Only to show, never to decide on. */
     private final Map<UUID, Balance> online = new ConcurrentHashMap<>();
 
-    MoneyService(MoneyDatabase database, MoneySettings settings) {
+    MoneyService(MoneyDatabase database, MoneySettings settings, PlayMode mode, MoneyModes modes) {
         this.database = database;
         this.settings = settings;
+        this.mode = mode;
+        this.modes = modes;
     }
+
+    // region Modes
+    /** The mode whose money this is. */
+    public PlayMode mode() {
+        return this.mode;
+    }
+
+    /** The money of a mode. */
+    public MoneyService in(PlayMode mode) {
+        return this.modes.in(mode);
+    }
+
+    /** The money of the mode a player is in now; the main mode for the console. From any thread. */
+    public MoneyService of(CommandSender sender) {
+        return in(this.modes.players().of(sender));
+    }
+
+    /** Like {@link #of(CommandSender)}; the main mode for a player who is not here. */
+    public MoneyService of(UUID player) {
+        return in(this.modes.players().of(player));
+    }
+
+    /** The money of the mode a world belongs to. */
+    MoneyService ofWorld(String world) {
+        return in(this.modes.players().ofWorld(world));
+    }
+
+    MoneyDatabase database() {
+        return this.database;
+    }
+    // endregion
 
     // region Bookings
     /** Gives new money. A player without an account gets one. */
@@ -67,7 +108,7 @@ public final class MoneyService {
      * Gives new money at most once.
      *
      * @param reason for the log, e.g. {@code mission moon_crystal}
-     * @param key up to 150 ASCII characters without spaces, unique for all players and servers; start it with your
+     * @param key up to 150 ASCII characters without spaces, unique for all players, servers and modes; start it with your
      *     plugin and put the player into it, e.g. {@code space:mission:moon_crystal:3:<uuid>}
      */
     public CompletableFuture<Booking> deposit(UUID player, long amount, String reason, String key) {
@@ -167,7 +208,7 @@ public final class MoneyService {
         return this.database.find(name);
     }
 
-    /** The players with the most money, richest first; with a bank everything counts, also on other servers. */
+    /** The players with the most money in this mode, richest first; with a bank everything counts, also on other servers. */
     public CompletableFuture<List<Account>> top(int limit) {
         return this.database.top(limit);
     }
@@ -197,7 +238,7 @@ public final class MoneyService {
     }
     // endregion
 
-    // region Players on this server
+    // region Players in this mode
     /** The last known balance of a player on this server; at most a minute behind other servers. */
     Optional<Balance> cached(UUID player) {
         return Optional.ofNullable(this.online.get(player));

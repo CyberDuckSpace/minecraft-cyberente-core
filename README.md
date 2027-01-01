@@ -17,7 +17,7 @@ Core ersetzt CyberEnte-Extended. Die alte Jar kann danach weg.
 
 ## 📚 Mehr
 
-[Geld](docs/money.md) · [Server verbinden](docs/network.md) · [Party](docs/party.md) · [NPCs](docs/npc.md) · [Namen](docs/names.md) · [Whitelist](docs/whitelist.md) · [Formulare auf Bedrock](docs/bedrock.md) · [Menüs und gemeinsame Verträge](docs/menus.md) · [Konfiguration](https://github.com/CyberDuckSpace/minecraft-cyberente/blob/master/docs/configuration.md) ·
+[Geld](docs/money.md) · [Spielmodi](docs/modes.md) · [Server verbinden](docs/network.md) · [Party](docs/party.md) · [NPCs](docs/npc.md) · [Namen](docs/names.md) · [Whitelist](docs/whitelist.md) · [Formulare auf Bedrock](docs/bedrock.md) · [Menüs und gemeinsame Verträge](docs/menus.md) · [Konfiguration](https://github.com/CyberDuckSpace/minecraft-cyberente/blob/master/docs/configuration.md) ·
 [Wie alles zusammenhängt](https://github.com/CyberDuckSpace/minecraft-cyberente/blob/master/docs/architecture.md)
 
 ## 🧪 Selbst bauen

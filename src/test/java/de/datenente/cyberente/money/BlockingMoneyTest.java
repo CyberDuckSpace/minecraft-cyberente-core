@@ -65,21 +65,21 @@ class BlockingMoneyTest {
     @Test
     void anAnswerInTimeIsGiven() {
         this.answer.complete(DONE);
-        assertEquals(Optional.of(DONE), this.blocking.book(REQUEST));
+        assertEquals(Optional.of(DONE), this.blocking.book(this.money, REQUEST));
         assertTrue(this.blocking.isReady());
     }
 
     @Test
     void afterATimeoutTheBookingMayNotCommitAnyMore() {
-        assertEquals(Optional.empty(), this.blocking.book(REQUEST));
+        assertEquals(Optional.empty(), this.blocking.book(this.money, REQUEST));
         assertFalse(this.mayCommit.get().getAsBoolean());
     }
 
     @Test
     void afterATimeoutNobodyWaitsForAWhile() {
-        this.blocking.book(REQUEST);
+        this.blocking.book(this.money, REQUEST);
         assertFalse(this.blocking.isReady());
-        assertEquals(Optional.empty(), this.blocking.book(REQUEST));
+        assertEquals(Optional.empty(), this.blocking.book(this.money, REQUEST));
         assertEquals(Optional.empty(), this.blocking.read(() -> CompletableFuture.completedFuture(1)));
         verify(this.money, times(1)).book(any(), any());
     }
@@ -93,7 +93,7 @@ class BlockingMoneyTest {
             assertTrue(decision.getAsBoolean());
             return this.answer;
         });
-        assertEquals(Optional.empty(), this.blocking.book(REQUEST));
+        assertEquals(Optional.empty(), this.blocking.book(this.money, REQUEST));
         verify(this.money, never()).book(eq(REQUEST.reversed()), any());
         this.answer.complete(DONE);
         verify(this.money).book(eq(REQUEST.reversed()), any());
@@ -102,7 +102,7 @@ class BlockingMoneyTest {
     @Test
     void failuresAndAMissingDatabaseGiveNothing() {
         this.answer.completeExceptionally(new IllegalStateException());
-        assertEquals(Optional.empty(), this.blocking.book(REQUEST));
+        assertEquals(Optional.empty(), this.blocking.book(this.money, REQUEST));
         when(this.money.isAvailable()).thenReturn(false);
         assertEquals(Optional.empty(), this.blocking.read(() -> CompletableFuture.completedFuture(1)));
     }

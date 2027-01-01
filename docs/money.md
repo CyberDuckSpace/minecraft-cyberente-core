@@ -1,7 +1,7 @@
 # Geld
 
 Eine Währung für alle Server, die dieselbe Datenbank benutzen, auf Wunsch mit eigenem Geld je Server und einer
-gemeinsamen [Bank](#bank). Es gibt nur ganze Beträge, niemand kommt unter 0. Jede
+gemeinsamen [Bank](#bank). Auch jeder [Spielmodus](modes.md) hat eigenes Geld. Es gibt nur ganze Beträge, niemand kommt unter 0. Jede
 Buchung steht im Protokoll.
 
 ## Einstellungen
@@ -53,7 +53,7 @@ Server (Datenart `wallet`) gehört dem Server, mit `wallet` in einer Gruppe alle
   Servern fängt neu an.
 - **Ausschalten:** Es zählt wieder nur, was auf der Bank liegt. Das Geld der einzelnen Server bleibt gespeichert.
 - `/coins`, `/pay`, Belohnungen und Vault benutzen immer das Geld des Servers, auf dem man ist. `/coins top` zählt alles
-  zusammen.
+  zusammen, aber nur aus dem [Spielmodus](modes.md), in dem man ist.
 
 ## Geld als Item
 
@@ -121,7 +121,7 @@ installiert, benutzen auch andere Plugins (Shops, Jobs) dieses Geld. Auf Folia g
   zwei Sekunden. Danach werden sie 10 Sekunden lang sofort abgelehnt. Abgelehnt heißt: nichts gebucht.
 - **Anzeige:** Bucht ein anderer Server, kann der Kontostand bis zu eine Minute alt sein. Ausgeben lässt sich trotzdem nur,
   was da ist.
-- Keine Banken bei Vault, kein eigenes Geld pro Welt. Nur ein Plugin sollte Geld bei Vault anmelden.
+- Keine Banken bei Vault. Eine Welt hat das Geld ihres [Spielmodus](modes.md). Nur ein Plugin sollte Geld bei Vault anmelden.
 
 ## Protokoll
 
@@ -129,7 +129,7 @@ Tabelle `money_log` in der gemeinsamen Datenbank: `payer` zahlt, `receiver` beko
 `daily`, `playtime`, `pay`, `vault`, `add by …`, `remove by …`, `set by …`, `bank deposit`, `bank withdraw`, `coin withdraw`, `coin redeem`, `coin return`,
 `coin give by …`). Fehlt `payer`, ist das Geld neu oder kommt aus einem Item; fehlt `receiver`, ist es weg oder steckt in einem
 Item. Fehlen beide, hat der Server ein Item mit neuem Geld ausgegeben.
-Rückbuchungen beginnen mit `undo:`. Bei der Bank ist der Spieler beides, `server` sagt, um wessen Geld es geht. Tabellen: `money_wallets` (Geld je Server),
+Rückbuchungen beginnen mit `undo:`. Bei der Bank ist der Spieler beides, `server` und `playMode` ([Spielmodus](modes.md)) sagen, um wessen Geld es geht. Tabellen: `money_wallets` (Geld je Server),
 `money_accounts` (Bank, ohne Bank das ganze Geld), `money_coins` (jedes Item mit Geld: Nummer, Betrag, Grund, für wen, wann und von
 wem eingezahlt).
 

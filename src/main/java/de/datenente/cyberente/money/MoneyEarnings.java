@@ -23,6 +23,7 @@
  */
 package de.datenente.cyberente.money;
 
+import de.datenente.cyberente.modes.PlayMode;
 import de.datenente.cyberente.utils.TimeFormat;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -33,9 +34,9 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Money that comes by itself: starting balance, daily reward and playtime. Starting balance and daily reward have a
+ * Money that comes by itself in one mode: starting balance, daily reward and playtime. Starting balance and daily reward have a
  * fixed key per player (and day), the minutes of playtime are in the database. So a restart never pays twice, and
- * a second server only if each has its own money ({@link MoneySettings#bank()}).
+ * a second server only if each has its own money ({@link MoneySettings#bank()}). Each mode pays for the time in it.
  */
 final class MoneyEarnings {
 
@@ -53,10 +54,10 @@ final class MoneyEarnings {
 
     private final Notice notice;
 
-    /** With a bank every server pays itself. */
+    /** With a bank every server pays itself, and every mode always does. */
     private final String keyPrefix;
 
-    /** The day for which a player on this server has everything, so the database is only asked once. */
+    /** The day for which a player in this mode has everything, so the database is only asked once. */
     private final Map<UUID, LocalDate> settled = new ConcurrentHashMap<>();
 
     /** @param server name of this server */
@@ -64,7 +65,8 @@ final class MoneyEarnings {
         this.money = money;
         this.database = database;
         this.settings = money.getSettings();
-        this.keyPrefix = this.settings.bank() ? server + ":" : "";
+        PlayMode mode = money.mode();
+        this.keyPrefix = (this.settings.bank() ? server + ":" : "") + (mode.isMain() ? "" : mode.suffix() + ":");
         this.clock = clock;
         this.notice = notice;
     }
@@ -108,7 +110,7 @@ final class MoneyEarnings {
      * Once a minute: counts playtime, pays what is due, also the daily reward after midnight or after the database was
      * gone.
      *
-     * @param online everybody on this server
+     * @param online everybody in this mode
      * @param active those who are not AFK, with their names
      */
     void minute(Collection<UUID> online, Map<UUID, String> active) {

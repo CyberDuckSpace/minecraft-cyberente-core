@@ -25,6 +25,7 @@ package de.datenente.cyberente.money;
 
 import de.datenente.cyberente.messages.ChatList;
 import de.datenente.cyberente.messages.Messages;
+import de.datenente.cyberente.modes.PlayModes;
 import de.datenente.cyberente.network.ServerNames;
 import de.datenente.cyberente.utils.TimeFormat;
 import java.time.Instant;
@@ -41,12 +42,14 @@ final class HistoryView {
 
     private final MoneySettings settings;
     private final BookingTexts texts;
+    private final PlayModes modes;
     private final Messages messages;
     private final ChatList list;
 
-    HistoryView(MoneySettings settings, BookingTexts texts, Messages messages) {
+    HistoryView(MoneySettings settings, BookingTexts texts, PlayModes modes, Messages messages) {
         this.settings = settings;
         this.texts = texts;
+        this.modes = modes;
         this.messages = messages;
         this.list = new ChatList(messages);
     }
@@ -76,7 +79,7 @@ final class HistoryView {
         Component details = this.messages.text(
                 "money.history.details",
                 TimeFormat.dateTime(entry.created()),
-                ServerNames.shown(entry.server()),
+                place(entry),
                 this.settings.format(entry.amount()),
                 entry.balance() == null ? NO_BALANCE : this.settings.formatBoth(entry.balance()));
         if (entry.onBank() == null) return details;
@@ -106,11 +109,18 @@ final class HistoryView {
                 time);
     }
 
-    /** With a bank every server has its own money, so the balance belongs to one of them. */
-    private Component afterwards(HistoryEntry entry, String balance, @Nullable String bank) {
+    /** The server, with the mode unless it is the main one. */
+    private String place(HistoryEntry entry) {
         String server = ServerNames.shown(entry.server());
-        if (bank != null) return this.messages.text("money.history.after-bank", balance, server, bank);
-        if (this.settings.bank()) return this.messages.text("money.history.after-server", balance, server);
+        return entry.mode() == null ? server : server + " (" + this.modes.name(entry.mode()) + ")";
+    }
+
+    /** With a bank every server has its own money and every mode always has, so the balance belongs to one of them. */
+    private Component afterwards(HistoryEntry entry, String balance, @Nullable String bank) {
+        if (bank != null) return this.messages.text("money.history.after-bank", balance, place(entry), bank);
+        if (this.settings.bank() || entry.mode() != null) {
+            return this.messages.text("money.history.after-server", balance, place(entry));
+        }
         return this.messages.text("money.history.after", balance);
     }
 }

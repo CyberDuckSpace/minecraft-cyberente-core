@@ -25,7 +25,9 @@ package de.datenente.cyberente.configuration.mappings;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.Setter;
@@ -46,6 +48,9 @@ public class WorldsObject {
     List<String> randomRecipes = new ArrayList<>();
 
     HashMap<String, List<String>> worldGroups = new HashMap<>();
+
+    /** Id of a mode → its world groups, built like {@code sync} of the servers, see {@code PlayModes}. */
+    Map<String, List<String>> modes = new LinkedHashMap<>();
     // Settings (feature switches, flag limits, restart mode) are in config.json since 3.8.0 (PluginConfig); the old
     // keys and an old "updater" key are ignored here and removed on the next save.
 

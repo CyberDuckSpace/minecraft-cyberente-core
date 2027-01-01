@@ -55,6 +55,7 @@ class VaultEconomyTest {
     void answers() {
         when(this.anna.getUniqueId()).thenReturn(ANNA);
         when(this.money.isAvailable()).thenReturn(true);
+        when(this.money.of(ANNA)).thenReturn(this.money);
         when(this.money.cached(ANNA)).thenReturn(Optional.of(new Balance(20, 1)));
     }
 
@@ -69,6 +70,21 @@ class VaultEconomyTest {
         assertTrue(this.vault.has(this.anna, 20));
         assertFalse(this.vault.has(this.anna, 20.5));
         verify(this.money, never()).balance(any());
+    }
+
+    @Test
+    void aWorldHasTheBalanceOfItsMode() {
+        MoneyService lucky = mock(MoneyService.class);
+        when(this.money.ofWorld("islands")).thenReturn(lucky);
+        when(lucky.cached(ANNA)).thenReturn(Optional.of(new Balance(3, 1)));
+        when(lucky.book(any(), any()))
+                .thenReturn(
+                        CompletableFuture.completedFuture(new Booking(Booking.Status.BOOKED, new Balance(1, 2), null)));
+        assertEquals(3, this.vault.getBalance(this.anna, "islands"));
+        assertFalse(this.vault.has(this.anna, "islands", 4));
+        assertEquals(1, this.vault.withdrawPlayer(this.anna, "islands", 2).balance);
+        assertEquals(20, this.vault.getBalance(this.anna));
+        verify(this.money, never()).book(any(), any());
     }
 
     @Test

@@ -28,6 +28,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import de.datenente.cyberente.messages.Messages;
+import de.datenente.cyberente.modes.PlayMode;
+import de.datenente.cyberente.modes.PlayModes;
 import de.datenente.cyberente.names.PlayerNames;
 import java.time.Duration;
 import java.time.Instant;
@@ -122,17 +124,29 @@ class HistoryViewTest {
         HistoryEntry daily = entry(true, "daily", null, null);
         assertTrue(plain(view(true).shortRow(daily, NOW)).contains("danach 12,3k auf Space"));
         HistoryEntry move =
-                new HistoryEntry(false, 1_500, 12_345L, 2_000L, "bank deposit", "space", CREATED, null, null);
+                new HistoryEntry(false, 1_500, 12_345L, 2_000L, "bank deposit", "space", null, CREATED, null, null);
         String line = plain(view(true).shortRow(move, NOW));
         assertTrue(line.startsWith("\u22121,5k Auf die Bank gebracht \u00B7 danach 12,3k auf Space, Bank 2k"), line);
         assertTrue(plain(view(true).details(move)).contains("Auf der Bank: 2k"));
+    }
+
+    @Test
+    void anotherModeIsNamed() {
+        HistoryEntry daily = new HistoryEntry(
+                true, 1_500, 12_345L, null, "daily", "space", new PlayMode("lucky_block"), CREATED, null, null);
+        assertTrue(plain(view(false).shortRow(daily, NOW)).contains("danach 12,3k auf Space (lucky_block)"));
+        assertTrue(plain(view(false).details(daily)).startsWith("28.12.2026, 18:05 auf Space (lucky_block)"));
     }
     // endregion
 
     // region Helpers
     private HistoryView view(boolean bank) {
         MoneySettings settings = new MoneySettings("Space Coins", 100, 10, 5, 30, bank, 10);
-        return new HistoryView(settings, this.texts, this.messages);
+        return new HistoryView(
+                settings,
+                this.texts,
+                new PlayModes(Logger.getLogger(HistoryViewTest.class.getName()), this.messages),
+                this.messages);
     }
 
     private List<Component> lines(int page, int pages, HistoryEntry entry) {
@@ -144,7 +158,7 @@ class HistoryViewTest {
     }
 
     private static HistoryEntry entry(boolean incoming, String reason, @Nullable UUID other, @Nullable String name) {
-        return new HistoryEntry(incoming, 1_500, 12_345L, null, reason, "space", CREATED, other, name);
+        return new HistoryEntry(incoming, 1_500, 12_345L, null, reason, "space", null, CREATED, other, name);
     }
 
     private String in(String reason) {

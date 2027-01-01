@@ -161,10 +161,11 @@ final class CoinsCommand extends Command implements TreeCommand {
             this.usage(sender);
             return;
         }
-        this.answers.answer(sender, this.money.balance(player.getUniqueId()), balance -> {
+        MoneyService money = this.money.of(player);
+        this.answers.answer(sender, money.balance(player.getUniqueId()), balance -> {
             Runnable hints = () -> sender.sendMessage(this.hints(player));
             if (this.hasBank()) {
-                this.showWithBank(sender, "money.own.bank", player.getUniqueId(), balance, hints);
+                this.showWithBank(sender, money, "money.own.bank", player.getUniqueId(), balance, hints);
                 return;
             }
             this.messages.send(sender, "money.own", this.money.formatBoth(balance));
@@ -189,8 +190,14 @@ final class CoinsCommand extends Command implements TreeCommand {
      * @param before values of the text in front of the balances
      */
     private void showWithBank(
-            CommandSender sender, String messageKey, UUID player, long balance, Runnable then, Object... before) {
-        this.answers.answer(sender, this.money.onBank(player), bank -> {
+            CommandSender sender,
+            MoneyService money,
+            String messageKey,
+            UUID player,
+            long balance,
+            Runnable then,
+            Object... before) {
+        this.answers.answer(sender, money.onBank(player), bank -> {
             List<Object> values = new ArrayList<>(List.of(before));
             values.add(this.money.formatBoth(balance));
             values.add(this.money.formatBoth(bank));
@@ -208,10 +215,17 @@ final class CoinsCommand extends Command implements TreeCommand {
             this.messages.send(sender, "money.own-only");
             return;
         }
-        this.answers.find(sender, name, account -> {
+        MoneyService money = this.money.of(sender);
+        this.answers.find(sender, money, name, account -> {
             if (this.hasBank()) {
                 this.showWithBank(
-                        sender, "money.other.bank", account.player(), account.balance(), () -> {}, name(account));
+                        sender,
+                        money,
+                        "money.other.bank",
+                        account.player(),
+                        account.balance(),
+                        () -> {},
+                        name(account));
             } else {
                 this.messages.send(sender, "money.other", name(account), this.money.formatBoth(account.balance()));
             }
@@ -222,6 +236,7 @@ final class CoinsCommand extends Command implements TreeCommand {
         return this.names.of(account.player(), account.name());
     }
 
+    /** Of the mode the sender is in. */
     private void showTop(CommandSender sender) {
         if (!sender.hasPermission(TOP_PERMISSION)) {
             this.messages.send(sender, "common.no-permission");
@@ -229,7 +244,7 @@ final class CoinsCommand extends Command implements TreeCommand {
         }
         this.answers.answer(
                 sender,
-                this.money.top(this.money.getSettings().topLimit()),
+                this.money.of(sender).top(this.money.getSettings().topLimit()),
                 accounts -> this.showTop(sender, accounts));
     }
 

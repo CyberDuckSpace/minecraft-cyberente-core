@@ -24,6 +24,7 @@
 package de.datenente.cyberente.money;
 
 import de.datenente.cyberente.hibernate.PluginDatabase;
+import de.datenente.cyberente.modes.PlayMode;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
@@ -39,7 +40,7 @@ import org.hibernate.Session;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Accounts and log in the database all servers share. Every booking is one transaction: the log entry with its unique
+ * Accounts and log of one mode in the database all servers share. Every booking is one transaction: the log entry with its unique
  * key comes first, then one conditional UPDATE per {@link Purse}. The database decides whether there is enough money, never a
  * value read before, so any number of servers can book at the same time.
  */
@@ -60,18 +61,20 @@ final class MoneyDatabase {
     private final Purse account;
 
     private final boolean bank;
+    private final PlayMode mode;
 
     /**
      * @param server name of this server, for the log
-     * @param scopes where the money of this server is
+     * @param scopes where the money of this server is, in the main mode
      * @param bank whether each server has its own wallets
      */
-    MoneyDatabase(PluginDatabase database, String server, MoneyScopes scopes, boolean bank) {
+    MoneyDatabase(PluginDatabase database, String server, MoneyScopes scopes, boolean bank, PlayMode mode) {
         this.transactions = new MoneyTransactions(database);
-        this.log = new MoneyLog(server);
+        this.log = new MoneyLog(server, mode);
         this.bank = bank;
-        this.account = scopes.account();
-        this.purse = scopes.purse(bank);
+        this.mode = mode;
+        this.account = scopes.in(mode).account();
+        this.purse = scopes.in(mode).purse(bank);
     }
 
     static Class<?>[] entities(boolean bank) {
@@ -173,7 +176,7 @@ final class MoneyDatabase {
     }
 
     /** @param payerPurse where the money of the payer is, {@code receiverPurse} that of the receiver */
-    private static Booking repeated(
+    private Booking repeated(
             Session session,
             @Nullable String payer,
             @Nullable String receiver,
@@ -186,6 +189,9 @@ final class MoneyDatabase {
                 .getSingleResult();
         if (!Objects.equals(first.getPayer(), payer) || !Objects.equals(first.getReceiver(), receiver)) {
             throw new IllegalArgumentException("Booking key " + key + " was used for other players");
+        }
+        if (!Objects.equals(first.getPlayMode(), this.mode.stored())) {
+            throw new IllegalArgumentException("Booking key " + key + " was used in another mode");
         }
         return new Booking(
                 Booking.Status.ALREADY_BOOKED,
@@ -246,10 +252,12 @@ final class MoneyDatabase {
         return new Account(account.player(), account.name(), balance);
     }
 
-    /** With a bank all money of a player counts: that on the bank and in every wallet. */
+    /** With a bank all money a player has in this mode counts: that on the bank and in the wallets of all servers. */
     CompletableFuture<List<Account>> top(int limit) {
         String wallets = this.bank
-                ? " + COALESCE((SELECT SUM(w.balance) FROM money_wallets w WHERE w.playerUuid = a.playerUuid), 0)"
+                ? " + COALESCE((SELECT SUM(w.balance) FROM money_wallets w WHERE w.playerUuid = a.playerUuid"
+                        + " AND SUBSTRING(w.scope, LOCATE('" + PlayMode.SEPARATOR + "', CONCAT(w.scope, '"
+                        + PlayMode.SEPARATOR + "'))) = '" + this.mode.suffix() + "'), 0)"
                 : "";
         return run(
                 "load the richest players",

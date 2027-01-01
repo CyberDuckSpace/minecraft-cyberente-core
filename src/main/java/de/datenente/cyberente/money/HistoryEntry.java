@@ -23,6 +23,7 @@
  */
 package de.datenente.cyberente.money;
 
+import de.datenente.cyberente.modes.PlayMode;
 import java.time.Instant;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -35,6 +36,7 @@ import org.jspecify.annotations.Nullable;
  * @param onBank what was on the bank afterwards, only for money that went there or came from there
  * @param reason as it is in the log
  * @param server where it was booked
+ * @param mode where it was booked, {@code null} for the main mode
  * @param other who got or gave the money, {@code null} for the server
  * @param otherName last known name of {@code other}
  */
@@ -45,6 +47,7 @@ record HistoryEntry(
         @Nullable Long onBank,
         String reason,
         String server,
+        @Nullable PlayMode mode,
         Instant created,
         @Nullable UUID other,
         @Nullable String otherName) {}

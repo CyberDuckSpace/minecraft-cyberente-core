@@ -23,6 +23,7 @@
  */
 package de.datenente.cyberente.money;
 
+import de.datenente.cyberente.modes.PlayMode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -77,6 +78,10 @@ public class SQLMoneyBooking {
     /** Name of the server in {@code config.json}. */
     @Column(nullable = false, length = 32)
     private String server;
+
+    /** See {@link PlayMode#stored()}. */
+    @Column(length = PlayMode.ID_LENGTH)
+    private String playMode;
 
     @Column(nullable = false)
     private Instant created;

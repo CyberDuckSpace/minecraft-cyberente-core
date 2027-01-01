@@ -49,6 +49,7 @@ class BalancesTest {
     @BeforeEach
     void theDatabaseIsThere() {
         when(this.money.isAvailable()).thenReturn(true);
+        when(this.money.of(PLAYER)).thenReturn(this.money);
         when(this.money.formatShort(5)).thenReturn("5 Space Coins");
     }
 
@@ -88,6 +89,16 @@ class BalancesTest {
         when(this.money.isAvailable()).thenReturn(false);
         this.balances.read(PLAYER);
         verify(this.money, times(2)).balance(PLAYER);
+    }
+
+    @Test
+    void theMoneyOfTheModeThePlayerIsInCounts() {
+        MoneyService lucky = mock();
+        when(this.money.of(PLAYER)).thenReturn(lucky);
+        when(lucky.balance(PLAYER)).thenReturn(CompletableFuture.completedFuture(5L));
+        this.balances.read(PLAYER);
+        assertEquals("5 Space Coins", this.balances.text(PLAYER));
+        verify(this.money, never()).balance(any());
     }
 
     @Test

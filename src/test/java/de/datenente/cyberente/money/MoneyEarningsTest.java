@@ -34,6 +34,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import de.datenente.cyberente.modes.PlayMode;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -67,6 +68,7 @@ class MoneyEarningsTest {
     @BeforeEach
     void answers() {
         when(this.money.isAvailable()).thenReturn(true);
+        when(this.money.mode()).thenReturn(PlayMode.MAIN);
         when(this.money.open(any(), anyString())).thenReturn(CompletableFuture.completedFuture(null));
         when(this.money.remember(any())).thenReturn(CompletableFuture.completedFuture(null));
         when(this.money.deposit(any(), anyLong(), anyString(), anyString())).thenAnswer(call -> {
@@ -98,6 +100,19 @@ class MoneyEarningsTest {
         MoneyEarnings earnings = earnings(new MoneySettings("Coins", 100, 10, 0, 30, true, 10));
         earnings.greet(ANNA, "Anna");
         assertEquals(Set.of("start:one:" + ANNA, "daily:2026-12-26:one:" + ANNA), Set.copyOf(this.keys));
+    }
+
+    @Test
+    void everyModePaysItself() {
+        when(this.money.mode()).thenReturn(new PlayMode("lucky_block"));
+        earnings(new MoneySettings("Coins", 100, 10, 0, 30, true, 10)).greet(ANNA, "Anna");
+        earnings(new MoneySettings("Coins", 100, 0, 0, 30, false, 10)).greet(ANNA, "Anna");
+        assertEquals(
+                Set.of(
+                        "start:one:/lucky_block:" + ANNA,
+                        "daily:2026-12-26:one:/lucky_block:" + ANNA,
+                        "start:/lucky_block:" + ANNA),
+                Set.copyOf(this.keys));
     }
 
     @Test

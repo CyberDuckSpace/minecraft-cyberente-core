@@ -49,7 +49,8 @@ import org.jspecify.annotations.Nullable;
  *       a display: the withdrawal itself is decided by the database.
  *   <li>Balances of other players are read from the database with the same limit. Without an answer they are 0.
  *   <li>Only whole amounts; others are refused instead of rounded. An amount of 0 is a success without a booking.
- *   <li>No banks, and one balance for all worlds.
+ *   <li>No banks. Each {@code PlayMode} has its own balance: with a world that of its mode, else the mode the player is in,
+ *       and the main mode for who is not here.
  * </ul>
  */
 final class VaultEconomy implements Economy {
@@ -103,24 +104,33 @@ final class VaultEconomy implements Economy {
     // endregion
 
     // region Accounts
-    private boolean hasAccount(@Nullable UUID player) {
+    /** @param world {@code null} for the one the player is in */
+    private MoneyService money(UUID player, @Nullable String world) {
+        return world == null ? this.money.of(player) : this.money.ofWorld(world);
+    }
+
+    private boolean hasAccount(@Nullable UUID player, @Nullable String world) {
         if (player == null) return false;
-        if (this.money.cached(player).isPresent()) return true;
-        return this.blocking.read(() -> this.money.hasAccount(player)).orElse(false);
+        MoneyService money = money(player, world);
+        if (money.cached(player).isPresent()) return true;
+        return this.blocking.read(() -> money.hasAccount(player)).orElse(false);
     }
 
-    private double balance(@Nullable UUID player) {
-        if (player == null) return 0;
-        Optional<Balance> cached = this.money.cached(player);
+    private double balance(@Nullable UUID player, @Nullable String world) {
+        return player == null ? 0 : this.balance(player, money(player, world));
+    }
+
+    private double balance(UUID player, MoneyService money) {
+        Optional<Balance> cached = money.cached(player);
         if (cached.isPresent()) return cached.get().amount();
-        return this.blocking.read(() -> this.money.balance(player)).orElse(0L);
+        return this.blocking.read(() -> money.balance(player)).orElse(0L);
     }
 
-    private boolean create(@Nullable UUID player, @Nullable String name) {
+    private boolean create(@Nullable UUID player, @Nullable String name, @Nullable String world) {
         if (player == null || name == null) return false;
-        return this.hasAccount(player)
+        return this.hasAccount(player, world)
                 || this.blocking
-                        .read(() -> this.money.open(player, name).thenApply(opened -> true))
+                        .read(() -> money(player, world).open(player, name).thenApply(opened -> true))
                         .orElse(false);
     }
 
@@ -137,12 +147,12 @@ final class VaultEconomy implements Economy {
 
     @Override
     public boolean hasAccount(OfflinePlayer player) {
-        return this.hasAccount(player.getUniqueId());
+        return this.hasAccount(player, null);
     }
 
     @Override
     public double getBalance(OfflinePlayer player) {
-        return this.balance(player.getUniqueId());
+        return this.getBalance(player, null);
     }
 
     @Override
@@ -152,29 +162,32 @@ final class VaultEconomy implements Economy {
 
     @Override
     public boolean createPlayerAccount(OfflinePlayer player) {
-        return this.create(player.getUniqueId(), player.getName());
+        return this.createPlayerAccount(player, null);
     }
     // endregion
 
     // region Bookings
     @Override
     public EconomyResponse withdrawPlayer(OfflinePlayer player, double amount) {
-        return this.withdraw(player.getUniqueId(), amount);
+        return this.withdrawPlayer(player, null, amount);
     }
 
     @Override
     public EconomyResponse depositPlayer(OfflinePlayer player, double amount) {
-        return this.deposit(player.getUniqueId(), amount);
+        return this.depositPlayer(player, null, amount);
     }
 
-    private EconomyResponse withdraw(@Nullable UUID player, double amount) {
+    private EconomyResponse withdraw(@Nullable UUID player, @Nullable String world, double amount) {
         return this.book(
-                player, amount, whole -> BookingRequest.withdraw(player, whole, REASON, BookingRequest.newKey()));
+                player,
+                world,
+                amount,
+                whole -> BookingRequest.withdraw(player, whole, REASON, BookingRequest.newKey()));
     }
 
-    private EconomyResponse deposit(@Nullable UUID player, double amount) {
+    private EconomyResponse deposit(@Nullable UUID player, @Nullable String world, double amount) {
         return this.book(
-                player, amount, whole -> BookingRequest.deposit(player, whole, REASON, BookingRequest.newKey()));
+                player, world, amount, whole -> BookingRequest.deposit(player, whole, REASON, BookingRequest.newKey()));
     }
 
     /** Makes the request for a checked amount. */
@@ -183,12 +196,15 @@ final class VaultEconomy implements Economy {
         BookingRequest of(long amount);
     }
 
-    private EconomyResponse book(@Nullable UUID player, double amount, Request request) {
+    private EconomyResponse book(@Nullable UUID player, @Nullable String world, double amount, Request request) {
         if (player == null) return failure(0, NO_PLAYER);
+        // Once: the booking and the balance are of the same mode
+        MoneyService money = money(player, world);
         OptionalLong whole = Amounts.whole(amount);
-        if (whole.isEmpty()) return failure(this.balance(player), NO_WHOLE_NUMBER);
-        if (whole.getAsLong() == 0) return new EconomyResponse(0, this.balance(player), ResponseType.SUCCESS, null);
-        Optional<Booking> booking = this.blocking.book(request.of(whole.getAsLong()));
+        if (whole.isEmpty()) return failure(this.balance(player, money), NO_WHOLE_NUMBER);
+        if (whole.getAsLong() == 0)
+            return new EconomyResponse(0, this.balance(player, money), ResponseType.SUCCESS, null);
+        Optional<Booking> booking = this.blocking.book(money, request.of(whole.getAsLong()));
         if (booking.isEmpty()) return failure(0, NO_DATABASE);
         long balance = booking.get().balance();
         if (!booking.get().isDone())
@@ -205,13 +221,13 @@ final class VaultEconomy implements Economy {
     @Override
     @Deprecated
     public boolean hasAccount(String playerName) {
-        return this.hasAccount(this.player(playerName));
+        return this.hasAccount(this.player(playerName), null);
     }
 
     @Override
     @Deprecated
     public double getBalance(String playerName) {
-        return this.balance(this.player(playerName));
+        return this.balance(this.player(playerName), (String) null);
     }
 
     @Override
@@ -223,87 +239,87 @@ final class VaultEconomy implements Economy {
     @Override
     @Deprecated
     public EconomyResponse withdrawPlayer(String playerName, double amount) {
-        return this.withdraw(this.player(playerName), amount);
+        return this.withdraw(this.player(playerName), null, amount);
     }
 
     @Override
     @Deprecated
     public EconomyResponse depositPlayer(String playerName, double amount) {
-        return this.deposit(this.player(playerName), amount);
+        return this.deposit(this.player(playerName), null, amount);
     }
 
     @Override
     @Deprecated
     public boolean createPlayerAccount(String playerName) {
-        return this.create(this.player(playerName), playerName);
+        return this.create(this.player(playerName), playerName, null);
     }
     // endregion
 
-    // region Per world: the same balance everywhere
+    // region Per world: the balance of its mode
     @Override
     @Deprecated
     public boolean hasAccount(String playerName, String worldName) {
-        return this.hasAccount(playerName);
+        return this.hasAccount(this.player(playerName), worldName);
     }
 
     @Override
     public boolean hasAccount(OfflinePlayer player, String worldName) {
-        return this.hasAccount(player);
+        return this.hasAccount(player.getUniqueId(), worldName);
     }
 
     @Override
     @Deprecated
     public double getBalance(String playerName, String world) {
-        return this.getBalance(playerName);
+        return this.balance(this.player(playerName), world);
     }
 
     @Override
     public double getBalance(OfflinePlayer player, String world) {
-        return this.getBalance(player);
+        return this.balance(player.getUniqueId(), world);
     }
 
     @Override
     @Deprecated
     public boolean has(String playerName, String worldName, double amount) {
-        return this.has(playerName, amount);
+        return this.getBalance(playerName, worldName) >= amount;
     }
 
     @Override
     public boolean has(OfflinePlayer player, String worldName, double amount) {
-        return this.has(player, amount);
+        return this.getBalance(player, worldName) >= amount;
     }
 
     @Override
     @Deprecated
     public EconomyResponse withdrawPlayer(String playerName, String worldName, double amount) {
-        return this.withdrawPlayer(playerName, amount);
+        return this.withdraw(this.player(playerName), worldName, amount);
     }
 
     @Override
     public EconomyResponse withdrawPlayer(OfflinePlayer player, String worldName, double amount) {
-        return this.withdrawPlayer(player, amount);
+        return this.withdraw(player.getUniqueId(), worldName, amount);
     }
 
     @Override
     @Deprecated
     public EconomyResponse depositPlayer(String playerName, String worldName, double amount) {
-        return this.depositPlayer(playerName, amount);
+        return this.deposit(this.player(playerName), worldName, amount);
     }
 
     @Override
     public EconomyResponse depositPlayer(OfflinePlayer player, String worldName, double amount) {
-        return this.depositPlayer(player, amount);
+        return this.deposit(player.getUniqueId(), worldName, amount);
     }
 
     @Override
     @Deprecated
     public boolean createPlayerAccount(String playerName, String worldName) {
-        return this.createPlayerAccount(playerName);
+        return this.create(this.player(playerName), playerName, worldName);
     }
 
     @Override
     public boolean createPlayerAccount(OfflinePlayer player, String worldName) {
-        return this.createPlayerAccount(player);
+        return this.create(player.getUniqueId(), player.getName(), worldName);
     }
     // endregion
 

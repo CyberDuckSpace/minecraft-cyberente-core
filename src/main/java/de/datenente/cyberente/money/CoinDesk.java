@@ -24,6 +24,8 @@
 package de.datenente.cyberente.money;
 
 import de.datenente.cyberente.messages.Messages;
+import de.datenente.cyberente.modes.PlayMode;
+import de.datenente.cyberente.modes.PlayModes;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import java.time.Instant;
 import java.util.Set;
@@ -40,21 +42,23 @@ final class CoinDesk {
 
     private final CoinItems coins;
     private final MoneyService money;
+    private final PlayModes modes;
     private final TaskScheduler scheduler;
     private final Messages messages;
 
     /** Items being paid in: a second click waits for the first one. */
     private final Set<UUID> redeeming = ConcurrentHashMap.newKeySet();
 
-    CoinDesk(CoinItems coins, MoneyService money, TaskScheduler scheduler, Messages messages) {
+    CoinDesk(CoinItems coins, MoneyService money, PlayModes modes, TaskScheduler scheduler, Messages messages) {
         this.coins = coins;
         this.money = money;
+        this.modes = modes;
         this.scheduler = scheduler;
         this.messages = messages;
     }
 
-    /** On the player's thread. */
-    void withdraw(Player player, long amount) {
+    /** On the player's thread. @param mode whose money it is */
+    void withdraw(Player player, PlayMode mode, long amount) {
         if (amount > CoinItems.MAX_AMOUNT) {
             this.messages.send(player, "money.coin.limit", this.money.format(CoinItems.MAX_AMOUNT));
             return;
@@ -64,13 +68,13 @@ final class CoinDesk {
             this.messages.send(player, "money.coin.no-room");
             return;
         }
-        this.coins.withdraw(player, amount).whenComplete((withdrawal, error) -> {
-            if (error == null) this.tell(player, amount, withdrawal);
+        this.coins.in(mode).withdraw(player, amount).whenComplete((withdrawal, error) -> {
+            if (error == null) this.tell(player, mode, amount, withdrawal);
             else this.messages.send(player, "common.database-unavailable");
         });
     }
 
-    private void tell(Player player, long amount, CoinItems.Withdrawal withdrawal) {
+    private void tell(Player player, PlayMode mode, long amount, CoinItems.Withdrawal withdrawal) {
         switch (withdrawal.outcome()) {
             case ITEM ->
                 this.messages.send(
@@ -78,7 +82,10 @@ final class CoinDesk {
                         "money.coin.withdrawn",
                         this.money.format(amount),
                         this.money.formatShort(withdrawal.balance()));
-            case ACCOUNT -> this.messages.send(player, "money.coin.no-room");
+            case ACCOUNT -> {
+                boolean isHere = this.modes.of(player).equals(mode);
+                this.messages.send(player, isHere ? "money.coin.no-room" : "money.coin.left-mode");
+            }
             case NOT_ENOUGH, ALREADY_GIVEN ->
                 this.messages.send(player, "money.not-enough", this.money.formatBoth(withdrawal.balance()));
         }
@@ -91,26 +98,29 @@ final class CoinDesk {
     void redeem(Player player, UUID number) {
         if (!this.redeeming.add(number)) return;
         Runnable done = () -> this.redeeming.remove(number);
-        this.coins.redeem(player.getUniqueId(), number).whenComplete((redemption, error) -> {
-            if (error != null) {
-                done.run();
-                this.messages.send(player, "common.database-unavailable");
-                return;
-            }
-            Runnable finish = () -> {
-                if (isWorthless(redemption.status())) take(player, number);
-                done.run();
-                this.tell(player, redemption);
-            };
-            if (this.scheduler.runOn(player, finish, done) == null) done.run();
-        });
+        this.coins
+                .in(this.modes.of(player))
+                .redeem(player.getUniqueId(), number)
+                .whenComplete((redemption, error) -> {
+                    if (error != null) {
+                        done.run();
+                        this.messages.send(player, "common.database-unavailable");
+                        return;
+                    }
+                    Runnable finish = () -> {
+                        if (isWorthless(redemption.status())) take(player, number);
+                        done.run();
+                        this.tell(player, redemption);
+                    };
+                    if (this.scheduler.runOn(player, finish, done) == null) done.run();
+                });
     }
 
     /** An unknown item stays: it may belong to the database of another server. */
     private static boolean isWorthless(Redemption.Status status) {
         return switch (status) {
             case PAID, ALREADY_YOURS, COPY -> true;
-            case UNKNOWN, ACCOUNT_FULL -> false;
+            case UNKNOWN, ACCOUNT_FULL, OTHER_MODE -> false;
         };
     }
 
@@ -125,6 +135,8 @@ final class CoinDesk {
                         this.money.formatShort(redemption.balance().amount()));
             case ALREADY_YOURS -> this.messages.send(player, "money.coin.already-yours", amount);
             case COPY -> this.messages.send(player, "money.coin.copy");
+            case OTHER_MODE ->
+                this.messages.send(player, "money.coin.other-mode", amount, this.modes.name(redemption.mode()));
             case UNKNOWN -> this.messages.send(player, "money.coin.unknown");
             case ACCOUNT_FULL -> this.messages.send(player, "money.account-full", player.getName());
         }

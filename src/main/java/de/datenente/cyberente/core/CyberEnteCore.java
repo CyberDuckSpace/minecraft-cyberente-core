@@ -45,6 +45,8 @@ import de.datenente.cyberente.menu.PluginTab;
 import de.datenente.cyberente.menu.SlotPictures;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.messages.MovedTexts;
+import de.datenente.cyberente.modes.ModeListener;
+import de.datenente.cyberente.modes.PlayModes;
 import de.datenente.cyberente.money.CoinItems;
 import de.datenente.cyberente.money.MoneyModule;
 import de.datenente.cyberente.money.MoneyScopes;
@@ -177,6 +179,9 @@ public final class CyberEnteCore extends JavaPlugin {
     private Command giveCommand;
 
     private GroupInventories groupInventories;
+    /** Parts of this server with inventories and money of their own; other plugins add theirs. */
+    private PlayModes playModes;
+
     private ServerRestart serverRestart;
     private UpdaterModule updaterModule;
     private Network network;
@@ -223,6 +228,7 @@ public final class CyberEnteCore extends JavaPlugin {
         this.messages.takeOver(this.folder.old().resolve(OLD_MESSAGES_FILE));
         MovedTexts.toCyberEnte(dataFolder, this.folder.old(), logger);
         this.messages.load();
+        this.playModes = new PlayModes(logger, this.messages);
         this.coreConfig = new CoreConfig(logger, dataFolder, this.folder.old());
         this.switches = new Switches<>(CoreFeature.class, this.coreConfig);
         this.mySQLConfig = new MySQLConfig(logger, dataFolder);
@@ -382,7 +388,8 @@ public final class CyberEnteCore extends JavaPlugin {
                 this.messages,
                 areaMenus("trade", "settings.area.trade", Material.EMERALD),
                 this.afkState,
-                this.playerNames);
+                this.playerNames,
+                this.playModes);
         this.moneyModule.start(this, this.databases, this.npcs, this.extraItems);
     }
 
@@ -475,10 +482,18 @@ public final class CyberEnteCore extends JavaPlugin {
         if (this.groupInventories != null) throw new IllegalStateException("Inventories are already started");
         this.folder.takeOverWorlds();
         this.worldsConfig = new WorldsConfig(getLogger(), this.folder.path(), this.worldTypes);
+        this.playModes.start(this.worldsConfig);
         this.groupInventories = new GroupInventories(
-                getLogger(), this.folder.path(), this.databases, this.taskScheduler, this.worldsConfig, this.messages);
+                getLogger(),
+                this.folder.path(),
+                this.databases,
+                this.taskScheduler,
+                this.worldsConfig,
+                this.playModes,
+                this.messages);
         listen(new GroupInventoryListener(this.groupInventories));
         listen(new LockedItemsListener(this.groupInventories));
+        listen(new ModeListener(this.playModes, this.messages));
         this.groupInventories.start();
         // Folia: players are on other threads, the last copy is at most a few minutes old
         if (!this.platform.supportsWorldEntityIteration()) return;

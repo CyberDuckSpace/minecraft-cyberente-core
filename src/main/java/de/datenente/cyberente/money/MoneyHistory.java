@@ -24,6 +24,7 @@
 package de.datenente.cyberente.money;
 
 import de.datenente.cyberente.hibernate.PluginDatabase;
+import de.datenente.cyberente.modes.PlayMode;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -125,6 +126,7 @@ final class MoneyHistory {
                 ownMove ? bank : null,
                 row.getReason(),
                 row.getServer(),
+                row.getPlayMode() == null ? null : new PlayMode(row.getPlayMode()),
                 row.getCreated(),
                 other == null ? null : UUID.fromString(other),
                 other == null ? null : names.get(other));

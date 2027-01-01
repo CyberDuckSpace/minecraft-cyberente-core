@@ -23,6 +23,7 @@
  */
 package de.datenente.cyberente.money;
 
+import de.datenente.cyberente.modes.PlayMode;
 import java.time.Instant;
 import org.hibernate.Session;
 import org.jspecify.annotations.Nullable;
@@ -31,8 +32,9 @@ import org.jspecify.annotations.Nullable;
  * Writes {@code money_log}, one row per booking. Only for use inside the transaction that moves the money.
  *
  * @param server name of this server
+ * @param mode whose money it is
  */
-record MoneyLog(String server) {
+record MoneyLog(String server, PlayMode mode) {
 
     /** @return false if the key is used; waits for a transaction that is just using it */
     boolean add(
@@ -43,14 +45,15 @@ record MoneyLog(String server) {
             String reason,
             String key) {
         return session.createNativeMutationQuery("INSERT IGNORE INTO money_log"
-                                + " (bookingKey, payer, receiver, amount, reason, server, created)"
-                                + " VALUES (:key, :payer, :receiver, :amount, :reason, :server, :created)")
+                                + " (bookingKey, payer, receiver, amount, reason, server, playMode, created)"
+                                + " VALUES (:key, :payer, :receiver, :amount, :reason, :server, :mode, :created)")
                         .setParameter("key", key)
                         .setParameter("payer", payer, String.class)
                         .setParameter("receiver", receiver, String.class)
                         .setParameter("amount", amount)
                         .setParameter("reason", reason)
                         .setParameter("server", this.server)
+                        .setParameter("mode", this.mode.stored(), String.class)
                         .setParameter("created", Instant.now())
                         .executeUpdate()
                 > 0;

@@ -26,6 +26,7 @@ package de.datenente.cyberente.hibernate;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
+import de.datenente.cyberente.modes.PlayMode;
 import de.datenente.cyberente.serverdata.DataScopes;
 import jakarta.persistence.Table;
 import java.io.IOException;
@@ -109,16 +110,21 @@ public final class ScopeMoves {
         return true;
     }
 
-    /** Every column but the key and those the database counts itself. */
+    /** Every column but the key and those the database counts itself. The modes of a key go with it. */
     static int copy(Connection connection, String table, String from, String to) throws SQLException {
         List<String> columns = columns(connection, table);
         String list = String.join(
                 ", ", columns.stream().map(column -> "`" + column + "`").toList());
-        String sql = "INSERT IGNORE INTO `" + table + "` (`" + Scoped.COLUMN + "`, " + list + ") SELECT ?, " + list
-                + " FROM `" + table + "` WHERE `" + Scoped.COLUMN + "` = ?";
+        String sql = "INSERT IGNORE INTO `" + table + "` (`" + Scoped.COLUMN + "`, " + list
+                + ") SELECT CONCAT(?, SUBSTRING(`" + Scoped.COLUMN + "`, CHAR_LENGTH(?) + 1)), " + list + " FROM `"
+                + table
+                + "` WHERE `" + Scoped.COLUMN + "` = ? OR LEFT(`" + Scoped.COLUMN + "`, CHAR_LENGTH(?)) = ?";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, to);
             statement.setString(2, from);
+            statement.setString(3, from);
+            statement.setString(4, from + PlayMode.SEPARATOR);
+            statement.setString(5, from + PlayMode.SEPARATOR);
             return statement.executeUpdate();
         }
     }

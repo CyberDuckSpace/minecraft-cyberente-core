@@ -25,6 +25,7 @@ package de.datenente.cyberente.money;
 
 import de.datenente.cyberente.items.ExtraItems;
 import de.datenente.cyberente.messages.Messages;
+import de.datenente.cyberente.modes.PlayModes;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -41,12 +42,14 @@ final class CoinGift implements ExtraItems.HandOut {
     private static final String WORTH = "wert";
 
     private final CoinItems coins;
+    private final PlayModes modes;
     private final CoinStack stack;
     private final Logger logger;
     private final Messages messages;
 
-    CoinGift(CoinItems coins, CoinStack stack, Logger logger, Messages messages) {
+    CoinGift(CoinItems coins, PlayModes modes, CoinStack stack, Logger logger, Messages messages) {
         this.coins = coins;
+        this.modes = modes;
         this.stack = stack;
         this.logger = logger;
         this.messages = messages;
@@ -66,8 +69,10 @@ final class CoinGift implements ExtraItems.HandOut {
         int worth = Integer.parseInt(word);
         this.logger.info(sender.getName() + ": " + amount + " coin items of " + worth + " for " + target.getName());
         String reason = "coin give by " + sender.getName();
+        // For the inventory he has now
+        CoinItems coins = this.coins.in(this.modes.of(target));
         List<CompletableFuture<CoinItems.Outcome>> all = IntStream.range(0, amount)
-                .mapToObj(item -> this.coins.give(target, worth, reason))
+                .mapToObj(item -> coins.give(target, worth, reason))
                 .toList();
         CompletableFuture.allOf(all.toArray(CompletableFuture[]::new)).whenComplete((done, error) -> {
             if (error != null) {

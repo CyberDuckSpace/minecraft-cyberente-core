@@ -121,18 +121,21 @@ final class BankMenu {
         else this.messages.send(player, "bank.off");
     }
 
+    /** The bank of the mode he is in. */
     void open(Player player) {
-        open(player, null);
+        open(player, this.money.of(player), null);
     }
 
-    /** @param result of the last move, on top */
-    private void open(Player player, @Nullable Component result) {
+    /**
+     * @param money of the mode whose bank it is, also if the player leaves the mode while the menu is open
+     * @param result of the last move, on top
+     */
+    private void open(Player player, MoneyService money, @Nullable Component result) {
         UUID id = player.getUniqueId();
-        this.money
-                .balance(id)
-                .thenCombine(this.money.onBank(id), (here, bank) -> texts(result, here, bank))
+        money.balance(id)
+                .thenCombine(money.onBank(id), (here, bank) -> texts(result, here, bank))
                 .whenComplete((texts, error) -> {
-                    if (error == null) this.scheduler.runOn(player, () -> show(player, texts), null);
+                    if (error == null) this.scheduler.runOn(player, () -> show(player, money, texts), null);
                     else this.messages.send(player, "common.database-unavailable");
                 });
     }
@@ -145,16 +148,19 @@ final class BankMenu {
         return texts;
     }
 
-    private void show(Player player, List<Component> texts) {
+    private void show(Player player, MoneyService money, List<Component> texts) {
         Menu.Builder menu = Menu.list(this.messages.text("bank.title"))
                 .input(new MenuInput.Text(AMOUNT, this.messages.text("bank.amount"), MAX_DIGITS))
-                .button(typed("bank.deposit", Material.GOLD_NUGGET, Move.DEPOSIT))
-                .button(typed("bank.withdraw", Material.EMERALD, Move.WITHDRAW))
-                .button(all("bank.all.deposit", Material.GOLD_BLOCK, Move.DEPOSIT))
-                .button(all("bank.all.withdraw", Material.EMERALD_BLOCK, Move.WITHDRAW));
+                .button(typed(money, "bank.deposit", Material.GOLD_NUGGET, Move.DEPOSIT))
+                .button(typed(money, "bank.withdraw", Material.EMERALD, Move.WITHDRAW))
+                .button(all(money, "bank.all.deposit", Material.GOLD_BLOCK, Move.DEPOSIT))
+                .button(all(money, "bank.all.withdraw", Material.EMERALD_BLOCK, Move.WITHDRAW));
         texts.forEach(menu::text);
         if (this.coins != null && player.hasPermission(CoinDesk.PERMISSION)) {
-            menu.button(MenuEntry.of(this.messages.text("money.coin.title"), Material.GOLD_NUGGET, this.coins::open));
+            menu.button(MenuEntry.of(
+                    this.messages.text("money.coin.title"),
+                    Material.GOLD_NUGGET,
+                    clicker -> this.coins.open(clicker, money)));
         }
         if (player.hasPermission(CoinsCommand.PERMISSION)) {
             menu.button(MenuEntry.of(
@@ -165,26 +171,28 @@ final class BankMenu {
         this.menus.show(player, menu.build());
     }
 
-    private MenuEntry typed(String labelKey, Material icon, Move move) {
+    private MenuEntry typed(MoneyService money, String labelKey, Material icon, Move move) {
         return MenuEntry.withAnswers(
-                this.messages.text(labelKey), icon, (clicker, answers) -> move(clicker, move, answers));
+                this.messages.text(labelKey), icon, (clicker, answers) -> move(clicker, money, move, answers));
     }
 
-    private void move(Player player, Move move, MenuAnswers answers) {
+    private void move(Player player, MoneyService money, Move move, MenuAnswers answers) {
         String text = answers.text(AMOUNT).orElse("").strip();
         OptionalLong amount = Amounts.parse(text, 1);
-        if (amount.isEmpty()) open(player, this.messages.text("money.bad-amount", text));
-        else answerInDialog(player, book(player, move, amount.getAsLong()));
+        if (amount.isEmpty()) open(player, money, this.messages.text("money.bad-amount", text));
+        else answerInDialog(player, money, book(player, money, move, amount.getAsLong()));
     }
 
-    private MenuEntry all(String labelKey, Material icon, Move move) {
+    private MenuEntry all(MoneyService money, String labelKey, Material icon, Move move) {
         return MenuEntry.of(
-                this.messages.text(labelKey), icon, clicker -> answerInDialog(clicker, bookAll(clicker, move)));
+                this.messages.text(labelKey),
+                icon,
+                clicker -> answerInDialog(clicker, money, bookAll(clicker, money, move)));
     }
 
-    private void answerInDialog(Player player, CompletableFuture<Component> answer) {
+    private void answerInDialog(Player player, MoneyService money, CompletableFuture<Component> answer) {
         answer.whenComplete((text, error) -> {
-            if (error == null) open(player, text);
+            if (error == null) open(player, money, text);
             else this.messages.send(player, "common.database-unavailable");
         });
     }
@@ -193,7 +201,11 @@ final class BankMenu {
     // region Moves
     /** @return what to tell the player */
     CompletableFuture<Component> book(Player player, Move move, long amount) {
-        return move.book(this.money, player.getUniqueId(), amount).thenApply(booking -> switch (booking.status()) {
+        return book(player, this.money.of(player), move, amount);
+    }
+
+    private CompletableFuture<Component> book(Player player, MoneyService money, Move move, long amount) {
+        return move.book(money, player.getUniqueId(), amount).thenApply(booking -> switch (booking.status()) {
             case NOT_ENOUGH -> this.messages.text(move.notEnoughKey, this.money.formatBoth(booking.balance()));
             case ACCOUNT_FULL -> this.messages.text("bank.full");
             case BOOKED, ALREADY_BOOKED -> this.messages.text(move.doneKey, this.money.format(amount));
@@ -202,8 +214,12 @@ final class BankMenu {
 
     /** Moves everything there is. */
     CompletableFuture<Component> bookAll(Player player, Move move) {
-        return move.available(this.money, player.getUniqueId()).thenCompose(available -> {
-            if (available > 0) return book(player, move, available);
+        return bookAll(player, this.money.of(player), move);
+    }
+
+    private CompletableFuture<Component> bookAll(Player player, MoneyService money, Move move) {
+        return move.available(money, player.getUniqueId()).thenCompose(available -> {
+            if (available > 0) return book(player, money, move, available);
             return CompletableFuture.completedFuture(this.messages.text(move.notEnoughKey, this.money.format(0)));
         });
     }

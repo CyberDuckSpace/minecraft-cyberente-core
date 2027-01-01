@@ -145,6 +145,7 @@ public final class CoreServerTest extends ServerTestPlugin {
         check("with a bank every server pays itself", money::everyServerPaysWithABank);
         new CoinChecks(this, core, money).run();
         new HistoryChecks(this, core, money).run();
+        new ModeChecks(this, core, money).run();
         check("money commands of the console", () -> money.runsCommands(this::command));
         check(
                 "Vault books",
@@ -292,7 +293,7 @@ public final class CoreServerTest extends ServerTestPlugin {
                 "add stats before the group",
                 session -> session.createNativeMutationQuery("INSERT INTO player_stats (scope, playerUuid, playtime,"
                                 + " deaths) VALUES (:server, :mine, 7, 1), (:server, :both, 3, 3),"
-                                + " ('group:copy', :both, 50, 0)")
+                                + " ('group:copy', :both, 50, 0), (CONCAT(:server, '/arena'), :mine, 9, 0)")
                         .setParameter("server", server)
                         .setParameter("mine", mine.toString())
                         .setParameter("both", both.toString())
@@ -321,6 +322,14 @@ public final class CoreServerTest extends ServerTestPlugin {
         isTrue(rows.size() == 2, "rows in the group: " + rows.size());
         isTrue(((Number) rows.get(0)[1]).longValue() == 7, "the missing row was not copied");
         isTrue(((Number) rows.get(1)[1]).longValue() == 50, "the group lost its own row");
+        Long ofTheMode = await(players.supplyAsync(
+                "read the mode in the group",
+                session -> session.createNativeQuery(
+                                "SELECT playtime FROM player_stats WHERE scope = 'group:copy/arena' AND playerUuid = :mine",
+                                Long.class)
+                        .setParameter("mine", mine.toString())
+                        .getSingleResult()));
+        isTrue(ofTheMode == 9, "the row of a mode was not copied");
         isTrue(Files.readString(file).contains("group:copy"), "the new key is not remembered");
     }
 

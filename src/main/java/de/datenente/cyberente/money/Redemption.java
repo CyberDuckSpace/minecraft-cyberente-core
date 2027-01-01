@@ -23,15 +23,18 @@
  */
 package de.datenente.cyberente.money;
 
+import de.datenente.cyberente.modes.PlayMode;
 import org.jspecify.annotations.Nullable;
 
 /**
  * Answer to paying an item in.
  *
  * @param amount what the item is or was worth, 0 if it is unknown
+ * @param mode whose money it is or was, the main one if it is unknown
  * @param balance of the player afterwards, only if it was paid
  */
-record Redemption(Status status, long amount, @Nullable Balance balance) {
+record Redemption(
+        Status status, long amount, PlayMode mode, @Nullable Balance balance) {
 
     /** What happened. */
     enum Status {
@@ -41,6 +44,8 @@ record Redemption(Status status, long amount, @Nullable Balance balance) {
         ALREADY_YOURS,
         /** Somebody else paid it in before: this is a copy. */
         COPY,
+        /** It is for another mode than the one it was to be paid in; the item keeps its worth. */
+        OTHER_MODE,
         /** Not made by a server of this database. */
         UNKNOWN,
         /** The player would have more than {@link Amounts#MAX}; the item keeps its worth. */

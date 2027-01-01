@@ -71,7 +71,7 @@ Gruppen, gilt die erste, Unbekanntes wird übersprungen; beides steht im Log. We
 Hat ein anderer Server dieselbe Gruppe mit anderen Datenarten oder dieselbe ID (kopierter Server), warnt Core im Log.
 Welche Daten die Plugins schon so speichern, steht in [ADR-074](https://github.com/CyberDuckSpace/minecraft-cyberente/blob/master/docs/decisions.md).
 
-Änderungen gelten nach einem Neustart.
+Änderungen gelten nach einem Neustart. Auf einem einzelnen Server trennt man Inventare und Geld mit [Spielmodi](modes.md).
 
 ## Befehle
 

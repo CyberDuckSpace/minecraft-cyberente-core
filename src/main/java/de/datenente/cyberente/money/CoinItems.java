@@ -23,6 +23,7 @@
  */
 package de.datenente.cyberente.money;
 
+import de.datenente.cyberente.modes.PlayMode;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import java.time.Instant;
 import java.util.List;
@@ -32,6 +33,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Money as an item: one item with a worth, which pays once. For the CyberEnte plugins, with items the server pays for.
@@ -42,6 +44,9 @@ import org.bukkit.inventory.ItemStack;
  * // Reward: into the inventory, or onto the account if there is no room
  * coins.give(player, 100, "mission moon_crystal", "space:mission:moon_crystal:3:" + player.getUniqueId());
  * }</pre>
+ *
+ * <p>An item has a mode and can only be paid in there. What {@code CyberEnteCore#getCoins} gives makes those of the main
+ * mode, {@link #in} those of another one.
  *
  * <p>The futures behave as in {@link MoneyService}: they complete on another thread and fail if the database is gone.
  * Amounts are {@code 1..}{@link #MAX_AMOUNT}, everything else is an {@code IllegalArgumentException}. Never copy an item
@@ -56,7 +61,9 @@ public final class CoinItems {
     static final String RETURN = "coin return";
 
     private final CoinDatabase database;
+    /** Of the mode of the items. */
     private final MoneyService money;
+
     private final CoinStack stack;
     private final TaskScheduler scheduler;
 
@@ -64,7 +71,7 @@ public final class CoinItems {
     public enum Outcome {
         /** In an item in the inventory of the player. */
         ITEM,
-        /** On the account: the player had no room, was dead or gone. */
+        /** On the account: the player had no room, was dead, gone or in another mode. */
         ACCOUNT,
         /** Nothing happened, the player has too little. Only if the player pays. */
         NOT_ENOUGH,
@@ -82,6 +89,11 @@ public final class CoinItems {
         this.scheduler = scheduler;
     }
 
+    /** The items of a mode. */
+    public CoinItems in(PlayMode mode) {
+        return new CoinItems(this.database, this.money.in(mode), this.stack, this.scheduler);
+    }
+
     // region Paid by the server
     /** Makes an item for nobody in particular, such as loot. */
     public CompletableFuture<ItemStack> issue(long amount, String reason) {
@@ -96,7 +108,7 @@ public final class CoinItems {
      * @return empty if the key was used before
      */
     public CompletableFuture<Optional<ItemStack>> issue(long amount, String reason, String key) {
-        CoinIssue issue = CoinIssue.gift(null, amount, reason, key);
+        CoinIssue issue = CoinIssue.gift(this.money.mode(), null, amount, reason, key);
         return this.database
                 .issue(issue)
                 .thenApply(booking -> booking.status() == Booking.Status.BOOKED
@@ -111,7 +123,7 @@ public final class CoinItems {
 
     /** Gives a player an item at most once, see {@link #issue(long, String, String)}. */
     public CompletableFuture<Outcome> give(Player player, long amount, String reason, String key) {
-        CoinIssue issue = CoinIssue.gift(player.getUniqueId(), amount, reason, key);
+        CoinIssue issue = CoinIssue.gift(this.money.mode(), player.getUniqueId(), amount, reason, key);
         return this.database
                 .issue(issue)
                 .thenCompose(booking -> booking.status() == Booking.Status.BOOKED
@@ -123,7 +135,7 @@ public final class CoinItems {
     // region Paid by the player
     /** Turns money of the player into an item. */
     CompletableFuture<Withdrawal> withdraw(Player player, long amount) {
-        CoinIssue issue = CoinIssue.withdraw(player.getUniqueId(), amount);
+        CoinIssue issue = CoinIssue.withdraw(this.money.mode(), player.getUniqueId(), amount);
         return this.database.issue(issue).thenCompose(booking -> {
             this.money.remember(player.getUniqueId(), booking.payer());
             CompletableFuture<Outcome> outcome = booking.status() == Booking.Status.BOOKED
@@ -133,13 +145,14 @@ public final class CoinItems {
         });
     }
 
+    /** Only an item of this mode is paid. */
     CompletableFuture<Redemption> redeem(UUID player, UUID number) {
-        return this.redeem(player, number, REDEEM);
+        return this.redeem(player, number, REDEEM, this.money.mode());
     }
 
-    private CompletableFuture<Redemption> redeem(UUID player, UUID number, String reason) {
-        return this.database.redeem(player, number, reason).thenApply(redemption -> {
-            this.money.remember(player, redemption.balance());
+    private CompletableFuture<Redemption> redeem(UUID player, UUID number, String reason, @Nullable PlayMode where) {
+        return this.database.redeem(player, number, reason, where).thenApply(redemption -> {
+            this.money.in(redemption.mode()).remember(player, redemption.balance());
             return redemption;
         });
     }
@@ -173,6 +186,8 @@ public final class CoinItems {
     }
 
     private boolean put(Player player, CoinIssue issue) {
+        // In another mode he could not pay it in
+        if (!this.money.of(player).mode().equals(issue.mode())) return false;
         // What a dead player gets is lost on the respawn
         if (!player.isConnected() || player.isDead() || !hasRoom(player)) return false;
         player.getInventory().addItem(this.stack.create(issue.number(), issue.amount()));
@@ -183,16 +198,16 @@ public final class CoinItems {
 
     /** @return what the player got back, 0 if somebody was faster */
     private CompletableFuture<Long> giveBack(UUID player, UUID number) {
-        return this.redeem(player, number, RETURN).thenApply(redemption -> switch (redemption.status()) {
+        return this.redeem(player, number, RETURN, null).thenApply(redemption -> switch (redemption.status()) {
             case PAID -> redemption.amount();
-            case ALREADY_YOURS, COPY, UNKNOWN -> 0L;
+            case ALREADY_YOURS, COPY, UNKNOWN, OTHER_MODE -> 0L;
             // Still there for the next join
             case ACCOUNT_FULL -> throw new IllegalStateException("The account of " + player + " is full");
         });
     }
 
     /**
-     * Gives back the money of items that never reached the player.
+     * Gives back the money of items that never reached the player, to the mode each is from.
      *
      * @param before when the player came; younger items may be on their way
      * @return the sum
