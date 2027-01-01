@@ -25,23 +25,11 @@ package de.datenente.cyberente.hibernate;
 
 import de.datenente.cyberente.utils.hibernate.DatabaseUnavailableException;
 import de.datenente.cyberente.utils.hibernate.HibernateConnection;
-import java.sql.SQLException;
-import java.util.Set;
-import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Function;
 import org.hibernate.Session;
 
 /** Runs a transaction on the current thread and starts it again when servers got in each other's way. */
 public final class Transactions {
-
-    private static final int MAX_ATTEMPTS = 8;
-    private static final int MAX_PAUSE_MILLIS = 40;
-
-    /**
-     * Deadlock, lock wait timeout, row changed since it was read; and a key that is taken: another server wrote the same at
-     * the same moment, the next attempt sees that.
-     */
-    private static final Set<Integer> TRY_AGAIN = Set.of(1213, 1205, 1020, 1062);
 
     private final HibernateConnection connection;
 
@@ -56,25 +44,8 @@ public final class Transactions {
             } catch (DatabaseUnavailableException ex) {
                 throw ex;
             } catch (RuntimeException ex) {
-                if (attempt >= MAX_ATTEMPTS || !isTryAgain(ex)) throw ex;
-                pause();
+                RetryRule.CONFLICT_OR_TAKEN_KEY.pauseOrThrow(attempt, ex);
             }
-        }
-    }
-
-    static boolean isTryAgain(Throwable failure) {
-        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
-            if (cause instanceof SQLException sql && TRY_AGAIN.contains(sql.getErrorCode())) return true;
-        }
-        return false;
-    }
-
-    private static void pause() {
-        try {
-            Thread.sleep(ThreadLocalRandom.current().nextInt(1, MAX_PAUSE_MILLIS));
-        } catch (InterruptedException ex) {
-            Thread.currentThread().interrupt();
-            throw new DatabaseUnavailableException("Database is closed.", ex);
         }
     }
 }
