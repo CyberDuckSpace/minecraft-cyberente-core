@@ -23,16 +23,22 @@
  */
 package de.datenente.cyberente.inventories;
 
+import de.datenente.cyberente.modes.PlayMode;
 import java.time.LocalDateTime;
 import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.Nullable;
 
-/** One line of the log of {@code /player}. */
+/**
+ * One line of the log of {@code /player}.
+ *
+ * @param mode whose ender chest it was; null for a world group
+ */
 public record LogEntry(
         LocalDateTime time,
         String editor,
         ItemContainer container,
         String group,
+        @Nullable PlayMode mode,
         EditState state,
         @Nullable ItemStack before,
         @Nullable ItemStack after) {}

@@ -459,8 +459,11 @@ public final class InventoryAccess {
         } catch (IOException ex) {
             this.logger.log(Level.WARNING, "Unreadable item in change " + stored.id(), ex);
         }
+        PlayMode mode = edit.container() == ItemContainer.ENDER_CHEST
+                ? EnderChests.mode(EnderChests.ofEdit(edit.group()))
+                : null;
         return new LogEntry(
-                stored.created(), edit.editor(), edit.container(), edit.group(), stored.state(), before, after);
+                stored.created(), edit.editor(), edit.container(), edit.group(), mode, stored.state(), before, after);
     }
 
     // region Threads
