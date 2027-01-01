@@ -66,6 +66,8 @@ Alle Server mit derselben Datenbank sollten diese Version von Core haben: Älter
 // In onEnable, bei jedem Start: legt Welt-Gruppe und Modus an, falls sie fehlen
 PlayMode lucky = core.getPlayModes().register("lucky_block", "Lucky Block", List.of("lucky_islands"));
 
+core.getPlayModes().nameMain("Space");   // so heißt das Hauptspiel auf diesem Server für Spieler, sonst „Hauptspiel“
+
 core.getPlayModes().of(player);   // auch mit World; UUID und Spieler aus jedem Thread
 @EventHandler void on(PlayModeChangeEvent event) {}   // im Thread des Spielers, seine neuen Items sind schon da
 

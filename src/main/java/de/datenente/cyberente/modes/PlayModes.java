@@ -114,6 +114,14 @@ public final class PlayModes {
         config.addWorldGroup(group, world);
     }
 
+    /**
+     * Names the main mode for players, for the plugin that fills it. Only the name: id and data stay. Call it in
+     * {@code onEnable}, each time; without it there is a general one.
+     */
+    public void nameMain(String name) {
+        this.names.put(PlayMode.MAIN, name);
+    }
+
     // region Ask
     /** The main mode and all others, from any thread. */
     public List<PlayMode> all() {
@@ -151,8 +159,9 @@ public final class PlayModes {
 
     /** What players read; the id if no plugin gave it a name. */
     public String name(PlayMode mode) {
-        if (mode.isMain()) return this.messages.raw("modes.main");
-        return this.names.getOrDefault(mode, mode.id());
+        String name = this.names.get(mode);
+        if (name != null) return name;
+        return mode.isMain() ? this.messages.raw("modes.main") : mode.id();
     }
     // endregion
 

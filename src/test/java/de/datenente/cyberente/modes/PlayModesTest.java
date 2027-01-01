@@ -73,6 +73,14 @@ class PlayModesTest {
     }
 
     @Test
+    void aPluginNamesTheMainMode() {
+        this.modes.nameMain("Space");
+        assertEquals("Space", this.modes.name(PlayMode.MAIN));
+        assertEquals("Lucky Block", this.modes.name(lucky()));
+        assertEquals(PlayMode.MAIN, this.modes.ofWorld("moon"));
+    }
+
+    @Test
     void aRegisteredModeStaysInTheFile() throws IOException {
         PlayMode lucky = lucky();
         assertEquals(lucky, this.modes.ofWorld("islands"));
