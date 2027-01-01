@@ -15,7 +15,7 @@ dort, solange Geld, Bank, Geld als Item, Netzwerk, Party, Whitelist oder das Aus
 - `/settings` zeigt, was du für dich einstellen kannst.
 - Art der Menüs: als Formular, als Inventar oder im Chat zum Anklicken. Direkt geht es mit
   `/settings menu <dialog|chest|chat>`.
-- Hast du das CyberEnte Java-Addon, ist der Standard ein eigenes Fenster der Mod. Zurück dahin: `/settings menu mod`.
+- Hast du das CyberEnte Java-Addon, öffnen sich Menüs im eigenen Fenster der Mod. Unter „Art der Menüs“ steht es als „Fenster der Mod“ neben Formular, Inventar und Chat, auch als `/settings menu mod`.
 - Die Wahl gilt auf diesem Server (mit `settings` in einer Gruppe von `network.server.sync` auf allen der Gruppe) als Standard für alle Menüs. Menüs mit Eingabefeldern sind immer ein Formular oder
   das Fenster der Mod. Den Chat gibt es nur auf Java.
 - Unter „Einzelne Bereiche“ wählst du für jeden Bereich etwas Eigenes, zum Beispiel Party und Freunde als Inventar und den Rest als Formular.
