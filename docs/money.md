@@ -83,7 +83,7 @@ Anfangs aus. Einschalten mit `/core features enable coins` (Permission `cyberent
 
 | Befehl | Alias | Beschreibung | Permission | Standard |
 |---|---|---|---|---|
-| `/coins` | `/money` | Dein Geld | `cyberente.money` | alle |
+| `/coins` | | Dein Geld | `cyberente.money` | alle |
 | `/coins top` | | Die zehn reichsten Spieler | `cyberente.money.top` | alle |
 | `/coins see <spieler>` | | Geld eines anderen | `cyberente.money.others` | OP |
 | `/coins history [seite]` | | Deine [Buchungen](#verlauf), die neuesten zuerst | `cyberente.money` | alle |

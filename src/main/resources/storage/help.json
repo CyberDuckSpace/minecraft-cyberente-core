@@ -32,10 +32,10 @@
       ]
     },
     {
-      "name": "money",
+      "name": "coins",
       "group": "economy",
       "commands": ["coins", "pay", "bank"],
-      "aliases": ["geld", "coins"],
+      "aliases": ["geld", "money"],
       "permission": "cyberente.money",
       "title": "Geld",
       "lines": [

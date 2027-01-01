@@ -47,7 +47,7 @@ public class CoreObject {
     private boolean names = false;
     // /npc and NPCs that run commands; NPCs that stand already work either way
     private boolean npc = false;
-    // Money as an item, /money withdraw; items that exist can be paid in either way
+    // Money as an item, /coins withdraw; items that exist can be paid in either way
     private boolean coins = false;
     // Own look of forms for Bedrock players; needs Geyser on this server and the pack that comes with the resource pack
     private boolean bedrockForms = false;
@@ -80,7 +80,7 @@ public class CoreObject {
     @Getter
     @Setter
     public static class Money {
-        // /money, /pay and Vault; needs the database
+        // /coins, /pay and Vault; needs the database
         private boolean enabled = true;
         private String currency = CoreConfig.DEFAULT_CURRENCY;
         // Once per player
@@ -92,7 +92,7 @@ public class CoreObject {
         private int playtimeMinutes = 30;
         // true: each server has its own money, /bank moves it between them. The money from before is on the bank
         private boolean bank = false;
-        // Players in /money top
+        // Players in /coins top
         private int topLimit = 10;
     }
 

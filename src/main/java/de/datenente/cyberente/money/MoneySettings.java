@@ -31,7 +31,7 @@ package de.datenente.cyberente.money;
  * @param dailyReward once per day and player
  * @param playtimeReward each time a player was active for {@code playtimeMinutes}
  * @param bank each server has its own money and pays starting balance and daily reward itself; the bank is shared
- * @param topLimit players in {@code /money top}
+ * @param topLimit players in {@code /coins top}
  */
 public record MoneySettings(
         String currency,

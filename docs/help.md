@@ -25,7 +25,7 @@ dort, solange Geld, Bank, Geld als Item, Netzwerk, Party, Whitelist oder das Aus
   „Farbe über deinem Kopf“.
 - Bist du in einer Party, steht ein Zeichen neben deinem Namen. Das schaltest du mit „Party am Namen zeigen“ ab.
 
-## 💰 Geld – `/cyberente help money` (oder `geld`, `coins`)
+## 💰 Geld – `/cyberente help coins` (oder `geld`)
 
 - `/coins` zeigt dein Geld. Große Beträge sind gekürzt: 1,5k sind 1.500, 2M sind 2.000.000.
 - `/coins history` zeigt, woher dein Geld kam und wohin es ging, das Neueste zuerst. Ein Klick auf eine
