@@ -138,7 +138,15 @@ public final class Menus {
 
     private void showDialog(Player player, Menu menu) {
         ChestMenu.close(player);
-        new DialogMenu(this.scheduler).show(player, marked(menu, DialogMenu.PAGE));
+        MenuPage page = marked(menu, DialogMenu.PAGE);
+        if (Viewer.of(player) == Viewer.BEDROCK) {
+            page = BedrockHints.readable(
+                    page,
+                    this.messages.text("menu.hints"),
+                    (reader, hints) ->
+                            show(reader, Menu.text(menu.title(), hints, back(clicker -> show(clicker, menu)))));
+        }
+        new DialogMenu(this.scheduler).show(player, page);
     }
 
     /**

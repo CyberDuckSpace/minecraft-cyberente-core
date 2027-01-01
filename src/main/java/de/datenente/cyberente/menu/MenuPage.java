@@ -68,13 +68,24 @@ record MenuPage(
 
     /** The same page with other tabs and buttons, for a style that marks them in their text. */
     MenuPage with(UnaryOperator<MenuEntry> change) {
+        return with(
+                this.texts,
+                this.tabs.stream().map(change).toList(),
+                this.buttons.stream().map(change).toList());
+    }
+
+    MenuPage with(List<Component> texts, List<MenuEntry> buttons) {
+        return with(texts, this.tabs, buttons);
+    }
+
+    private MenuPage with(List<Component> texts, List<MenuEntry> tabs, List<MenuEntry> buttons) {
         return new MenuPage(
                 this.kind,
                 this.title,
-                this.texts,
+                texts,
                 this.inputs,
-                this.tabs.stream().map(change).toList(),
-                this.buttons.stream().map(change).toList(),
+                tabs,
+                buttons,
                 this.number,
                 this.pages,
                 this.previous,
