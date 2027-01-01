@@ -30,6 +30,7 @@ import de.datenente.cyberente.menu.MenuEntry;
 import de.datenente.cyberente.menu.MenuIcon;
 import de.datenente.cyberente.menu.MenuInput;
 import de.datenente.cyberente.menu.MenuStyle;
+import de.datenente.cyberente.menu.ModStyle;
 import de.datenente.cyberente.menu.PluginTab;
 import de.datenente.cyberente.settings.MenuAreas;
 import de.datenente.cyberente.settings.PlayerSetting;
@@ -38,6 +39,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Material;
 import org.bukkit.command.Command;
 
@@ -67,6 +69,7 @@ final class SettingsChecks {
             }
         });
         this.test.check("the settings change the style of menus", this::changesTheStyle);
+        this.test.check("with our mod its window can be chosen, too", this::choosesTheMod);
         this.test.check("a line in the chat works once", this::clicksOnce);
         this.test.check("other plugins add settings", this::takesOtherSettings);
         this.test.check("an area has its own style and settings", this::changesAnArea);
@@ -106,6 +109,19 @@ final class SettingsChecks {
         int before = player.messages();
         execute(player, "menu", "window");
         CoreServerTest.isTrue(player.messages() == before + 1 && player.dialogs() == 2, "took a wrong style");
+    }
+
+    private void choosesTheMod() throws Exception {
+        String window = PlainTextComponentSerializer.plainText().serialize(ModStyle.STYLE.name());
+        FakePlayer player = new FakePlayer(this.test);
+        player.listenTo("cyberente:menu/1");
+        execute(player, "menu", "chat");
+        player.click(player.line(MENUS));
+        CoreServerTest.eventually(() -> player.lastMessage().contains("\u2714 Chat"), "no choice in the chat");
+        CoreServerTest.isTrue(!player.lastMessage().contains("Standard"), player.lastMessage());
+        player.click(player.line(window));
+        CoreServerTest.eventually(() -> player.modMessage().contains("open"), "no settings in the window");
+        CoreServerTest.isTrue(MenuStyle.standardOf(player.player()).equals(ModStyle.STYLE), "not saved");
     }
 
     private void clicksOnce() throws Exception {
