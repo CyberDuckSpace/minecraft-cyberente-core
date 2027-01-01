@@ -52,8 +52,9 @@ Server (Datenart `wallet`) gehört dem Server, mit `wallet` in einer Gruppe alle
   der mit der neuen Version startet, übernimmt die Konten (Bank) unter den Schlüssel seiner Gruppe `bank`; das Geld auf den
   Servern fängt neu an.
 - **Ausschalten:** Es zählt wieder nur, was auf der Bank liegt. Das Geld der einzelnen Server bleibt gespeichert.
-- `/coins`, `/pay`, Belohnungen und Vault benutzen immer das Geld des Servers, auf dem man ist. `/coins top` zählt alles
-  zusammen, aber nur aus dem [Spielmodus](modes.md), in dem man ist.
+- `/coins`, `/pay`, Belohnungen und Vault benutzen immer das Geld des Servers, auf dem man ist.
+- **`/coins top`** zählt je Spieler das Geld auf diesem Server und auf der Bank, beides nur aus dem [Spielmodus](modes.md), in dem man ist. Was jemand
+  auf einem anderen Server in der Tasche hat, zählt nicht. Haben mehrere Server `wallet` in derselben Gruppe, ist es ein gemeinsames Geld und zählt.
 
 ## Geld als Item
 

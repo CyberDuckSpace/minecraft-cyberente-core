@@ -37,6 +37,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 import org.hibernate.Session;
+import org.hibernate.query.NativeQuery;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -252,28 +253,25 @@ final class MoneyDatabase {
         return new Account(account.player(), account.name(), balance);
     }
 
-    /** With a bank all money a player has in this mode counts: that on the bank and in the wallets of all servers. */
+    /** With a bank: the wallet of this server and the bank, both of this mode. Wallets of other servers do not count. */
     CompletableFuture<List<Account>> top(int limit) {
-        String wallets = this.bank
-                ? " + COALESCE((SELECT SUM(w.balance) FROM money_wallets w WHERE w.playerUuid = a.playerUuid"
-                        + " AND SUBSTRING(w.scope, LOCATE('" + PlayMode.SEPARATOR + "', CONCAT(w.scope, '"
-                        + PlayMode.SEPARATOR + "'))) = '" + this.mode.suffix() + "'), 0)"
+        String wallet = this.bank
+                ? " + COALESCE((SELECT w.balance FROM money_wallets w WHERE w.playerUuid = a.playerUuid"
+                        + " AND w.scope = :wallet), 0)"
                 : "";
-        return run(
-                "load the richest players",
-                session -> session
-                        .createNativeQuery(
-                                "SELECT a.playerUuid, a.name, a.balance" + wallets + " AS total FROM money_accounts a"
-                                        + " WHERE a.scope = :scope AND a.name IS NOT NULL"
-                                        + " HAVING total > 0 ORDER BY total DESC, a.name",
-                                Object[].class)
-                        .setParameter("scope", this.account.scope())
-                        .setMaxResults(limit)
-                        .getResultList()
-                        .stream()
-                        .map(row -> new Account(
-                                UUID.fromString((String) row[0]), (String) row[1], ((Number) row[2]).longValue()))
-                        .toList());
+        return run("load the richest players", session -> {
+            NativeQuery<Object[]> query = session.createNativeQuery(
+                            "SELECT a.playerUuid, a.name, a.balance" + wallet + " AS total FROM money_accounts a"
+                                    + " WHERE a.scope = :scope AND a.name IS NOT NULL"
+                                    + " HAVING total > 0 ORDER BY total DESC, a.name",
+                            Object[].class)
+                    .setParameter("scope", this.account.scope());
+            if (this.bank) query.setParameter("wallet", this.purse.scope());
+            return query.setMaxResults(limit).getResultList().stream()
+                    .map(row -> new Account(
+                            UUID.fromString((String) row[0]), (String) row[1], ((Number) row[2]).longValue()))
+                    .toList();
+        });
     }
 
     /** Counts one active minute. @return who has {@code due} minutes now */
