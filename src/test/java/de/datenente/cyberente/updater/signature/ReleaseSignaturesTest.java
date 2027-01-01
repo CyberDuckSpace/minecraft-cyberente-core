@@ -23,11 +23,18 @@
  */
 package de.datenente.cyberente.updater.signature;
 
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import java.security.GeneralSecurityException;
+import java.security.KeyFactory;
+import java.security.PublicKey;
+import java.security.interfaces.EdECPublicKey;
+import java.security.spec.NamedParameterSpec;
+import java.security.spec.X509EncodedKeySpec;
+import java.util.Base64;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -121,8 +128,16 @@ class ReleaseSignaturesTest {
     }
 
     @Test
-    void theKeysOfThisCoreAreUsable() {
-        assertDoesNotThrow(() -> new ReleaseSignatures(ReleaseKeys.TRUSTED));
+    void theKeysOfThisCoreAreUsable() throws GeneralSecurityException {
+        assertFalse(ReleaseKeys.TRUSTED.isEmpty());
+        for (String key : ReleaseKeys.TRUSTED) {
+            PublicKey read = KeyFactory.getInstance("Ed25519")
+                    .generatePublic(new X509EncodedKeySpec(Base64.getDecoder().decode(key)));
+            assertEquals(
+                    NamedParameterSpec.ED25519.getName(),
+                    ((EdECPublicKey) read).getParams().getName());
+        }
+        assertNull(new ReleaseSignatures(ReleaseKeys.TRUSTED).withoutCheck(REPOSITORY), "nothing is checked");
         assertThrows(IllegalArgumentException.class, () -> new ReleaseSignatures(List.of("PLACEHOLDER")));
     }
 }

@@ -29,12 +29,13 @@ import java.util.List;
  * The public keys whose signatures this Core trusts, the only place for them. Each is the base64 of the public key in
  * DER, as {@code openssl pkey -pubout -outform DER | base64} prints it (starts with {@code MCowBQYDK2VwAyEA}).
  *
- * <p>Empty = signatures are not checked. To replace a key, first release a Core with both, then sign with the new one,
+ * <p>Releases from before this key have no signature: they only get a warning, unless {@code requireSignature} is on. Empty =
+ * signatures are not checked. To replace a key, first release a Core with both, then sign with the new one,
  * then remove the old one.
  */
 public final class ReleaseKeys {
 
-    public static final List<String> TRUSTED = List.of();
+    public static final List<String> TRUSTED = List.of("MCowBQYDK2VwAyEA3l0okhvcsNskQHkghFJIMN5psdJM4VCUqRC0QtMv7/c=");
 
     private ReleaseKeys() {}
 }
