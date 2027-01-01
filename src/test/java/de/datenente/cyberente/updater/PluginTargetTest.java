@@ -81,7 +81,8 @@ class PluginTargetTest {
                 this.jar,
                 this.update,
                 this.installer,
-                requireChecksum);
+                requireChecksum,
+                false);
     }
 
     static Candidate release() {

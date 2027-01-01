@@ -90,7 +90,8 @@ class UpdateStatusTest {
                 null,
                 Path.of("plugins"),
                 new FileInstaller(Logger.getLogger("test"), new FakeHttp(), Path.of("backup")),
-                true);
+                true,
+                false);
         Installed nothing = Installed.missing();
         return UpdateStatus.initial(target, nothing).checked(nothing, offered);
     }

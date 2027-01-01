@@ -233,9 +233,10 @@ class UpdaterTest {
                 return "Test";
             }
         };
-        MissingPluginTarget automatic = new MissingPluginTarget("Plan", source, true, null, plugins, installer, true);
+        MissingPluginTarget automatic =
+                new MissingPluginTarget("Plan", source, true, null, plugins, installer, true, false);
         MissingPluginTarget byCommand =
-                new MissingPluginTarget("BlueMap", source, false, "BlueMap.jar", plugins, installer, true);
+                new MissingPluginTarget("BlueMap", source, false, "BlueMap.jar", plugins, installer, true, false);
         CriticalWork critical = new CriticalWork();
         Updater updater =
                 updater(folder, mock(TaskScheduler.class), AutoRestartSettings.OFF, critical, automatic, byCommand);

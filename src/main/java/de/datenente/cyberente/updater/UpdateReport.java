@@ -25,6 +25,7 @@ package de.datenente.cyberente.updater;
 
 import de.datenente.cyberente.messages.ChatList;
 import de.datenente.cyberente.restart.AutoRestartSettings;
+import de.datenente.cyberente.updater.signature.SignatureStatus;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -237,6 +238,8 @@ final class UpdateReport {
             case INCOMPATIBLE -> List.of(status.incompatible());
             case READY -> List.of(MessageLine.of("updater.install.already", name, available));
             case NO_CHECKSUM -> List.of(MessageLine.of("updater.install.no-checksum", name, available));
+            case NO_SIGNATURE ->
+                List.of(MessageLine.of("updater.install.no-signature", name, available, signature(status)));
             case MAJOR_ONLY, NOT_COMPARABLE -> List.of(MessageLine.of("updater.install.manual", name, available));
             case MANUAL -> quiet ? List.of() : List.of(MessageLine.of("updater.install.manual-source", name));
             case UP_TO_DATE, NOT_CHECKED ->
@@ -247,6 +250,12 @@ final class UpdateReport {
                                 name,
                                 status.installed().text()));
         };
+    }
+
+    /** What is wrong with the signature, in words. */
+    private static MessageLine signature(UpdateStatus status) {
+        return MessageLine.of(
+                status.signatureProblem().orElse(SignatureStatus.MISSING).messageKey());
     }
 
     /** The answer to {@code install}: header, one block per target, the restart notice if one is due. */

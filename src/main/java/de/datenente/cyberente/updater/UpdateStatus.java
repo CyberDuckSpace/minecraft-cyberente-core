@@ -23,6 +23,7 @@
  */
 package de.datenente.cyberente.updater;
 
+import de.datenente.cyberente.updater.signature.SignatureStatus;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -58,6 +59,8 @@ public record UpdateStatus(
         READY("updater.state.ready"),
         INSTALLABLE("updater.state.installable"),
         NO_CHECKSUM("updater.state.no-checksum"),
+        /** The entry has {@code requireSignature}, and the version is not signed by us. */
+        NO_SIGNATURE("updater.state.no-signature"),
         MAJOR_ONLY("updater.state.major"),
         /** A newer version, but of a lower major version than the compatible one: only a resource pack behind Core. */
         INCOMPATIBLE("updater.state.incompatible"),
@@ -111,6 +114,7 @@ public record UpdateStatus(
         Candidate compatible = this.candidates.compatible();
         if (compatible != null) {
             if (compatible.versionText().equals(this.ready)) return State.READY;
+            if (isRefused(compatible)) return State.NO_SIGNATURE;
             if (!this.verifiable) return State.NO_CHECKSUM;
             return State.INSTALLABLE;
         }
@@ -124,6 +128,18 @@ public record UpdateStatus(
         if (isNewestIncompatible()) return State.INCOMPATIBLE;
         // Nothing found before the failed check does not mean that there is nothing now
         return this.checkFailed ? State.CHECK_FAILED : State.UP_TO_DATE;
+    }
+
+    private boolean isRefused(Candidate candidate) {
+        return this.target.requiresSignature() && !candidate.signature().isAccepted();
+    }
+
+    /** What is wrong with the signature of the compatible version; empty if nothing is or nobody asked for one. */
+    Optional<SignatureStatus> signatureProblem() {
+        return Optional.ofNullable(this.candidates.compatible())
+                .filter(candidate ->
+                        isRefused(candidate) || candidate.signature().isSuspicious())
+                .map(Candidate::signature);
     }
 
     /** The newest version is newer than the installed one, but its major version is below the compatible one. */
@@ -185,6 +201,9 @@ public record UpdateStatus(
     List<MessageLine> notes() {
         List<MessageLine> notes = new ArrayList<>();
         if (this.checkFailed && state() != State.CHECK_FAILED) notes.add(MessageLine.of("updater.row.check-failed"));
+        signatureProblem()
+                .ifPresent(problem ->
+                        notes.add(MessageLine.of("updater.row.signature", MessageLine.of(problem.messageKey()))));
         notes.addAll(this.target.details(this.candidates));
         return notes;
     }
@@ -231,8 +250,11 @@ public record UpdateStatus(
         String key = this.target.key();
         MessageLine details = MessageLine.of(
                 "updater.status.row-details", this.target.source().describe(), MessageLine.of(stateKey()), key);
-        Object action =
-                state() == State.INSTALLABLE ? CommandLink.install(key) : MessageLine.of("updater.status.by-hand");
+        Object action = switch (state()) {
+            case INSTALLABLE -> CommandLink.install(key);
+            case NO_SIGNATURE -> MessageLine.of("updater.status.no-signature");
+            default -> MessageLine.of("updater.status.by-hand");
+        };
         return MessageLine.of(
                 this.target.missing() ? "updater.status.row-missing" : "updater.status.row",
                 this.target.name(),

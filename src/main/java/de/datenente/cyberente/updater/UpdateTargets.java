@@ -23,6 +23,7 @@
  */
 package de.datenente.cyberente.updater;
 
+import de.datenente.cyberente.updater.signature.ReleaseSignatures;
 import java.net.URISyntaxException;
 import java.nio.file.FileSystemNotFoundException;
 import java.nio.file.Path;
@@ -67,6 +68,8 @@ public final class UpdateTargets {
     /** Secrets from updater.secrets. */
     final Credentials credentials;
 
+    private final ReleaseSignatures signatures;
+
     public UpdateTargets(
             Logger logger,
             PluginManager plugins,
@@ -74,10 +77,12 @@ public final class UpdateTargets {
             FileInstaller installer,
             Path updateFolder,
             Path pluginsFolder,
-            Credentials credentials) {
+            Credentials credentials,
+            ReleaseSignatures signatures) {
         this.logger = logger;
         this.pluginsFolder = pluginsFolder;
         this.credentials = credentials;
+        this.signatures = signatures;
         this.plugins = plugins;
         this.http = http;
         this.installer = installer;
@@ -161,11 +166,12 @@ public final class UpdateTargets {
                 jar,
                 this.updateFolder,
                 this.installer,
-                entry.requireChecksum()));
+                entry.requireChecksum(),
+                entry.requireSignature()));
     }
 
     private UpdateSources sources(String gameVersion) {
-        return new UpdateSources(this.http, gameVersion, this.credentials);
+        return new UpdateSources(this.http, gameVersion, this.credentials, this.signatures);
     }
 
     /** A plugin that is not on the server and is installed from its source ({@code installMissing}). */
@@ -184,7 +190,8 @@ public final class UpdateTargets {
                 entry.fileName(),
                 this.pluginsFolder,
                 this.installer,
-                entry.requireChecksum()));
+                entry.requireChecksum(),
+                entry.requireSignature()));
     }
 
     /** The jar another plugin was loaded from, found through the code source of its main class. */

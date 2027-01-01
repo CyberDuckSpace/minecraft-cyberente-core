@@ -237,7 +237,8 @@ class UpdateReportTest {
                 null,
                 Path.of("plugins"),
                 new FileInstaller(Logger.getLogger("test"), new FakeHttp(), Path.of("b")),
-                true);
+                true,
+                false);
         Installed nothing = Installed.missing();
         UpdateStatus byHand = UpdateStatus.initial(manual, nothing).checked(nothing, UpdateCandidates.NONE);
         // by hand is said even for "install all"
@@ -251,7 +252,8 @@ class UpdateReportTest {
                 null,
                 Path.of("plugins"),
                 new FileInstaller(Logger.getLogger("test"), new FakeHttp(), Path.of("b")),
-                true);
+                true,
+                false);
         UpdateStatus none = UpdateStatus.initial(fixed, nothing).checked(nothing, UpdateCandidates.NONE);
         assertTrue(UpdateReport.notInstalled(none, true).isEmpty());
         assertEquals(
