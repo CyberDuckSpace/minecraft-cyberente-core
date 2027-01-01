@@ -216,6 +216,7 @@ public final class CyberEnteCore extends JavaPlugin {
     @Override
     public void onEnable() {
         Logger logger = getLogger();
+        new VersionCheck(logger).warn(getServer().getPluginManager().getPlugins());
         this.shutdown = new Shutdown(logger);
         this.folder = new CoreFolder(logger, getDataFolder().toPath());
         this.folder.takeOver();
