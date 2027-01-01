@@ -219,16 +219,17 @@ final class GroupInventoryChecks {
             isTrue(dropped == 7, dropped + " of 7 dropped away");
             // Longer than the timer: nothing may be switched before the respawn
             TimeUnit.MILLISECONDS.sleep(LATER_MILLIS);
+            // He comes back to the same place and would pick them up
+            player.act(() -> {
+                items(this.away).forEach(Item::remove);
+                return true;
+            });
             player.respawn();
             isTrue(player.act(() -> player.player().getWorld()).equals(this.home), "respawned away");
             settled(player);
             isTrue(carried(player).equals(packed), "home after the death with " + carried(player));
             go(player, this.away);
             isTrue(carried(player).isNothing(), "still has after the death: " + carried(player));
-            player.act(() -> {
-                items(this.away).forEach(Item::remove);
-                return true;
-            });
         }
     }
 
