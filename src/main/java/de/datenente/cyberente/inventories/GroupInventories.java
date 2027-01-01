@@ -364,9 +364,13 @@ public final class GroupInventories {
     /** Whether the player carries items of another group and must not use them; hints why now and then. */
     boolean isLocked(Player player) {
         PlayerSession session = this.sessions.get(player.getUniqueId());
-        if (session == null || !session.isLocked()) return false;
-        this.tell(player, session.hint());
-        return true;
+        if (session == null) return false;
+        if (session.isLocked()) {
+            this.tell(player, session.hint());
+            return true;
+        }
+        // Folia notices a change of the world up to a second later; until then he has the items of the other group
+        return session.group() != null && !session.group().equals(this.groupOf(player));
     }
 
     private PlayerSession newSession(Player player) {

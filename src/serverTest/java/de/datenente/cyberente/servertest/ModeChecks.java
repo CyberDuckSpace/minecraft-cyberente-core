@@ -49,6 +49,7 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import org.bukkit.block.BlockFace;
 import org.bukkit.command.Command;
+import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
@@ -111,6 +112,7 @@ final class ModeChecks implements Listener {
             this.test.check("modes: inventory and money are apart, start money comes once", this::keepsApart);
             this.test.check("modes: a key books once in all of them", this::booksAKeyOnce);
             this.test.check("modes: money and items from before are in the main mode", this::keepsWhatWasThere);
+            this.test.check("modes: nobody uses items of the mode he left", this::locksOldItems);
             this.test.check("modes: a payment ends in the mode it began in", this::paysWhereItBegan);
             this.test.check("modes: an item of a player who left the mode goes back to the account", this::takesItBack);
             this.test.check("modes: an item is only paid in its mode", this::paysItemsInTheirMode);
@@ -173,6 +175,32 @@ final class ModeChecks implements Listener {
             isTrue(count(player, Material.DIRT) == 3, "the items there are gone");
             is(30, balance(this.money.of(player.id()), player));
             is(2, log("receiver = '" + player.id() + "' AND reason IN ('start', 'daily')"));
+        }
+    }
+
+    /** On Folia the items change up to a second after the world, on Paper at once. */
+    private void locksOldItems() throws Exception {
+        try (TestPlayer player = TestPlayer.joined(this.test, "ModeLock")) {
+            settled(player);
+            give(player, ItemStack.of(Material.DIAMOND, 5));
+            for (World world : List.of(this.away, this.home, this.away, this.home)) {
+                player.teleport(world);
+                player.act(() -> {
+                    boolean isOld = !this.modes.of(player.id()).equals(this.modes.of(world));
+                    PlayerInteractEvent use = new PlayerInteractEvent(
+                            player.player(),
+                            Action.RIGHT_CLICK_AIR,
+                            ItemStack.of(Material.DIAMOND),
+                            null,
+                            BlockFace.SELF);
+                    use.setUseItemInHand(Event.Result.DEFAULT);
+                    use.callEvent();
+                    isTrue((use.useItemInHand() == Event.Result.DENY) == isOld, isOld ? "not locked" : "still locked");
+                    return true;
+                });
+                eventually(() -> this.modes.of(player.id()).equals(this.modes.of(world)), "not in the mode");
+            }
+            isTrue(count(player, Material.DIAMOND) == 5, "lost items");
         }
     }
 

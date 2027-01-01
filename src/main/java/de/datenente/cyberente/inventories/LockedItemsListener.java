@@ -46,7 +46,7 @@ import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.Nullable;
 
 /**
- * While a player carries items of another world group (database down, unreadable data), nothing goes in or out of the
+ * While a player carries items of another world group (database down, unreadable data, or on Folia just arrived), nothing goes in or out of the
  * inventory. So no items reach another group, and the creative mode on Mars cannot add any. Walking and teleporting back
  * stay possible.
  */
