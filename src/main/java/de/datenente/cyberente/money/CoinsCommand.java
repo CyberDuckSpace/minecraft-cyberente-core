@@ -51,6 +51,7 @@ final class CoinsCommand extends Command implements TreeCommand {
 
     static final String PERMISSION = "cyberente.money";
     static final String OTHERS_PERMISSION = "cyberente.money.others";
+    static final String TOP_PERMISSION = "cyberente.money.top";
 
     private static final String SEE = "see";
     private static final String TOP = "top";
@@ -124,6 +125,7 @@ final class CoinsCommand extends Command implements TreeCommand {
     private void usage(CommandSender sender) {
         StringBuilder usage = new StringBuilder(this.getUsage());
         if (sender.hasPermission(OTHERS_PERMISSION)) this.addUsage(usage, "command.coins.usage-others");
+        if (sender.hasPermission(TOP_PERMISSION)) this.addUsage(usage, "command.coins.usage-top");
         this.addUsage(usage, "command.coins.usage-history");
         if (sender.hasPermission(PayCommand.PERMISSION)) this.addUsage(usage, "command.coins.usage-pay");
         if (this.canWithdraw(sender)) this.addUsage(usage, "command.coins.usage-withdraw");
@@ -202,7 +204,10 @@ final class CoinsCommand extends Command implements TreeCommand {
             this.showOwn(sender);
             return;
         }
-        if (!this.canSeeOthers(sender)) return;
+        if (!sender.hasPermission(OTHERS_PERMISSION)) {
+            this.messages.send(sender, "money.own-only");
+            return;
+        }
         this.answers.find(sender, name, account -> {
             if (this.hasBank()) {
                 this.showWithBank(
@@ -213,18 +218,15 @@ final class CoinsCommand extends Command implements TreeCommand {
         });
     }
 
-    private boolean canSeeOthers(CommandSender sender) {
-        if (sender.hasPermission(OTHERS_PERMISSION)) return true;
-        this.messages.send(sender, "money.own-only");
-        return false;
-    }
-
     private Component name(Account account) {
         return this.names.of(account.player(), account.name());
     }
 
     private void showTop(CommandSender sender) {
-        if (!this.canSeeOthers(sender)) return;
+        if (!sender.hasPermission(TOP_PERMISSION)) {
+            this.messages.send(sender, "common.no-permission");
+            return;
+        }
         this.answers.answer(
                 sender,
                 this.money.top(this.money.getSettings().topLimit()),
@@ -254,7 +256,7 @@ final class CoinsCommand extends Command implements TreeCommand {
         LiteralArgumentBuilder<CommandSourceStack> manage = nodes.literal(ADMIN, CoinAdmin.PERMISSION);
         this.admin.arguments(manage, nodes);
         root.then(manage);
-        root.then(nodes.literal(TOP, OTHERS_PERMISSION));
+        root.then(nodes.literal(TOP, TOP_PERMISSION));
         if (this.coins != null) {
             root.then(
                     nodes.literal(WITHDRAW, CoinDesk.PERMISSION).then(nodes.number("betrag", 1, CoinItems.MAX_AMOUNT)));

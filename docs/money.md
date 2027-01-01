@@ -80,7 +80,8 @@ Anfangs aus. Einschalten mit `/core features enable coins` (Permission `cyberent
 | Befehl | Alias | Beschreibung | Permission | Standard |
 |---|---|---|---|---|
 | `/coins` | `/money` | Dein Geld | `cyberente.money` | alle |
-| `/coins see <spieler>`, `/coins top` | | Geld eines anderen, die zehn reichsten Spieler | `cyberente.money.others` | OP |
+| `/coins top` | | Die zehn reichsten Spieler | `cyberente.money.top` | alle |
+| `/coins see <spieler>` | | Geld eines anderen | `cyberente.money.others` | OP |
 | `/coins history [seite]` | | Deine [Buchungen](#verlauf), die neuesten zuerst | `cyberente.money` | alle |
 | `/coins history <spieler> [seite]` | | Buchungen eines anderen | `cyberente.money.others` | OP |
 | `/coins admin add\|set\|remove <spieler> <betrag>` | | Geld geben, abziehen, festlegen. Steht mit Namen des Admins im Protokoll | `cyberente.money.manage` | OP |

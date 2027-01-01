@@ -30,6 +30,7 @@ dort, solange Geld, Bank, Geld als Item, Netzwerk, Party, Whitelist oder das Aus
 - `/coins` zeigt dein Geld. Große Beträge sind gekürzt: 1,5k sind 1.500, 2M sind 2.000.000.
 - `/coins history` zeigt, woher dein Geld kam und wohin es ging, das Neueste zuerst. Ein Klick auf eine
   Buchung zeigt Uhrzeit, Server und Kontostand.
+- `/coins top` zeigt die reichsten Spieler.
 - `/coins pay <spieler> <betrag>` oder kurz `/pay` gibt einem Spieler davon, auch wenn er offline ist.
 - Geld bekommst du zum Start, jeden Tag beim Betreten und für aktive Spielzeit.
 - Mit einer Bank hat jeder Server eigenes Geld. `/bank` oder ein Klick auf die Bank-Figur öffnet sie: auf einem Server
