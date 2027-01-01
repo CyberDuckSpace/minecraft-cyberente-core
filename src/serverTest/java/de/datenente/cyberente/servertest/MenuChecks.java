@@ -79,6 +79,7 @@ final class MenuChecks {
         this.test.check("menus take all inputs", this::takesInputs);
         this.test.check("a menu that stays open is a dialog of the game", this::staysOpen);
         this.test.check("on Bedrock it closes, because Geyser would show the old form again", this::closesOnBedrock);
+        this.test.check("on Bedrock a long hint can be read, on Java nothing changes", this::showsLongHints);
         this.test.check("a long list has pages in every style", this::turnsPages);
         this.test.check("a list has tabs and marks what is chosen", this::marksTheChosen);
         this.test.check("a flag in a chest keeps its pattern", this::showsPatterns);
@@ -181,13 +182,36 @@ final class MenuChecks {
         MoneyChecks.same("CLOSE", afterClick("Geyser", menu));
     }
 
+    /** In the text above the buttons, or behind a button of its own. */
+    private void showsLongHints() throws Exception {
+        String hint = "Ein langer Hinweis. ".repeat(6).trim();
+        Menu.Builder menu = Menu.list(TITLE).button(button("Kurz").withHint(Component.text("Tipp")));
+        menu.button(button("Eins").withHint(Component.text(hint)));
+        String few = dialog("Geyser", menu.build(), "body");
+        CoreServerTest.isTrue(few.contains("Eins") && few.contains(hint) && !few.contains("Tipp"), few);
+        CoreServerTest.isTrue(!dialog("vanilla", menu.build(), "body").contains(hint), "on Java, too");
+
+        menu.button(button("Zwei").withHint(Component.text(hint)));
+        String many = dialog("Geyser", menu.build(), "body");
+        CoreServerTest.isTrue(!many.contains(hint), many);
+        CoreServerTest.isTrue(dialog("Geyser", menu.build()).contains("Erklärungen"), "no button for the hints");
+        CoreServerTest.isTrue(!dialog("vanilla", menu.build()).contains("Erklärungen"), "the button is on Java, too");
+    }
+
     /** What the client is told to do with the window after a click. */
     private String afterClick(String brand, Menu menu) throws Exception {
+        return dialog(brand, menu, "afterAction");
+    }
+
+    /**
+     * @param parts of what all dialogs have, from the outside to the inside; without any it is the whole dialog
+     */
+    private String dialog(String brand, Menu menu, String... parts) throws Exception {
         FakePlayer player = new FakePlayer(this.test);
         player.joinWith(brand);
         AtomicReference<String> after = new AtomicReference<>("no dialog");
         player.answer("showDialog", args -> {
-            after.set(afterAction(args[0]));
+            after.set(read(args[0], parts));
             return null;
         });
         this.test.onServer(() -> {
@@ -199,16 +223,18 @@ final class MenuChecks {
     }
 
     /** The API only builds dialogs, it does not say what is in them. */
-    private static String afterAction(Object dialog) {
+    private static String read(Object dialog, String... parts) {
         Object found = dialog;
         try {
-            for (String part : List.of("getHandle", "common", "afterAction")) {
+            found = found.getClass().getMethod("getHandle").invoke(found);
+            if (parts.length > 0) found = found.getClass().getMethod("common").invoke(found);
+            for (String part : parts) {
                 found = found.getClass().getMethod(part).invoke(found);
             }
         } catch (ReflectiveOperationException ex) {
             throw new IllegalStateException(ex);
         }
-        return ((Enum<?>) found).name();
+        return found.toString();
     }
 
     private void turnsPages() throws Exception {
