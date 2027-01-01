@@ -500,11 +500,6 @@ public final class CyberEnteCore extends JavaPlugin {
         this.shutdown.add("inventory copies", this.groupInventories::copyAll);
     }
 
-    /** The folder of CyberEnte, only for CyberEnte-Space up to 0.2.2. */
-    public Path getSharedFolder() {
-        return this.folder.old();
-    }
-
     @Override
     public void onDisable() {
         // The first line of onEnable did not run
