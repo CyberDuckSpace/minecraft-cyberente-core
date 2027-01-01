@@ -92,7 +92,7 @@ aus oder gibt es den Server nicht mehr, sagt er das beim Klick.
 
 ## Ankommen
 
-Man steht dort, wo man auf diesem Server zuletzt war. Mit CyberEnte-Space und einer Lobby-Welt kommt man in der Lobby an und
+Man steht dort, wo man auf diesem Server zuletzt war. Mit CyberEnte-Space und einer Space Station kommt man dort an und
 kann von dort zurück an die letzte Position. Bei Bedrock-Spielern erkennt der Server den Wechsel nur, wenn die Server ihre
 Spieler melden (`sharedPlayers`).
 

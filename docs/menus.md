@@ -148,7 +148,7 @@ core.getSettingStore().choose(player, SIDEBAR, false);         // oder reset(pla
 ## Schalter
 
 Was ein Admin an- und ausschaltet, beschreibt ein Enum mit `features/Switch`. Alle Plugins teilen sich ein Fenster: Reiter je Plugin, Gruppen ab 12 Schaltern,
-Zustand und Hinweise („wirkt nach Neustart“, „braucht erst lobby“), Suche.
+Zustand und Hinweise („wirkt nach Neustart“, „braucht erst space_station“), Suche.
 
 ```java
 enum Feature implements Switch<Feature> { … }             // id, messageKey, groupKey, parent, needsRestart
@@ -160,8 +160,8 @@ RootCommand root = new RootCommand("space", List.of(), PERMISSION, beschreibung,
         .add(new FeaturesSubcommand(part, messages))
         .add(new VersionSubcommand("space", PERMISSION, messages));
 
-if (features.isOn(Feature.LOBBY)) …                       // wirkt sofort, überall fragen
-features.onChange(Feature.LOBBY, on -> …);                // auf- und abbauen
+if (features.isOn(Feature.SPACE_STATION)) …                       // wirkt sofort, überall fragen
+features.onChange(Feature.SPACE_STATION, on -> …);                // auf- und abbauen
 ```
 
 - `add` in `onEnable`, das Plugin bekommt den Teil seines Befehls zurück. Ohne Wörter öffnet er das Fenster, die Konsole bekommt eine Liste.
