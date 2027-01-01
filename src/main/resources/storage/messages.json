@@ -78,6 +78,7 @@
   "menu.close": "Schließen",
   "menu.chosen": "<green>\u2714 {0}</green>",
   "menu.locked": "<dark_gray>\u26BF {0}</dark_gray>",
+  "menu.hints": "Erklärungen",
   "menu.previous": "\u25C0 Seite {0}",
   "menu.next": "Seite {0} von {1} \u25B6",
   "menu.search": "Suchen",
