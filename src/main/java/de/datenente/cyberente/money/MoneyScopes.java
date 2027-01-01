@@ -23,21 +23,24 @@
  */
 package de.datenente.cyberente.money;
 
+import de.datenente.cyberente.modes.PlayMode;
+
 /**
  * Keys of the money of this server in the database (ADR-074).
  *
  * @param wallet key of the money on this server, with a bank
- * @param bank key of the bank, or of all money without a bank
+ * @param bank key of the accounts, one per player for all modes: the bank, or the money of the main mode without a bank
  */
 public record MoneyScopes(String wallet, String bank) {
 
-    /** The bank, or all money if there is no bank. */
+    /** The bank for all modes, or the money of the main mode if there is no bank. */
     Purse account() {
         return Purse.account(this.bank);
     }
 
-    /** Where the money of this server is. */
-    Purse purse(boolean withBank) {
-        return withBank ? Purse.wallet(this.wallet) : this.account();
+    /** What a player has with him in a mode; the main one is where it was before there were modes. */
+    Purse purse(PlayMode mode, boolean withBank) {
+        if (mode.isMain() && !withBank) return this.account();
+        return Purse.wallet(this.wallet + mode.suffix());
     }
 }

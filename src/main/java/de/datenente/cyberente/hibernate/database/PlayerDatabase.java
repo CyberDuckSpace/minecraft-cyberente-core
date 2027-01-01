@@ -143,16 +143,6 @@ public class PlayerDatabase implements HibernateDatabase {
         return ((Number) value).longValue();
     }
 
-    public CompletableFuture<Boolean> existPlayer(final String playerName) {
-        return this.supplyAsync(
-                "check if player exists",
-                session -> !session.createNamedQuery(SQLPlayer.HQL_GET_SEARCH_BY_NAME, SQLPlayer.class)
-                        .setParameter("name", playerName)
-                        .setMaxResults(1)
-                        .getResultList()
-                        .isEmpty());
-    }
-
     public CompletableFuture<List<SQLPlayer>> searchPlayer(
             final String playerName, final int firstResult, final int limit) {
         return this.supplyAsync(

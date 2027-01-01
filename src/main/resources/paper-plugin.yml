@@ -32,14 +32,17 @@ permissions:
     description: Erlaubt /bank - Geld einzahlen und abheben, auch beim NPC.
     default: true
   cyberente.money:
-    description: Erlaubt /coins (/money) - eigenes Geld und eigene Buchungen (history).
+    description: Erlaubt /coins - eigenes Geld und eigene Buchungen (history).
     default: true
   cyberente.money.withdraw:
     description: Erlaubt /coins withdraw - eigenes Geld als Item abheben. Einzahlen darf jeder.
     default: true
   cyberente.money.others:
-    description: /coins und /coins history für andere Spieler und die Bestenliste (top).
+    description: /coins und /coins history für andere Spieler.
     default: op
+  cyberente.money.top:
+    description: Erlaubt /coins top - die reichsten Spieler.
+    default: true
   cyberente.money.manage:
     description: /coins admin add, set und remove.
     default: op

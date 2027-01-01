@@ -34,7 +34,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import lombok.Getter;
@@ -225,4 +227,21 @@ public class WorldsConfig extends JsonDocument<WorldsObject> {
     public HashMap<String, List<String>> getWorldGroups() {
         return this.getStorage().getWorldGroups();
     }
+
+    // region Modes
+    /** Id of a mode → its world groups; an explicit null in the file counts as empty. */
+    public Map<String, List<String>> getModes() {
+        WorldsObject storage = this.getStorage();
+        if (storage.getModes() == null) storage.setModes(new LinkedHashMap<>());
+        return storage.getModes();
+    }
+
+    /** Saved only if the group is not in the mode yet. */
+    public void addMode(String id, String group) {
+        List<String> groups = this.getModes().computeIfAbsent(id, key -> new ArrayList<>());
+        if (groups.contains(group)) return;
+        groups.add(group);
+        this.save();
+    }
+    // endregion
 }

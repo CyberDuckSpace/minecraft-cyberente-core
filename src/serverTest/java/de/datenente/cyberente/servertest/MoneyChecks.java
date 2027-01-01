@@ -114,7 +114,8 @@ final class MoneyChecks {
                 core.getMessages(),
                 core.getMenus(),
                 core.getAfkState(),
-                core.getPlayerNames());
+                core.getPlayerNames(),
+                core.getPlayModes());
     }
 
     static void failsWithoutDatabase(CyberEnteCore core) throws Exception {
@@ -368,7 +369,11 @@ final class MoneyChecks {
         await(this.walletOne.toBank(anna, 600_000));
         Account richest = await(this.walletTwo.top(1)).getFirst();
         same(anna, richest.player());
-        is(2 * once + 600_000, richest.balance());
+        // Its own money and the bank, not what she has on the first server
+        is(once + 600_000, richest.balance());
+        await(this.walletOne.deposit(anna, 50, "test"));
+        is(once + 600_050, await(this.walletOne.top(1)).getFirst().balance());
+        is(once + 600_000, await(this.walletTwo.top(1)).getFirst().balance());
         await(this.one.set(anna, 0, "test"));
     }
     // endregion

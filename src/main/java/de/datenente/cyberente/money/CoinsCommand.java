@@ -28,6 +28,8 @@ import de.datenente.cyberente.commands.brigadier.Nodes;
 import de.datenente.cyberente.commands.brigadier.TreeCommand;
 import de.datenente.cyberente.messages.ChatList;
 import de.datenente.cyberente.messages.Messages;
+import de.datenente.cyberente.modes.PlayMode;
+import de.datenente.cyberente.modes.PlayModes;
 import de.datenente.cyberente.names.PlayerNames;
 import de.datenente.cyberente.platform.BedrockPlayers;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
@@ -51,6 +53,7 @@ final class CoinsCommand extends Command implements TreeCommand {
 
     static final String PERMISSION = "cyberente.money";
     static final String OTHERS_PERMISSION = "cyberente.money.others";
+    static final String TOP_PERMISSION = "cyberente.money.top";
 
     private static final String SEE = "see";
     private static final String TOP = "top";
@@ -67,6 +70,7 @@ final class CoinsCommand extends Command implements TreeCommand {
     /** Null if money cannot become an item. */
     private final @Nullable CoinMenu coins;
 
+    private final PlayModes modes;
     private final Messages messages;
 
     CoinsCommand(
@@ -77,6 +81,7 @@ final class CoinsCommand extends Command implements TreeCommand {
             HistoryCommand history,
             CoinAdmin admin,
             @Nullable CoinMenu coins,
+            PlayModes modes,
             Messages messages) {
         super(
                 "coins",
@@ -91,6 +96,7 @@ final class CoinsCommand extends Command implements TreeCommand {
         this.history = history;
         this.admin = admin;
         this.coins = coins;
+        this.modes = modes;
         this.messages = messages;
     }
 
@@ -124,6 +130,7 @@ final class CoinsCommand extends Command implements TreeCommand {
     private void usage(CommandSender sender) {
         StringBuilder usage = new StringBuilder(this.getUsage());
         if (sender.hasPermission(OTHERS_PERMISSION)) this.addUsage(usage, "command.coins.usage-others");
+        if (sender.hasPermission(TOP_PERMISSION)) this.addUsage(usage, "command.coins.usage-top");
         this.addUsage(usage, "command.coins.usage-history");
         if (sender.hasPermission(PayCommand.PERMISSION)) this.addUsage(usage, "command.coins.usage-pay");
         if (this.canWithdraw(sender)) this.addUsage(usage, "command.coins.usage-withdraw");
@@ -159,10 +166,11 @@ final class CoinsCommand extends Command implements TreeCommand {
             this.usage(sender);
             return;
         }
-        this.answers.answer(sender, this.money.balance(player.getUniqueId()), balance -> {
+        MoneyService money = this.money.of(player);
+        this.answers.answer(sender, money.balance(player.getUniqueId()), balance -> {
             Runnable hints = () -> sender.sendMessage(this.hints(player));
             if (this.hasBank()) {
-                this.showWithBank(sender, "money.own.bank", player.getUniqueId(), balance, hints);
+                this.showWithBank(sender, money, "money.own.bank", player.getUniqueId(), balance, hints);
                 return;
             }
             this.messages.send(sender, "money.own", this.money.formatBoth(balance));
@@ -187,8 +195,14 @@ final class CoinsCommand extends Command implements TreeCommand {
      * @param before values of the text in front of the balances
      */
     private void showWithBank(
-            CommandSender sender, String messageKey, UUID player, long balance, Runnable then, Object... before) {
-        this.answers.answer(sender, this.money.onBank(player), bank -> {
+            CommandSender sender,
+            MoneyService money,
+            String messageKey,
+            UUID player,
+            long balance,
+            Runnable then,
+            Object... before) {
+        this.answers.answer(sender, money.onBank(player), bank -> {
             List<Object> values = new ArrayList<>(List.of(before));
             values.add(this.money.formatBoth(balance));
             values.add(this.money.formatBoth(bank));
@@ -202,46 +216,63 @@ final class CoinsCommand extends Command implements TreeCommand {
             this.showOwn(sender);
             return;
         }
-        if (!this.canSeeOthers(sender)) return;
-        this.answers.find(sender, name, account -> {
+        if (!sender.hasPermission(OTHERS_PERMISSION)) {
+            this.messages.send(sender, "money.own-only");
+            return;
+        }
+        MoneyService money = this.money.of(sender);
+        // The sender may be in another mode than the other player
+        Runnable whose = () -> {
+            if (this.modes.isSplit()) this.messages.send(sender, "money.of-mode", this.modes.name(money.mode()));
+        };
+        this.answers.find(sender, money, name, account -> {
             if (this.hasBank()) {
                 this.showWithBank(
-                        sender, "money.other.bank", account.player(), account.balance(), () -> {}, name(account));
+                        sender, money, "money.other.bank", account.player(), account.balance(), whose, name(account));
             } else {
                 this.messages.send(sender, "money.other", name(account), this.money.formatBoth(account.balance()));
+                whose.run();
             }
         });
-    }
-
-    private boolean canSeeOthers(CommandSender sender) {
-        if (sender.hasPermission(OTHERS_PERMISSION)) return true;
-        this.messages.send(sender, "money.own-only");
-        return false;
     }
 
     private Component name(Account account) {
         return this.names.of(account.player(), account.name());
     }
 
+    /** Of the mode the sender is in. */
     private void showTop(CommandSender sender) {
-        if (!this.canSeeOthers(sender)) return;
+        if (!sender.hasPermission(TOP_PERMISSION)) {
+            this.messages.send(sender, "common.no-permission");
+            return;
+        }
+        MoneyService money = this.money.of(sender);
         this.answers.answer(
                 sender,
-                this.money.top(this.money.getSettings().topLimit()),
-                accounts -> this.showTop(sender, accounts));
+                money.top(this.money.getSettings().topLimit()),
+                accounts -> this.showTop(sender, money.mode(), accounts));
     }
 
-    private void showTop(CommandSender sender, List<Account> accounts) {
+    private void showTop(CommandSender sender, PlayMode mode, List<Account> accounts) {
         if (accounts.isEmpty()) {
             this.messages.send(sender, "money.top.empty");
             return;
         }
-        sender.sendMessage(new ChatList(this.messages).title(this.messages.text("money.top.header")));
+        sender.sendMessage(new ChatList(this.messages).title(this.topTitle(mode)));
         int place = 1;
         for (Account account : accounts) {
             this.messages.send(
                     sender, "money.top.entry", place++, name(account), this.money.formatShort(account.balance()));
         }
+    }
+
+    /** What counts: the mode if there are several, and the bank. */
+    private Component topTitle(PlayMode mode) {
+        Component title = this.modes.isSplit()
+                ? this.messages.text("money.top.header-mode", this.modes.name(mode))
+                : this.messages.text("money.top.header");
+        if (!this.hasBank()) return title;
+        return title.appendSpace().append(this.messages.text("money.top.with-bank"));
     }
     // endregion
 
@@ -254,7 +285,7 @@ final class CoinsCommand extends Command implements TreeCommand {
         LiteralArgumentBuilder<CommandSourceStack> manage = nodes.literal(ADMIN, CoinAdmin.PERMISSION);
         this.admin.arguments(manage, nodes);
         root.then(manage);
-        root.then(nodes.literal(TOP, OTHERS_PERMISSION));
+        root.then(nodes.literal(TOP, TOP_PERMISSION));
         if (this.coins != null) {
             root.then(
                     nodes.literal(WITHDRAW, CoinDesk.PERMISSION).then(nodes.number("betrag", 1, CoinItems.MAX_AMOUNT)));

@@ -74,11 +74,15 @@ final class BlockingMoney {
         }
     }
 
-    /** Empty if nothing was booked because the database is gone or too slow. */
-    Optional<Booking> book(BookingRequest request) {
+    /**
+     * Empty if nothing was booked because the database is gone or too slow.
+     *
+     * @param money of the mode it is for
+     */
+    Optional<Booking> book(MoneyService money, BookingRequest request) {
         if (!this.isReady()) return Optional.empty();
         AtomicReference<@Nullable Decision> decision = new AtomicReference<>();
-        CompletableFuture<Booking> booking = this.money.book(
+        CompletableFuture<Booking> booking = money.book(
                 request, () -> decision.compareAndSet(null, Decision.COMMIT) || decision.get() == Decision.COMMIT);
         try {
             return Optional.of(this.get(booking));
@@ -94,13 +98,13 @@ final class BlockingMoney {
         } catch (ExecutionException ex) {
             return Optional.empty();
         } catch (TimeoutException ex) {
-            booking.thenAccept(late -> this.takeBack(request, late));
+            booking.thenAccept(late -> takeBack(money, request, late));
             return Optional.empty();
         }
     }
 
-    private void takeBack(BookingRequest request, Booking late) {
-        if (late.isDone()) this.money.book(request.reversed(), () -> true);
+    private static void takeBack(MoneyService money, BookingRequest request, Booking late) {
+        if (late.isDone()) money.book(request.reversed(), () -> true);
     }
 
     private <T> T get(CompletableFuture<T> future) throws ExecutionException, TimeoutException {

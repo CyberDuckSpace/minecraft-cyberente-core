@@ -21,38 +21,43 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
  * SOFTWARE.
  */
-package de.datenente.cyberente.utils.worlds.populator;
+package de.datenente.cyberente.modes;
 
-import java.util.Random;
-import org.bukkit.Material;
-import org.bukkit.generator.BlockPopulator;
-import org.bukkit.generator.LimitedRegion;
-import org.bukkit.generator.WorldInfo;
-import org.jetbrains.annotations.NotNull;
+import org.bukkit.entity.Player;
+import org.bukkit.event.HandlerList;
+import org.bukkit.event.player.PlayerEvent;
 
-public class LuckyBlockPopulator extends BlockPopulator {
+/**
+ * A player is in another mode now, and already has the items he has there: they may be looked at and changed. On his thread.
+ * Not called when he joins, ask {@link PlayModes#of(Player)} then.
+ */
+public final class PlayModeChangeEvent extends PlayerEvent {
+
+    private static final HandlerList HANDLERS = new HandlerList();
+
+    private final PlayMode from;
+    private final PlayMode to;
+
+    public PlayModeChangeEvent(Player player, PlayMode from, PlayMode to) {
+        super(player);
+        this.from = from;
+        this.to = to;
+    }
+
+    public PlayMode getFrom() {
+        return this.from;
+    }
+
+    public PlayMode getTo() {
+        return this.to;
+    }
 
     @Override
-    public void populate(
-            @NotNull WorldInfo worldInfo,
-            @NotNull Random random,
-            int chunkX,
-            int chunkZ,
-            @NotNull LimitedRegion limitedRegion) {
-        int worldX = chunkX * 16;
-        int worldZ = chunkZ * 16;
+    public HandlerList getHandlers() {
+        return HANDLERS;
+    }
 
-        // Anzahl der Schammblöcke, die pro Chunk generiert werden sollen
-        int spongeCount = 5;
-
-        for (int i = 0; i < spongeCount; i++) {
-            // Zufällige X-, Y- und Z-Koordinaten innerhalb des Chunks
-            int x = worldX + random.nextInt(16);
-            int z = worldZ + random.nextInt(16);
-            int y = limitedRegion.getHighestBlockYAt(x, z) + 1;
-
-            // Setze den Block auf Schamm
-            limitedRegion.setType(x, y, z, Material.SPONGE);
-        }
+    public static HandlerList getHandlerList() {
+        return HANDLERS;
     }
 }

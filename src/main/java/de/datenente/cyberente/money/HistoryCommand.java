@@ -44,6 +44,7 @@ final class HistoryCommand {
     private static final String COMMAND = "/coins " + WORD + " ";
 
     private final MoneyHistory history;
+    private final MoneyService money;
     private final MoneySettings settings;
     private final AccountAnswers answers;
     private final PlayerNames names;
@@ -53,14 +54,15 @@ final class HistoryCommand {
 
     HistoryCommand(
             MoneyHistory history,
-            MoneySettings settings,
+            MoneyService money,
             AccountAnswers answers,
             PlayerNames names,
             HistoryView view,
             HistoryMenu menu,
             Messages messages) {
         this.history = history;
-        this.settings = settings;
+        this.money = money;
+        this.settings = money.getSettings();
         this.answers = answers;
         this.names = names;
         this.view = view;
@@ -106,7 +108,7 @@ final class HistoryCommand {
             this.messages.send(sender, "money.own-only");
             return;
         }
-        this.answers.find(sender, name, account -> {
+        this.answers.find(sender, this.money, name, account -> {
             if (sender instanceof Player player) this.menu.openOther(player, account, MenuPlace.onPage(page));
             else this.print(sender, account, page);
         });

@@ -149,7 +149,7 @@ public final class Network {
     private void warnAboutSettings(String sharedDatabase) {
         if (sharedDatabase.isBlank()) {
             this.logger.info("network.database in CyberEnte-Core/config.json is empty: only servers that use the same"
-                    + " database in mysql.json see each other.");
+                    + " database in database.json see each other.");
         }
         if (!this.settings.switching()) return;
         if (!this.settings.java().isSet()) {

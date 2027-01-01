@@ -33,30 +33,28 @@ import org.bukkit.entity.Player;
 /** Name to account, also for players who are on another server or were last here before there was money. */
 final class AccountLookup {
 
-    private final MoneyService money;
     /** Everybody who was ever on this server. */
     private final PlayerDatabase players;
 
-    AccountLookup(MoneyService money, PlayerDatabase players) {
-        this.money = money;
+    AccountLookup(PlayerDatabase players) {
         this.players = players;
     }
 
-    /** Empty if nobody with this name was ever here. */
-    CompletableFuture<Optional<Account>> find(String name) {
+    /** Empty if nobody with this name was ever here. @param money of the mode whose account it is */
+    CompletableFuture<Optional<Account>> find(MoneyService money, String name) {
         Player online = Bukkit.getPlayerExact(name);
-        if (online != null) return this.account(online.getUniqueId(), online.getName());
-        return this.money.find(name).thenCompose(found -> {
+        if (online != null) return account(money, online.getUniqueId(), online.getName());
+        return money.find(name).thenCompose(found -> {
             if (found.isPresent()) return CompletableFuture.completedFuture(found);
             return this.players
                     .getPlayer(name)
                     .thenCompose(old -> old.map(
-                                    player -> this.account(UUID.fromString(player.getUuid()), player.getName()))
+                                    player -> account(money, UUID.fromString(player.getUuid()), player.getName()))
                             .orElseGet(() -> CompletableFuture.completedFuture(Optional.empty())));
         });
     }
 
-    private CompletableFuture<Optional<Account>> account(UUID player, String name) {
-        return this.money.balance(player).thenApply(balance -> Optional.of(new Account(player, name, balance)));
+    private static CompletableFuture<Optional<Account>> account(MoneyService money, UUID player, String name) {
+        return money.balance(player).thenApply(balance -> Optional.of(new Account(player, name, balance)));
     }
 }

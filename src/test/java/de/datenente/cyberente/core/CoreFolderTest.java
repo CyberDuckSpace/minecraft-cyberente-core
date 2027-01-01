@@ -28,18 +28,24 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import de.datenente.cyberente.configuration.MySQLConfig;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermissions;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.logging.Logger;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 class CoreFolderTest {
+
+    private static final String LOGIN = "{\"password\" :\t\"secret\"}\r\n\n";
 
     @TempDir
     Path plugins;
@@ -48,48 +54,128 @@ class CoreFolderTest {
     private Path own;
     private CoreFolder folder;
 
+    private final Logger logger = Logger.getAnonymousLogger();
+    private final List<String> log = new ArrayList<>();
+
     @BeforeEach
     void theFolderOfCyberEnte() throws IOException {
         this.old = Files.createDirectory(this.plugins.resolve("CyberEnte"));
         this.own = this.plugins.resolve("CyberEnte-Core");
-        this.folder = new CoreFolder(Logger.getLogger(CoreFolderTest.class.getName()), this.own);
+        this.folder = new CoreFolder(this.logger, this.own);
+        this.logger.setFilter(line -> {
+            this.log.add(line.getMessage());
+            return false;
+        });
     }
 
     @Test
     void takesItsFilesAndLeavesTheOthers() throws IOException {
         write(this.old, "core.json", "core");
         write(this.old, "core-messages.json", "texts of the core");
-        write(this.old, "mysql.json", "login");
+        write(this.old, "updater.json", "updates");
         write(this.old, "config.json", "cyberente");
         write(this.old, "messages.json", "texts of cyberente");
         write(this.old, "inventory/journal/a.json", "items");
         this.folder.takeOver();
         assertEquals("core", read(this.own, "config.json"));
         assertEquals("texts of the core", read(this.own, "messages.json"));
-        assertEquals("login", read(this.own, "mysql.json"));
+        assertEquals("updates", read(this.own, "updater.json"));
         assertEquals("items", read(this.own, "inventory/journal/a.json"));
         assertEquals("cyberente", read(this.old, "config.json"));
         assertEquals("texts of cyberente", read(this.old, "messages.json"));
-        assertFalse(Files.exists(this.old.resolve("mysql.json")));
+        assertFalse(Files.exists(this.old.resolve("updater.json")));
         this.folder.takeOver();
         assertEquals("core", read(this.own, "config.json"));
     }
 
     @Test
     void neverOverwrites() throws IOException {
-        write(this.old, "mysql.json", "old");
-        write(this.own, "mysql.json", "new");
+        write(this.old, "updater.json", "old");
+        write(this.own, "updater.json", "new");
         this.folder.takeOver();
-        assertEquals("new", read(this.own, "mysql.json"));
-        assertEquals("old", read(this.old, "mysql.json"));
+        assertEquals("new", read(this.own, "updater.json"));
+        assertEquals("old", read(this.old, "updater.json"));
     }
 
     @Test
     void aNewServerHasNothingToMove() {
         this.folder.takeOver();
         this.folder.takeOverWorlds();
+        assertEquals(this.own.resolve("database.json"), this.folder.databaseFile());
         assertFalse(Files.exists(this.own));
     }
+
+    // region Login of the database
+    @Test
+    void theLoginGetsItsNewNameInBothFolders() throws IOException {
+        for (Path folder : List.of(this.own, this.old)) {
+            // Not what Gson would write, so nobody may write it again
+            write(folder, "mysql.json", LOGIN);
+            Path before = folder.resolve("mysql.json");
+            boolean posix = Files.getFileStore(folder).supportsFileAttributeView("posix");
+            if (posix) Files.setPosixFilePermissions(before, PosixFilePermissions.fromString("rw-------"));
+            this.folder.takeOver();
+            Path file = this.folder.databaseFile();
+            assertEquals(this.own.resolve("database.json"), file);
+            assertEquals(LOGIN, Files.readString(file));
+            if (posix) assertEquals("rw-------", PosixFilePermissions.toString(Files.getPosixFilePermissions(file)));
+            assertFalse(Files.exists(before));
+            assertEquals(1, this.log.size(), "one line about it");
+            assertFalse(this.log.getFirst().contains("secret"));
+            assertEquals(file, this.folder.databaseFile(), "the next start");
+            assertEquals(1, this.log.size());
+            Files.delete(file);
+            this.log.clear();
+        }
+    }
+
+    @Test
+    void theNewNameCountsIfThereAreBoth() throws IOException {
+        write(this.own, "database.json", "new");
+        write(this.own, "mysql.json", "old");
+        write(this.old, "mysql.json", "very old");
+        assertEquals(this.own.resolve("database.json"), this.folder.databaseFile());
+        assertEquals("new", read(this.own, "database.json"));
+        assertEquals("old", read(this.own, "mysql.json"));
+        assertEquals("very old", read(this.old, "mysql.json"));
+        assertEquals(2, this.log.size());
+        assertTrue(this.log.getFirst().contains(this.own.resolve("mysql.json") + " is not used"), this.log.getFirst());
+    }
+
+    @Test
+    void theLoginOfTheOwnFolderIsTheNewerOne() throws IOException {
+        write(this.own, "mysql.json", "new");
+        write(this.old, "mysql.json", "old");
+        assertEquals("new", Files.readString(this.folder.databaseFile()));
+        assertEquals("old", read(this.old, "mysql.json"));
+    }
+
+    @Test
+    void aLoginThatCannotBeRenamedIsReadWhereItIs() throws IOException {
+        write(this.own, "mysql.json", "{\"username\": \"ente\", \"password\": \"secret\"}");
+        Assumptions.assumeTrue(Files.getFileStore(this.own).supportsFileAttributeView("posix"));
+        Files.setPosixFilePermissions(this.own, PosixFilePermissions.fromString("r-xr-xr-x"));
+        try {
+            Assumptions.assumeFalse(Files.isWritable(this.own), "root may do everything");
+            Path file = this.folder.databaseFile();
+            assertEquals(this.own.resolve("mysql.json"), file);
+            MySQLConfig config = new MySQLConfig(this.logger, file);
+            assertEquals("ente", config.getStorage().getUsername());
+        } finally {
+            Files.setPosixFilePermissions(this.own, PosixFilePermissions.fromString("rwxr-xr-x"));
+        }
+        assertFalse(Files.exists(this.own.resolve("database.json")));
+        assertEquals(1, this.log.size());
+    }
+
+    @Test
+    void aNewServerGetsOnlyTheNewFile() throws IOException {
+        new MySQLConfig(this.logger, this.folder.databaseFile());
+        try (Stream<Path> files = Files.list(this.own)) {
+            assertEquals(List.of(this.own.resolve("database.json")), files.toList());
+        }
+    }
+    // endregion
 
     @Test
     void theWorldsOfVeryOldVersionsComeLater() throws IOException {

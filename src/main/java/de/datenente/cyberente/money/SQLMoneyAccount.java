@@ -81,10 +81,6 @@ public class SQLMoneyAccount implements Scoped {
     /** Last visit on any server. */
     private Instant seen;
 
-    Balance toBalance() {
-        return new Balance(this.balance, this.revision);
-    }
-
     Account toAccount() {
         return new Account(UUID.fromString(this.playerUuid), this.name == null ? "?" : this.name, this.balance);
     }

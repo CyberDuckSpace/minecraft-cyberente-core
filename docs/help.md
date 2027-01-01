@@ -15,7 +15,7 @@ dort, solange Geld, Bank, Geld als Item, Netzwerk, Party, Whitelist oder das Aus
 - `/settings` zeigt, was du für dich einstellen kannst.
 - Art der Menüs: als Formular, als Inventar oder im Chat zum Anklicken. Direkt geht es mit
   `/settings menu <dialog|chest|chat>`.
-- Hast du das CyberEnte Java-Addon, ist der Standard ein eigenes Fenster der Mod. Zurück dahin: `/settings menu mod`.
+- Hast du das CyberEnte Java-Addon, öffnen sich Menüs im eigenen Fenster der Mod. Unter „Art der Menüs“ steht es als „Fenster der Mod“ neben Formular, Inventar und Chat, auch als `/settings menu mod`.
 - Die Wahl gilt auf diesem Server (mit `settings` in einer Gruppe von `network.server.sync` auf allen der Gruppe) als Standard für alle Menüs. Menüs mit Eingabefeldern sind immer ein Formular oder
   das Fenster der Mod. Den Chat gibt es nur auf Java.
 - Unter „Einzelne Bereiche“ wählst du für jeden Bereich etwas Eigenes, zum Beispiel Party und Freunde als Inventar und den Rest als Formular.
@@ -25,13 +25,16 @@ dort, solange Geld, Bank, Geld als Item, Netzwerk, Party, Whitelist oder das Aus
   „Farbe über deinem Kopf“.
 - Bist du in einer Party, steht ein Zeichen neben deinem Namen. Das schaltest du mit „Party am Namen zeigen“ ab.
 
-## 💰 Geld – `/cyberente help money` (oder `geld`, `coins`)
+## 💰 Geld – `/cyberente help coins` (oder `geld`)
 
 - `/coins` zeigt dein Geld. Große Beträge sind gekürzt: 1,5k sind 1.500, 2M sind 2.000.000.
 - `/coins history` zeigt, woher dein Geld kam und wohin es ging, das Neueste zuerst. Ein Klick auf eine
   Buchung zeigt Uhrzeit, Server und Kontostand.
+- `/coins top` zeigt die reichsten Spieler.
 - `/coins pay <spieler> <betrag>` oder kurz `/pay` gibt einem Spieler davon, auch wenn er offline ist.
 - Geld bekommst du zum Start, jeden Tag beim Betreten und für aktive Spielzeit.
+- Jeder Spielmodus hat eine eigene Tasche, die Bank ist für alle dieselbe: in einem einzahlen, im anderen abheben. Münzen gelten nur in
+  dem Modus, aus dem sie sind.
 - Mit einer Bank hat jeder Server eigenes Geld. `/bank` oder ein Klick auf die Bank-Figur öffnet sie: auf einem Server
   einzahlen, auf dem anderen abheben.
 - `/coins withdraw` macht aus Geld ein Item, zum Weitergeben oder Aufheben. Rechtsklick zahlt es wieder ein, das geht nur einmal:

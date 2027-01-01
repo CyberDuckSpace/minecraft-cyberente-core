@@ -122,9 +122,4 @@ public enum MenuStyle implements AreaStyle {
         MenuStyle next = values()[(ordinal() + 1) % values().length];
         return next.isPossible(player) ? next : next.next(player);
     }
-
-    /** Only for CyberEnte up to 3.11.4, which knows two styles. */
-    public MenuStyle other() {
-        return this == DIALOG ? CHEST : DIALOG;
-    }
 }

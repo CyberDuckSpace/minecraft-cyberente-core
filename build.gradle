@@ -160,7 +160,7 @@ tasks.register("serverTest", xyz.jpenilla.runpaper.task.RunServer) {
     doFirst {
         // A new server each time, on a free port
         folder.deleteDir()
-        // Where the files of the core were up to 3.1.0: each test also moves them
+        // Where the files of the core were up to 3.1.0, and mysql.json instead of database.json: each test also moves them
         def data = new File(folder, "plugins/CyberEnte")
         data.mkdirs()
         new File(folder, "server.properties").text = "server-port=0\naccepts-transfers=true\nonline-mode=false\nlevel-type=flat\n"

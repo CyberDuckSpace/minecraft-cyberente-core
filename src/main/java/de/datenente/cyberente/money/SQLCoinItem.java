@@ -23,6 +23,7 @@
  */
 package de.datenente.cyberente.money;
 
+import de.datenente.cyberente.modes.PlayMode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -53,6 +54,10 @@ public class SQLCoinItem {
     /** Server that made it. */
     @Column(nullable = false, length = 32)
     private String server;
+
+    /** The mode its money is for, see {@link PlayMode#stored()}. */
+    @Column(length = PlayMode.ID_LENGTH)
+    private String playMode;
 
     @Column(nullable = false)
     private Instant created;

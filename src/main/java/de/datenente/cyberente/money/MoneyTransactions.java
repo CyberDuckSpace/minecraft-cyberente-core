@@ -24,14 +24,12 @@
 package de.datenente.cyberente.money;
 
 import de.datenente.cyberente.hibernate.PluginDatabase;
+import de.datenente.cyberente.hibernate.RetryRule;
 import de.datenente.cyberente.utils.hibernate.DatabaseUnavailableException;
 import de.datenente.cyberente.utils.hibernate.HibernateConnection;
-import java.sql.SQLException;
-import java.util.Set;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.RejectedExecutionException;
-import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Function;
 import java.util.logging.Level;
 import org.hibernate.Session;
@@ -42,12 +40,6 @@ import org.hibernate.Session;
  * (bookings are, by their key).
  */
 final class MoneyTransactions {
-
-    private static final int MAX_ATTEMPTS = 8;
-    private static final int MAX_PAUSE_MILLIS = 40;
-
-    /** Deadlock, lock wait timeout, row changed since it was read: MariaDB asks to start the transaction again. */
-    private static final Set<Integer> TRY_AGAIN = Set.of(1213, 1205, 1020);
 
     private final PluginDatabase database;
     private final HibernateConnection connection;
@@ -103,25 +95,8 @@ final class MoneyTransactions {
                 if (connectionLost || !this.isConnected()) throw ex;
                 connectionLost = true;
             } catch (RuntimeException ex) {
-                if (attempt >= MAX_ATTEMPTS || !isTryAgain(ex)) throw ex;
-                pause();
+                RetryRule.CONFLICT.pauseOrThrow(attempt, ex);
             }
-        }
-    }
-
-    static boolean isTryAgain(Throwable failure) {
-        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
-            if (cause instanceof SQLException sql && TRY_AGAIN.contains(sql.getErrorCode())) return true;
-        }
-        return false;
-    }
-
-    private static void pause() {
-        try {
-            Thread.sleep(ThreadLocalRandom.current().nextInt(1, MAX_PAUSE_MILLIS));
-        } catch (InterruptedException ex) {
-            Thread.currentThread().interrupt();
-            throw new DatabaseUnavailableException("Database is closed.", ex);
         }
     }
 }

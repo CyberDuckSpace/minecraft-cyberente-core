@@ -30,6 +30,7 @@ import de.datenente.cyberente.inventories.EditStore;
 import de.datenente.cyberente.inventories.InventoryCopy;
 import de.datenente.cyberente.inventories.InventoryEdit;
 import de.datenente.cyberente.inventories.StoredEdit;
+import de.datenente.cyberente.modes.PlayMode;
 import de.datenente.cyberente.utils.hibernate.HibernateConnection;
 import java.time.LocalDateTime;
 import java.util.Collection;
@@ -72,6 +73,7 @@ public class InventoryEditDatabase implements EditStore {
             row.setGroupName(copy.group());
             row.setContents(copy.contents());
             row.setEnderChest(copy.enderChest());
+            row.setEnderChestMode(copy.mode().stored());
             row.setCopiedAt(copy.copiedAt());
             // A stored row is managed and flushed on commit
             if (stored.isEmpty()) session.persist(row);
@@ -82,7 +84,12 @@ public class InventoryEditDatabase implements EditStore {
     public Optional<InventoryCopy> copy(UUID player) {
         return this.hibernateConnection.fromTransaction(session -> findCopy(session, player)
                 .map(row -> new InventoryCopy(
-                        player, row.getGroupName(), row.getContents(), row.getEnderChest(), row.getCopiedAt())));
+                        player,
+                        row.getGroupName(),
+                        row.getContents(),
+                        row.getEnderChest(),
+                        PlayMode.ofStored(row.getEnderChestMode()),
+                        row.getCopiedAt())));
     }
 
     @Override

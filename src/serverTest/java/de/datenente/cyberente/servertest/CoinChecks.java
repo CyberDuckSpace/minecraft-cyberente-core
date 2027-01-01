@@ -82,6 +82,7 @@ final class CoinChecks {
     void run() {
         this.test.check("money becomes an item and money again", this::withdrawsAndPaysIn);
         this.test.check("/coins pay gives money to another player", this::paysAPlayer);
+        this.test.check("everybody sees the richest, but no other balance", this::showsTheRichest);
         this.test.check("only money that is there becomes an item", this::keepsTheLimits);
         this.test.check("without room the money stays", this::needsRoom);
         this.test.check("a copy of an item is worth nothing", this::paysTheFirstCopyOnly);
@@ -119,6 +120,20 @@ final class CoinChecks {
         isTrue(anna.fake.lastMessage().contains("1,5k Space Coins"), anna.fake.lastMessage());
         is(1_500, balance(anna));
         is(1_000, await(this.money.balance(ben)));
+    }
+
+    private void showsTheRichest() throws Exception {
+        ItemHolder anna = rich(0);
+        UUID ben = UUID.randomUUID();
+        String name = "Top" + ben.toString().substring(0, 8);
+        await(this.money.open(ben, name));
+        await(this.money.set(ben, 900_000_000, "test"));
+        anna.fake.answer("hasPermission", args -> !"cyberente.money.others".equals(args[0]));
+        this.test.onServer(() -> this.command.execute(anna.player(), "coins", new String[] {"see", name}));
+        isTrue(anna.fake.lastMessage().contains("nur dein eigenes"), anna.fake.lastMessage());
+        this.test.onServer(() -> this.command.execute(anna.player(), "coins", new String[] {"top"}));
+        eventually(() -> anna.fake.heard("900M"), "not in the list");
+        await(this.money.set(ben, 0, "test"));
     }
 
     private void withdrawsAndPaysIn() throws Exception {

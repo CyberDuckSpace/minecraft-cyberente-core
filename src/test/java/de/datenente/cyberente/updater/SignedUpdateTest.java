@@ -32,6 +32,7 @@ import static org.mockito.Mockito.mock;
 import de.datenente.cyberente.restart.AutoRestartSettings;
 import de.datenente.cyberente.restart.CriticalWork;
 import de.datenente.cyberente.scheduler.TaskScheduler;
+import de.datenente.cyberente.updater.signature.ReleaseKeys;
 import de.datenente.cyberente.updater.signature.ReleaseSignatures;
 import de.datenente.cyberente.updater.signature.SignatureStatus;
 import de.datenente.cyberente.updater.signature.TestSigner;
@@ -176,6 +177,16 @@ class SignedUpdateTest {
         assertEquals(
                 MessageLine.of("updater.row.signature", MessageLine.of("updater.signature.missing")),
                 status.notes().getFirst());
+    }
+
+    /** Releases from before there was a key are like this. */
+    @Test
+    void theKeyOfThisCoreLeavesUnsignedReleasesInstallable() throws IOException {
+        release(SUMS, null);
+        isRefused(update(target(true, true, ReleaseKeys.TRUSTED)), SignatureStatus.MISSING);
+        UpdateStatus status = update(target(false, true, ReleaseKeys.TRUSTED));
+        isInstalled(status);
+        assertEquals(SignatureStatus.MISSING, status.signatureProblem().orElseThrow());
     }
 
     @Test

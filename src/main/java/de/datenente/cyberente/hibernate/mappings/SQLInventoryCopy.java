@@ -25,12 +25,14 @@ package de.datenente.cyberente.hibernate.mappings;
 
 import de.datenente.cyberente.hibernate.DataOf;
 import de.datenente.cyberente.hibernate.Scoped;
+import de.datenente.cyberente.modes.PlayMode;
 import de.datenente.cyberente.serverdata.DataKind;
 import de.datenente.cyberente.utils.hibernate.TimestampEntity;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.jspecify.annotations.Nullable;
 
 /** Copy of what a player carries and of the ender chest. The player's own data file stays the original. */
 @NoArgsConstructor
@@ -73,6 +75,10 @@ public class SQLInventoryCopy extends TimestampEntity implements Scoped {
     /** Items as text, see {@code NbtInventory}. */
     @Column(nullable = false, columnDefinition = "mediumtext")
     String enderChest;
+
+    /** Whose ender chest it is, see {@link PlayMode#stored()}. */
+    @Column(length = PlayMode.ID_LENGTH)
+    @Nullable String enderChestMode;
 
     /** When the copy was made, in milliseconds. */
     @Column(nullable = false)

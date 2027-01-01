@@ -41,6 +41,7 @@ import de.datenente.cyberente.menu.MenuAnswers;
 import de.datenente.cyberente.menu.MenuPlace;
 import de.datenente.cyberente.menu.Menus;
 import de.datenente.cyberente.messages.Messages;
+import de.datenente.cyberente.modes.PlayModes;
 import de.datenente.cyberente.names.PlayerNames;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import java.time.Instant;
@@ -77,7 +78,7 @@ class HistoryMenuTest {
                 settings,
                 new AccountAnswers(mock(AccountLookup.class), messages),
                 names,
-                new HistoryView(settings, new BookingTexts(names, messages), messages),
+                new HistoryView(settings, new BookingTexts(names, messages), mock(PlayModes.class), messages),
                 this.scheduler,
                 this.menus,
                 messages);
@@ -92,7 +93,8 @@ class HistoryMenuTest {
         this.allow(CoinsCommand.OTHERS_PERMISSION, true);
         when(this.history.page(any(), anyInt(), anyInt())).thenAnswer(call -> {
             int part = call.getArgument(1);
-            HistoryEntry entry = new HistoryEntry(true, part, 5L, null, "daily", "space", Instant.now(), null, null);
+            HistoryEntry entry =
+                    new HistoryEntry(true, part, 5L, null, "daily", "space", null, Instant.now(), null, null);
             return CompletableFuture.completedFuture(new HistoryPage(List.of(entry), part, 2));
         });
     }

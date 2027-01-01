@@ -30,7 +30,7 @@ import org.jspecify.annotations.Nullable;
  * One changed slot.
  *
  * @param editor name of who changed it
- * @param group world group, {@link #CARRIED} for the ender chest
+ * @param group world group; for an ender chest its name ({@link EnderChests}), {@link #CARRIED} for that of the main mode
  * @param before the item as text, null for an empty slot
  */
 public record InventoryEdit(

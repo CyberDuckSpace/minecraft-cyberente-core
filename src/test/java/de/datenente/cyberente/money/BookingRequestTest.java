@@ -24,11 +24,8 @@
 package de.datenente.cyberente.money;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.sql.SQLException;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -78,12 +75,5 @@ class BookingRequestTest {
         Balance current = new Balance(5, 2);
         assertEquals(current, Balance.newer(old, current));
         assertEquals(current, Balance.newer(current, old));
-    }
-
-    @Test
-    void onlyConflictsOfTwoServersAreTriedAgain() {
-        assertTrue(MoneyTransactions.isTryAgain(new RuntimeException(new SQLException("deadlock", "40001", 1213))));
-        assertFalse(MoneyTransactions.isTryAgain(new RuntimeException(new SQLException("syntax", "42000", 1064))));
-        assertFalse(MoneyTransactions.isTryAgain(new IllegalStateException()));
     }
 }

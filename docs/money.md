@@ -1,7 +1,8 @@
 # Geld
 
 Eine Währung für alle Server, die dieselbe Datenbank benutzen, auf Wunsch mit eigenem Geld je Server und einer
-gemeinsamen [Bank](#bank). Es gibt nur ganze Beträge, niemand kommt unter 0. Jede
+gemeinsamen [Bank](#bank). In jedem [Spielmodus](modes.md) hat man eine eigene Tasche, die Bank ist für alle
+Modi dieselbe. Es gibt nur ganze Beträge, niemand kommt unter 0. Jede
 Buchung steht im Protokoll.
 
 ## Einstellungen
@@ -32,7 +33,7 @@ In `plugins/CyberEnte-Core/config.json`, gilt nach einem Neustart:
 | `topLimit` | so viele Spieler zeigt `/coins top` (1–50) |
 
 Die drei Beträge gehen bis 1.000.000, `0` schaltet sie einzeln aus. Startgeld und Belohnung gibt es nur einmal, auch bei
-mehreren Servern (mit Bank: einmal je Server). Die gezählten Minuten bleiben bei Neustart und Serverwechsel erhalten.
+mehreren Servern (mit Bank: einmal je Server) und für alle [Spielmodi](modes.md) zusammen. Die gezählten Minuten bleiben bei Neustart und Serverwechsel erhalten.
 
 **Mehrere Server:** auf jedem dieselbe gemeinsame Datenbank (`network.database`), dieselben Beträge und ein eigener Name
 (`network.server.name`) eintragen. Die Datenbank muss es schon geben.
@@ -41,7 +42,8 @@ mehreren Servern (mit Bank: einmal je Server). Die gezählten Minuten bleiben be
 
 Mit `"bank": true` hat jeder Spieler auf jedem Server eigenes Geld. Die Bank teilen alle Server, die `bank` in derselben
 Gruppe von `network.server.sync` haben (Standard: alle): auf dem einen einzahlen, auf dem anderen abheben. Das Geld auf dem
-Server (Datenart `wallet`) gehört dem Server, mit `wallet` in einer Gruppe allen Servern der Gruppe (ADR-074).
+Server (Datenart `wallet`) gehört dem Server, mit `wallet` in einer Gruppe allen Servern der Gruppe (ADR-074). Genauso verbindet die Bank
+die [Spielmodi](modes.md) eines Servers: in einem einzahlen, im anderen abheben.
 
 - **Zugang:** `/bank` oder ein Klick auf einen Bank-NPC öffnet das Menü. Aufstellen: [`/npc create bank`](npc.md).
 - **Einschalten:** auf allen Servern zusammen. Das bisherige Geld liegt danach auf der Bank, Startgeld und tägliche Belohnung
@@ -51,9 +53,11 @@ Server (Datenart `wallet`) gehört dem Server, mit `wallet` in einer Gruppe alle
 - **Umstieg auf ADR-074:** Die Tabellen von vorher bleiben als `old_money_accounts` und `old_money_wallets`. Der erste Server,
   der mit der neuen Version startet, übernimmt die Konten (Bank) unter den Schlüssel seiner Gruppe `bank`; das Geld auf den
   Servern fängt neu an.
-- **Ausschalten:** Es zählt wieder nur, was auf der Bank liegt. Das Geld der einzelnen Server bleibt gespeichert.
-- `/coins`, `/pay`, Belohnungen und Vault benutzen immer das Geld des Servers, auf dem man ist. `/coins top` zählt alles
-  zusammen.
+- **Ausschalten:** Es zählt wieder nur, was auf der Bank liegt. Das Geld der einzelnen Server bleibt gespeichert. Die Taschen in den
+  Spielmodi ändern sich beim Ein- und Ausschalten nicht.
+- `/coins`, `/pay`, Belohnungen und Vault benutzen immer das Geld des Servers, auf dem man ist.
+- **`/coins top`** zählt je Spieler die Bank und die Tasche auf diesem Server in dem [Spielmodus](modes.md), in dem man ist.
+  Taschen auf anderen Servern und in anderen Modi zählen nicht. Haben mehrere Server `wallet` in derselben Gruppe, ist es ein gemeinsames Geld und zählt.
 
 ## Geld als Item
 
@@ -79,8 +83,9 @@ Anfangs aus. Einschalten mit `/core features enable coins` (Permission `cyberent
 
 | Befehl | Alias | Beschreibung | Permission | Standard |
 |---|---|---|---|---|
-| `/coins` | `/money` | Dein Geld | `cyberente.money` | alle |
-| `/coins see <spieler>`, `/coins top` | | Geld eines anderen, die zehn reichsten Spieler | `cyberente.money.others` | OP |
+| `/coins` | | Dein Geld | `cyberente.money` | alle |
+| `/coins top` | | Die zehn reichsten Spieler | `cyberente.money.top` | alle |
+| `/coins see <spieler>` | | Geld eines anderen | `cyberente.money.others` | OP |
 | `/coins history [seite]` | | Deine [Buchungen](#verlauf), die neuesten zuerst | `cyberente.money` | alle |
 | `/coins history <spieler> [seite]` | | Buchungen eines anderen | `cyberente.money.others` | OP |
 | `/coins admin add\|set\|remove <spieler> <betrag>` | | Geld geben, abziehen, festlegen. Steht mit Namen des Admins im Protokoll | `cyberente.money.manage` | OP |
@@ -120,7 +125,7 @@ installiert, benutzen auch andere Plugins (Shops, Jobs) dieses Geld. Auf Folia g
   zwei Sekunden. Danach werden sie 10 Sekunden lang sofort abgelehnt. Abgelehnt heißt: nichts gebucht.
 - **Anzeige:** Bucht ein anderer Server, kann der Kontostand bis zu eine Minute alt sein. Ausgeben lässt sich trotzdem nur,
   was da ist.
-- Keine Banken bei Vault, kein eigenes Geld pro Welt. Nur ein Plugin sollte Geld bei Vault anmelden.
+- Keine Banken bei Vault. Eine Welt hat das Geld ihres [Spielmodus](modes.md). Nur ein Plugin sollte Geld bei Vault anmelden.
 
 ## Protokoll
 
@@ -128,7 +133,7 @@ Tabelle `money_log` in der gemeinsamen Datenbank: `payer` zahlt, `receiver` beko
 `daily`, `playtime`, `pay`, `vault`, `add by …`, `remove by …`, `set by …`, `bank deposit`, `bank withdraw`, `coin withdraw`, `coin redeem`, `coin return`,
 `coin give by …`). Fehlt `payer`, ist das Geld neu oder kommt aus einem Item; fehlt `receiver`, ist es weg oder steckt in einem
 Item. Fehlen beide, hat der Server ein Item mit neuem Geld ausgegeben.
-Rückbuchungen beginnen mit `undo:`. Bei der Bank ist der Spieler beides, `server` sagt, um wessen Geld es geht. Tabellen: `money_wallets` (Geld je Server),
+Rückbuchungen beginnen mit `undo:`. Bei der Bank ist der Spieler beides, `server` und `playMode` ([Spielmodus](modes.md)) sagen, um wessen Geld es geht. Tabellen: `money_wallets` (Geld je Server und in den Spielmodi),
 `money_accounts` (Bank, ohne Bank das ganze Geld), `money_coins` (jedes Item mit Geld: Nummer, Betrag, Grund, für wen, wann und von
 wem eingezahlt).
 

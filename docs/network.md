@@ -7,14 +7,14 @@ miteinander, ein Proxy ist nicht nötig. Jeder Server behält seine eigenen Welt
 
 Beispiel mit zwei Servern, `survival` und `kreativ`, auf einer MariaDB.
 
-1. **Gemeinsame Datenbank anlegen** (einmal). `cyberente` ist hier der Benutzer aus `mysql.json`:
+1. **Gemeinsame Datenbank anlegen** (einmal). `cyberente` ist hier der Benutzer aus `database.json`:
 
    ```sql
    CREATE DATABASE cyberente_network CHARACTER SET utf8mb4;
    GRANT ALL PRIVILEGES ON cyberente_network.* TO 'cyberente'@'%';
    ```
 
-   In `mysql.json` tragen beide Server dieselbe MariaDB ein (`host`, `port`), aber je eine **eigene** `database`.
+   In `plugins/CyberEnte-Core/database.json` (bis Core 6.1 `mysql.json`, wird beim Start umbenannt) tragen beide Server dieselbe MariaDB ein (`host`, `port`), aber je eine **eigene** `database`.
 2. **`plugins/CyberEnte-Core/config.json`** auf jedem Server anpassen. Erster Server:
 
    ```json
@@ -71,7 +71,7 @@ Gruppen, gilt die erste, Unbekanntes wird übersprungen; beides steht im Log. We
 Hat ein anderer Server dieselbe Gruppe mit anderen Datenarten oder dieselbe ID (kopierter Server), warnt Core im Log.
 Welche Daten die Plugins schon so speichern, steht in [ADR-074](https://github.com/CyberDuckSpace/minecraft-cyberente/blob/master/docs/decisions.md).
 
-Änderungen gelten nach einem Neustart.
+Änderungen gelten nach einem Neustart. Auf einem einzelnen Server trennt man Inventare und Geld mit [Spielmodi](modes.md).
 
 ## Befehle
 
@@ -92,7 +92,7 @@ aus oder gibt es den Server nicht mehr, sagt er das beim Klick.
 
 ## Ankommen
 
-Man steht dort, wo man auf diesem Server zuletzt war. Mit CyberEnte-Space und einer Lobby-Welt kommt man in der Lobby an und
+Man steht dort, wo man auf diesem Server zuletzt war. Mit CyberEnte-Space und einer Space Station kommt man dort an und
 kann von dort zurück an die letzte Position. Bei Bedrock-Spielern erkennt der Server den Wechsel nur, wenn die Server ihre
 Spieler melden (`sharedPlayers`).
 

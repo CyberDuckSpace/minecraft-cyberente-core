@@ -44,6 +44,7 @@ import java.util.regex.MatchResult;
 import java.util.regex.Pattern;
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.ComponentLike;
 import net.kyori.adventure.text.event.ClickCallback;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
@@ -134,7 +135,7 @@ final class FakePlayer implements InvocationHandler {
             case "isDead" -> {
                 return false;
             }
-            case "sendMessage" -> this.messages.add((Component) args[0]);
+            case "sendMessage" -> this.messages.add(((ComponentLike) args[0]).asComponent());
             case "showDialog" -> this.dialogs++;
             case "openInventory" -> {
                 this.chest = (Inventory) args[0];
@@ -215,6 +216,11 @@ final class FakePlayer implements InvocationHandler {
     /** How many messages he got. */
     int messages() {
         return this.messages.size();
+    }
+
+    /** Whether a message says this. */
+    boolean heard(String words) {
+        return this.messages.stream().anyMatch(message -> plain(message).contains(words));
     }
 
     /** The last message, as he reads it. */

@@ -24,6 +24,7 @@
 package de.datenente.cyberente.money;
 
 import de.datenente.cyberente.hibernate.PluginDatabase;
+import de.datenente.cyberente.modes.PlayMode;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -42,19 +43,27 @@ final class CoinDatabase {
 
     private final MoneyTransactions transactions;
     private final String server;
-    private final MoneyLog log;
-    private final Purse purse;
+    private final MoneyScopes scopes;
+    private final boolean bank;
 
     /**
      * @param server name of this server, for the log and the items
-     * @param scopes where the money of this server is
+     * @param scopes where the money of this server is, in the main mode
      * @param bank whether each server has its own wallets
      */
     CoinDatabase(PluginDatabase database, String server, MoneyScopes scopes, boolean bank) {
         this.transactions = new MoneyTransactions(database);
         this.server = server;
-        this.log = new MoneyLog(server);
-        this.purse = scopes.purse(bank);
+        this.scopes = scopes;
+        this.bank = bank;
+    }
+
+    private MoneyLog log(PlayMode mode) {
+        return new MoneyLog(this.server, mode);
+    }
+
+    private Purse purse(PlayMode mode) {
+        return this.scopes.purse(mode, this.bank);
     }
 
     /** Takes the money, if somebody pays, and writes the item down. Hand it out only afterwards. */
@@ -64,29 +73,30 @@ final class CoinDatabase {
 
     private Booking issue(Session session, CoinIssue issue) {
         String payer = text(issue.payer());
-        if (!this.log.add(session, payer, null, issue.amount(), issue.reason(), issue.key())) {
+        MoneyLog log = log(issue.mode());
+        if (!log.add(session, payer, null, issue.amount(), issue.reason(), issue.key())) {
             // After a lost connection this is the second try of a commit that did arrive
             boolean isOurs = session.find(SQLCoinItem.class, issue.number().toString()) != null;
             return new Booking(
-                    isOurs ? Booking.Status.BOOKED : Booking.Status.ALREADY_BOOKED,
-                    this.balance(session, issue.payer()),
-                    null);
+                    isOurs ? Booking.Status.BOOKED : Booking.Status.ALREADY_BOOKED, this.balance(session, issue), null);
         }
-        if (issue.payer() != null) this.purse.move(session, issue.payer(), -issue.amount());
-        session.createNativeMutationQuery("INSERT INTO money_coins (coinNumber, amount, reason, server, created, owner)"
-                        + " VALUES (:number, :amount, :reason, :server, :created, :owner)")
+        if (issue.payer() != null) purse(issue.mode()).move(session, issue.payer(), -issue.amount());
+        session.createNativeMutationQuery(
+                        "INSERT INTO money_coins (coinNumber, amount, reason, server, playMode, created, owner)"
+                                + " VALUES (:number, :amount, :reason, :server, :mode, :created, :owner)")
                 .setParameter("number", issue.number().toString())
                 .setParameter("amount", issue.amount())
                 .setParameter("reason", issue.reason())
                 .setParameter("server", this.server)
+                .setParameter("mode", issue.mode().stored(), String.class)
                 .setParameter("created", Instant.now())
                 .setParameter("owner", text(issue.owner()), String.class)
                 .executeUpdate();
-        return this.log.booked(session, issue.key(), this.balance(session, issue.payer()), null);
+        return log.booked(session, issue.key(), this.balance(session, issue), null);
     }
 
-    private @Nullable Balance balance(Session session, @Nullable UUID player) {
-        return player == null ? null : this.purse.find(session, player);
+    private @Nullable Balance balance(Session session, CoinIssue issue) {
+        return issue.payer() == null ? null : purse(issue.mode()).find(session, issue.payer());
     }
 
     /** The owner has the item, so the money does not go back any more. */
@@ -118,18 +128,27 @@ final class CoinDatabase {
                         .toList());
     }
 
-    /** Pays an item in, at most once on all servers. */
-    CompletableFuture<Redemption> redeem(UUID player, UUID number, String reason) {
+    /**
+     * Pays an item in, at most once on all servers; the money goes to the mode it is from.
+     *
+     * @param where only an item of this mode is paid, {@code null} for any
+     */
+    CompletableFuture<Redemption> redeem(UUID player, UUID number, String reason, @Nullable PlayMode where) {
         return this.transactions.run(
                 "pay in a coin item for " + player,
-                session -> this.redeem(session, player, number, reason),
-                full -> new Redemption(Redemption.Status.ACCOUNT_FULL, 0, null));
+                session -> this.redeem(session, player, number, reason, where),
+                full -> new Redemption(Redemption.Status.ACCOUNT_FULL, 0, PlayMode.MAIN, null));
     }
 
-    private Redemption redeem(Session session, UUID player, UUID number, String reason) {
+    private Redemption redeem(Session session, UUID player, UUID number, String reason, @Nullable PlayMode where) {
+        // A row from before has no mode, that is the main one
+        String main = PlayMode.MAIN.id();
         boolean isFirst = session.createNativeMutationQuery(
                                 "UPDATE money_coins SET redeemed = :now, redeemedBy = :player, redeemedOn = :server"
-                                        + " WHERE coinNumber = :number AND redeemed IS NULL")
+                                        + " WHERE coinNumber = :number AND redeemed IS NULL"
+                                        + " AND COALESCE(playMode, :main) = COALESCE(:mode, playMode, :main)")
+                        .setParameter("main", main)
+                        .setParameter("mode", where == null ? null : where.id(), String.class)
                         .setParameter("now", Instant.now())
                         .setParameter("player", player.toString())
                         .setParameter("server", this.server)
@@ -137,20 +156,26 @@ final class CoinDatabase {
                         .executeUpdate()
                 > 0;
         SQLCoinItem coin = session.find(SQLCoinItem.class, number.toString());
-        if (coin == null) return new Redemption(Redemption.Status.UNKNOWN, 0, null);
+        if (coin == null) return new Redemption(Redemption.Status.UNKNOWN, 0, PlayMode.MAIN, null);
         long amount = coin.getAmount();
+        PlayMode mode = PlayMode.ofStored(coin.getPlayMode());
+        if (!isFirst && coin.getRedeemed() == null) {
+            return new Redemption(Redemption.Status.OTHER_MODE, amount, mode, null);
+        }
         if (!isFirst) {
             boolean isOwn = player.toString().equals(coin.getRedeemedBy());
-            return new Redemption(isOwn ? Redemption.Status.ALREADY_YOURS : Redemption.Status.COPY, amount, null);
+            return new Redemption(isOwn ? Redemption.Status.ALREADY_YOURS : Redemption.Status.COPY, amount, mode, null);
         }
         String key = REDEEM_KEY + number;
-        if (!this.log.add(session, null, player.toString(), amount, reason, key)) {
+        MoneyLog log = log(mode);
+        if (!log.add(session, null, player.toString(), amount, reason, key)) {
             throw new IllegalStateException("Coin item " + number + " is in the log, but was not paid in");
         }
-        this.purse.move(session, player, amount);
-        Balance balance = this.purse.find(session, player);
-        this.log.booked(session, key, null, balance);
-        return new Redemption(Redemption.Status.PAID, amount, balance);
+        Purse purse = purse(mode);
+        purse.move(session, player, amount);
+        Balance balance = purse.find(session, player);
+        log.booked(session, key, null, balance);
+        return new Redemption(Redemption.Status.PAID, amount, mode, balance);
     }
 
     private static @Nullable String text(@Nullable UUID player) {

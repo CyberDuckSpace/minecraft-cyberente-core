@@ -28,6 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import de.datenente.cyberente.modes.PlayMode;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -38,30 +39,31 @@ class CoinRulesTest {
 
     @Test
     void anItemHoldsAWholeAmountInTheLimits() {
-        assertEquals(1, CoinIssue.withdraw(ANNA, 1).amount());
+        assertEquals(1, CoinIssue.withdraw(PlayMode.MAIN, ANNA, 1).amount());
         assertEquals(
                 CoinItems.MAX_AMOUNT,
-                CoinIssue.withdraw(ANNA, CoinItems.MAX_AMOUNT).amount());
+                CoinIssue.withdraw(PlayMode.MAIN, ANNA, CoinItems.MAX_AMOUNT).amount());
         for (long amount : new long[] {0, -1, CoinItems.MAX_AMOUNT + 1L, Long.MAX_VALUE}) {
-            assertThrows(IllegalArgumentException.class, () -> CoinIssue.withdraw(ANNA, amount));
-            assertThrows(IllegalArgumentException.class, () -> CoinIssue.gift(null, amount, "loot", "key"));
+            assertThrows(IllegalArgumentException.class, () -> CoinIssue.withdraw(PlayMode.MAIN, ANNA, amount));
+            assertThrows(
+                    IllegalArgumentException.class, () -> CoinIssue.gift(PlayMode.MAIN, null, amount, "loot", "key"));
         }
     }
 
     @Test
     void everyItemHasItsOwnNumber() {
         assertNotEquals(
-                CoinIssue.withdraw(ANNA, 5).number(),
-                CoinIssue.withdraw(ANNA, 5).number());
+                CoinIssue.withdraw(PlayMode.MAIN, ANNA, 5).number(),
+                CoinIssue.withdraw(PlayMode.MAIN, ANNA, 5).number());
     }
 
     @Test
     void nobodyPaysForAGift() {
-        CoinIssue gift = CoinIssue.gift(ANNA, 5, "r".repeat(500), "space:mission:1");
+        CoinIssue gift = CoinIssue.gift(PlayMode.MAIN, ANNA, 5, "r".repeat(500), "space:mission:1");
         assertNull(gift.payer());
         assertEquals(ANNA, gift.owner());
         assertEquals(BookingRequest.MAX_REASON, gift.reason().length());
-        assertThrows(IllegalArgumentException.class, () -> CoinIssue.gift(ANNA, 5, "loot", "mit leer"));
+        assertThrows(IllegalArgumentException.class, () -> CoinIssue.gift(PlayMode.MAIN, ANNA, 5, "loot", "mit leer"));
     }
 
     @Test

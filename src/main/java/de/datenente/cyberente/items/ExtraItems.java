@@ -118,7 +118,7 @@ public final class ExtraItems {
         this.items.add(id, enabled, new Extra(List.of(), words -> item.get(), null));
     }
 
-    /** The same, for the versions of the other plugins up to CyberEnte 3.11.5 and Space 0.2.9. */
+    /** The same as {@link #add}; CyberEnte and Space use this name. */
     public void addPlain(String id, BooleanSupplier enabled, Supplier<ItemStack> item) {
         add(id, enabled, item);
     }

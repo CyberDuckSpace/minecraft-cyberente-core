@@ -24,8 +24,12 @@
 package de.datenente.cyberente.inventories;
 
 import de.datenente.cyberente.inventories.GroupSwitch.Outcome;
+import de.datenente.cyberente.inventories.GroupSwitch.Part;
+import de.datenente.cyberente.modes.PlayMode;
+import java.util.List;
 import java.util.UUID;
 import java.util.function.LongSupplier;
+import java.util.function.UnaryOperator;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -42,6 +46,8 @@ final class PlayerSession {
 
     private final UUID player;
     private final Carrier carrier;
+    private final Carrier enderChest;
+    private final UnaryOperator<String> enderChestOf;
     private final GroupSwitch groupSwitch;
     private final LongSupplier clock;
     private final String joinGroup;
@@ -58,6 +64,7 @@ final class PlayerSession {
     private long hintAt;
 
     /**
+     * @param enderChestOf the name of the ender chest that belongs to a world group, see {@link EnderChests}
      * @param joinGroup group of the world the player is in now
      * @param lastWorldMissing whether the world the player logged out in is gone; then the group of unmarked items is
      *     decided after loading ({@link FirstGroup})
@@ -65,12 +72,16 @@ final class PlayerSession {
     PlayerSession(
             UUID player,
             Carrier carrier,
+            Carrier enderChest,
+            UnaryOperator<String> enderChestOf,
             GroupSwitch groupSwitch,
             LongSupplier clock,
             String joinGroup,
             boolean lastWorldMissing) {
         this.player = player;
         this.carrier = carrier;
+        this.enderChest = enderChest;
+        this.enderChestOf = enderChestOf;
         this.groupSwitch = groupSwitch;
         this.clock = clock;
         this.joinGroup = joinGroup;
@@ -96,7 +107,7 @@ final class PlayerSession {
     // endregion
 
     /**
-     * Makes the carried items match the world.
+     * Makes the carried items and the ender chest match the world.
      *
      * @param target group of the world the player is in
      * @param now try right away, also if the last try failed a moment ago
@@ -107,8 +118,14 @@ final class PlayerSession {
         if (!now && sameProblem && !this.isRetryDue()) return this.outcome;
 
         this.triedGroup = target;
-        this.outcome =
-                this.hasGroup() ? this.groupSwitch.run(this.player, this.slots, this.carrier, target) : Outcome.WAITING;
+        this.outcome = this.hasGroup()
+                ? this.groupSwitch.run(
+                        this.player,
+                        this.slots,
+                        List.of(
+                                new Part(this.enderChest, this.enderChestOf.apply(target)),
+                                new Part(this.carrier, target)))
+                : Outcome.WAITING;
         if (this.outcome == Outcome.FAILED) this.retryAt = this.clock.getAsLong() + RETRY_MILLIS;
         return this.outcome;
     }
@@ -139,6 +156,11 @@ final class PlayerSession {
     /** Group of the carried items, null until it is known. */
     @Nullable String group() {
         return this.carrier.group();
+    }
+
+    /** Whose ender chest the player has now. */
+    PlayMode enderChestMode() {
+        return EnderChests.mode(this.enderChest.group());
     }
 
     PlayerSlots slots() {

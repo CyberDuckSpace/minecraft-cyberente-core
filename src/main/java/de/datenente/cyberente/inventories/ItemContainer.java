@@ -27,7 +27,7 @@ package de.datenente.cyberente.inventories;
 public enum ItemContainer {
     /** Backpack, hotbar, armor and off hand; one per world group. */
     INVENTORY(41, 36),
-    /** The same in all world groups. */
+    /** One per mode, the same in all its world groups. */
     ENDER_CHEST(27, 27);
 
     private final int size;

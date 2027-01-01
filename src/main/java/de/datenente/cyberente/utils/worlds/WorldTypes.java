@@ -23,8 +23,6 @@
  */
 package de.datenente.cyberente.utils.worlds;
 
-import de.datenente.cyberente.utils.worlds.generators.LuckyBlockGenerator;
-import de.datenente.cyberente.utils.worlds.generators.MultiNoiseGenerator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -48,12 +46,9 @@ public final class WorldTypes {
     /** Types that are not always offered, by id. */
     private final Map<String, BooleanSupplier> conditions = new ConcurrentHashMap<>();
 
-    /** With the types of CyberEnte. */
+    /** With the types of the core: only {@link #NONE}, all others come from plugins. */
     public static WorldTypes bundled() {
-        WorldTypes types = new WorldTypes();
-        types.register(new WorldType("LUCKY_BLOCK", new LuckyBlockGenerator(), false));
-        types.register(new WorldType("TEST", new MultiNoiseGenerator(), false));
-        return types;
+        return new WorldTypes();
     }
 
     /**

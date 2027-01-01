@@ -51,36 +51,40 @@ final class MenuStyleSetting {
         return new PlayerSetting(
                 this.messages.text("settings.menus.label"),
                 Material.ITEM_FRAME,
-                player -> MenuStyle.setting().chosen(player).isEmpty()
-                        ? this.messages.text("settings.unset")
-                        : name(MenuStyle.of(player)),
+                this::value,
                 player -> true,
                 this::choose);
+    }
+
+    private Component value(Player player) {
+        if (MenuStyle.setting().chosen(player).isPresent()) return name(MenuStyle.of(player));
+        return ModStyle.isPossible(player) ? ModStyle.STYLE.name() : this.messages.text("settings.unset");
     }
 
     /** @param back shows the settings, also after a choice */
     void choose(Player player, Runnable back) {
         boolean isSet = MenuStyle.setting().chosen(player).isPresent();
+        boolean hasMod = ModStyle.isPossible(player);
         MenuStyle current = MenuStyle.of(player);
         Menu.Builder menu = Menu.list(this.messages.text("settings.menus.label"))
-                .text(this.messages.text(
-                        ModStyle.isPossible(player)
-                                ? "settings.menus.standard-hint-mod"
-                                : "settings.menus.standard-hint"))
+                .text(this.messages.text(hasMod ? "settings.menus.standard-hint-mod" : "settings.menus.standard-hint"))
                 .oneColumn()
                 .back(clicker -> back.run());
-        menu.button(MenuEntry.of(
+        // The window of the mod is what its players have until they choose, so it stands for the standard
+        MenuEntry first = hasMod
+                ? MenuEntry.of(ModStyle.STYLE.name(), ModStyle.STYLE.icon(), clicker -> {
+                    saveMod(clicker);
+                    back.run();
+                })
+                : MenuEntry.of(
                         this.messages.text(
-                                "settings.standard",
-                                ModStyle.isPossible(player)
-                                        ? ModStyle.STYLE.name()
-                                        : name(MenuStyle.setting().standard())),
+                                "settings.standard", name(MenuStyle.setting().standard())),
                         Material.PAPER,
                         clicker -> {
                             this.store.reset(clicker, MenuStyle.setting());
                             back.run();
-                        })
-                .withChosen(!isSet));
+                        });
+        menu.button(first.withChosen(!isSet));
         for (MenuStyle style : MenuStyle.values()) {
             if (!style.isPossible(player)) continue;
             menu.button(MenuEntry.of(name(style), StyleLook.of(style).icon(), clicker -> {
