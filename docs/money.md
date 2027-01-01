@@ -26,6 +26,7 @@ In `plugins/CyberEnte-Core/config.json`, gilt nach einem Neustart:
 |---|---|
 | `enabled` | `false`: keine Befehle, keine Tabellen, nichts bei Vault. Vorhandenes Geld bleibt gespeichert |
 | `currency` | Name der Währung, bis 32 Zeichen |
+| `symbol` | steht anfangs nicht in der Datei. `true`: [Münze](#münze-statt-name) statt Name hinter Beträgen, `false`: immer der Name. Ohne den Schlüssel gibt es die Münze nur, wenn die Währung „Space Coins“ heißt |
 | `startingBalance` | einmal pro Spieler, beim nächsten Beitritt auch für alle, die es noch nicht bekommen haben |
 | `dailyReward` | einmal pro Tag (deutsche Zeit), von selbst beim Beitritt oder nach Mitternacht |
 | `playtimeReward` | jedes Mal, wenn ein Spieler `playtimeMinutes` Minuten aktiv war. AFK zählt nicht |
@@ -37,6 +38,23 @@ mehreren Servern (mit Bank: einmal je Server) und für alle [Spielmodi](modes.md
 
 **Mehrere Server:** auf jedem dieselbe gemeinsame Datenbank (`network.database`), dieselben Beträge und ein eigener Name
 (`network.server.name`) eintragen. Die Datenbank muss es schon geben.
+
+## Münze statt Name
+
+Hinter Beträgen sehen Spieler die Münze aus dem Resource Pack (ab 7.1.0): `100 🪙` statt `100 Space Coins`. Wer kein Pack hat, liest den
+Namen. Abschalten oder für eine andere Währung einschalten: `symbol` in den [Einstellungen](#einstellungen).
+
+| Wo | Java mit Pack | Bedrock mit Pack |
+|---|---|---|
+| Chat, Menüs (auch das Fenster der Mod), Buchungen, Seitenleiste | Münze | Münze |
+| Name von [Geld als Item](#geld-als-item) | Münze | Name: Das Item wechselt den Besitzer, sein Text ist für alle gleich |
+| Name der Währung ohne Betrag, etwa über dem Verlauf | Name | Name |
+| Konsole, Logs, Vault und andere Plugins | Name | Name |
+
+- **Java:** Core schickt immer beides, der Client zeigt die Münze nur, wenn sein Pack sie kennt. Deshalb gibt es nie leere Kästchen.
+- **Bedrock:** Geyser übersetzt auf dem Server und kennt Texte aus Packs nicht, es nimmt den Namen. Nur wem Geyser auf diesem Server
+  unser Pack ab 7.1.0 gegeben hat, bekommt das Zeichen selbst. Läuft Geyser auf einem Proxy, bleibt es beim Namen. Steht in Geyser
+  `force-resource-packs: false`, kann ein Spieler das Pack ablehnen, ohne dass Core es erfährt, und sieht ein leeres Zeichen.
 
 ## Bank
 
@@ -145,6 +163,10 @@ gilt ein Spieler nach fünf Minuten ohne Aktion als AFK.
 
 `CyberEnteCore#getCoins()` macht [Items mit Geld](#geld-als-item), die der Server bezahlt; leer, wenn sie oder das Geld aus sind.
 Jedes Item neu machen, nie kopieren.
+
+**Beträge zeigen:** Spielern immer `text`, `textShort` und `textBoth` als Component, mit der [Münze](#münze-statt-name). `format`, `formatShort` und `formatBoth`
+geben einen String mit dem Namen, für Konsole, Logs und andere Plugins. `Messages#send` und alle Menüs setzen für Bedrock das Zeichen ein; wer
+einen Text anders verschickt (`sendMessage`, Seitenleiste), nimmt `messages.shownTo(player, text)`.
 
 ```java
 // Beute: das Item kommt im Thread der Datenbank an, in die Kiste gehört es im Thread der Kiste

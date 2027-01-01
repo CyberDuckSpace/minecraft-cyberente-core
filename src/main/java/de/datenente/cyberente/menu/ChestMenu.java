@@ -23,6 +23,7 @@
  */
 package de.datenente.cyberente.menu;
 
+import de.datenente.cyberente.messages.CoinSymbol;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.TooltipDisplay;
@@ -33,7 +34,6 @@ import java.util.Map;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
-import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -103,14 +103,14 @@ final class ChestMenu implements InventoryHolder {
 
     /** Short texts keep their colors, long ones are wrapped without. */
     static List<Component> lines(Component text) {
-        String plain = PlainTextComponentSerializer.plainText().serialize(text);
+        String plain = CoinSymbol.plain(text);
         if (plain.length() <= LINE_LENGTH && plain.indexOf('\n') < 0) {
             return List.of(text.colorIfAbsent(NamedTextColor.WHITE)
                     .decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE));
         }
         return wrap(plain).stream()
-                .<Component>map(
-                        line -> Component.text(line, NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false))
+                .<Component>map(line ->
+                        CoinSymbol.line(line, text).color(NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false))
                 .toList();
     }
 

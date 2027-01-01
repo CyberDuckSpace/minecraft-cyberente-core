@@ -173,7 +173,7 @@ final class CoinsCommand extends Command implements TreeCommand {
                 this.showWithBank(sender, money, "money.own.bank", player.getUniqueId(), balance, hints);
                 return;
             }
-            this.messages.send(sender, "money.own", this.money.formatBoth(balance));
+            this.messages.send(sender, "money.own", this.money.textBoth(balance));
             hints.run();
         });
     }
@@ -204,8 +204,8 @@ final class CoinsCommand extends Command implements TreeCommand {
             Object... before) {
         this.answers.answer(sender, money.onBank(player), bank -> {
             List<Object> values = new ArrayList<>(List.of(before));
-            values.add(this.money.formatBoth(balance));
-            values.add(this.money.formatBoth(bank));
+            values.add(this.money.textBoth(balance));
+            values.add(this.money.textBoth(bank));
             this.messages.send(sender, messageKey, values.toArray());
             then.run();
         });
@@ -230,7 +230,7 @@ final class CoinsCommand extends Command implements TreeCommand {
                 this.showWithBank(
                         sender, money, "money.other.bank", account.player(), account.balance(), whose, name(account));
             } else {
-                this.messages.send(sender, "money.other", name(account), this.money.formatBoth(account.balance()));
+                this.messages.send(sender, "money.other", name(account), this.money.textBoth(account.balance()));
                 whose.run();
             }
         });
@@ -262,7 +262,7 @@ final class CoinsCommand extends Command implements TreeCommand {
         int place = 1;
         for (Account account : accounts) {
             this.messages.send(
-                    sender, "money.top.entry", place++, name(account), this.money.formatShort(account.balance()));
+                    sender, "money.top.entry", place++, name(account), this.money.textShort(account.balance()));
         }
     }
 

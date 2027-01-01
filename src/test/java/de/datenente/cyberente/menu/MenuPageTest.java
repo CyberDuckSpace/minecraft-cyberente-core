@@ -24,6 +24,7 @@
 package de.datenente.cyberente.menu;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -59,6 +60,38 @@ class MenuPageTest {
         assertEquals(2, MenuPage.pages(all.size(), 28));
         assertEquals(28, MenuPage.part(all, 0, 28).size());
         assertEquals(all.subList(28, 30), MenuPage.part(all, 1, 28));
+    }
+
+    @Test
+    void everyTextOfAPageCanBeChanged() {
+        Component hint = Component.text("hint");
+        MenuPage page = new MenuPage(
+                Menu.Kind.LIST,
+                hint,
+                List.of(hint),
+                List.of(),
+                List.of(PARTY),
+                List.of(COINS.withHint(hint).withChosen(true)),
+                1,
+                2,
+                null,
+                null,
+                PARTY,
+                COINS,
+                1,
+                false);
+        Component other = Component.text("other");
+        MenuPage changed = page.withTexts(text -> other);
+        assertEquals(other, changed.title());
+        assertEquals(List.of(other), changed.texts());
+        assertEquals(other, changed.tabs().getFirst().label());
+        assertEquals(
+                COINS.withLabel(other).withHint(other).withChosen(true),
+                changed.buttons().getFirst());
+        assertNull(changed.previous());
+        assertEquals(other, changed.next().label());
+        assertEquals(other, changed.exit().label());
+        assertNull(changed.exit().hint());
     }
 
     @Test

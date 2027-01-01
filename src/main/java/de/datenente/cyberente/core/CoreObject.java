@@ -23,6 +23,7 @@
  */
 package de.datenente.cyberente.core;
 
+import de.datenente.cyberente.money.MoneySettings;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -82,7 +83,9 @@ public class CoreObject {
     public static class Money {
         // /coins, /pay and Vault; needs the database
         private boolean enabled = true;
-        private String currency = CoreConfig.DEFAULT_CURRENCY;
+        private String currency = MoneySettings.SPACE_COINS;
+        // true: players see a coin instead of the name, false: never. Not in the file: only for Space Coins
+        private @Nullable Boolean symbol;
         // Once per player
         private int startingBalance = 100;
         // Once per day and player

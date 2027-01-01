@@ -24,7 +24,12 @@
 package de.datenente.cyberente.money;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.junit.jupiter.api.Test;
 
 class MoneySettingsTest {
@@ -57,5 +62,32 @@ class MoneySettingsTest {
         assertEquals("1,2k Space Coins (1.234)", this.settings.formatBoth(1_234));
         assertEquals("100k Space Coins", this.settings.formatBoth(100_000));
         assertEquals("12 Space Coins", this.settings.formatBoth(12));
+    }
+
+    @Test
+    void playersGetTheSymbolWithTheNameBehindIt() {
+        assertEquals("1.234 Space Coins", plain(this.settings.text(1_234)));
+        assertEquals("1,2k Space Coins", plain(this.settings.textShort(1_234)));
+        assertEquals("1,2k Space Coins (1.234)", plain(this.settings.textBoth(1_234)));
+        assertEquals("5 Space Coins", plain(this.settings.textBoth(5)));
+        assertTrue(hasSymbol(this.settings.text(5)));
+        assertTrue(hasSymbol(this.settings.textBoth(1_234)));
+    }
+
+    @Test
+    void anotherCurrencyGetsTheSymbolOnlyIfItIsMeantTo() {
+        MoneySettings taler = new MoneySettings("Taler", 0, 0, 0, 1, false, 10);
+        assertEquals(Component.text("5 Taler"), taler.text(5));
+        assertEquals(Component.text("1,2k Taler"), taler.textShort(1_234));
+        assertTrue(hasSymbol(new MoneySettings("Taler", true, 0, 0, 0, 1, false, 10).text(5)));
+        assertFalse(hasSymbol(new MoneySettings("Space Coins", false, 0, 0, 0, 1, false, 10).text(5)));
+    }
+
+    private static String plain(Component text) {
+        return PlainTextComponentSerializer.plainText().serialize(text);
+    }
+
+    private static boolean hasSymbol(Component text) {
+        return GsonComponentSerializer.gson().serialize(text).contains("cyberente.coin");
     }
 }

@@ -25,6 +25,7 @@ package de.datenente.cyberente.menu;
 
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.function.UnaryOperator;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -93,6 +94,11 @@ public record MenuEntry(
 
     MenuEntry withLabel(Component text) {
         return new MenuEntry(text, this.icon, this.hint, this.onClick, this.chosen, this.locked);
+    }
+
+    MenuEntry withTexts(UnaryOperator<Component> change) {
+        Component hint = this.hint == null ? null : change.apply(this.hint);
+        return withLabel(change.apply(this.label)).withHint(hint);
     }
 
     MenuEntry withClick(Consumer<Player> click) {

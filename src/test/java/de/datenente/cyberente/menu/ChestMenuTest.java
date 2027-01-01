@@ -27,9 +27,14 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import de.datenente.cyberente.money.MoneySettings;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.junit.jupiter.api.Test;
 
 class ChestMenuTest {
@@ -68,5 +73,19 @@ class ChestMenuTest {
         assertTrue(lines.stream().allMatch(line -> line.length() <= ChestMenu.LINE_LENGTH));
         assertEquals("end", lines.getLast());
         assertEquals("word ".repeat(30) + "end", String.join(" ", lines));
+    }
+
+    @Test
+    void aWrappedTextKeepsItsCoin() {
+        Component text = Component.text("Du hast ")
+                .append(new MoneySettings(MoneySettings.SPACE_COINS, 0, 0, 0, 1, false, 10).text(5))
+                .append(Component.text(". Das Item kannst du weitergeben oder aufheben, Rechtsklick zahlt es ein."));
+        List<Component> lines = ChestMenu.lines(text);
+        assertEquals(2, lines.size());
+        assertTrue(GsonComponentSerializer.gson().serialize(lines.getFirst()).contains("cyberente.coin"));
+        assertTrue(PlainTextComponentSerializer.plainText()
+                .serialize(lines.getFirst())
+                .startsWith("Du hast 5 Space Coins. Das Item"));
+        assertEquals(NamedTextColor.GRAY, lines.getFirst().color());
     }
 }

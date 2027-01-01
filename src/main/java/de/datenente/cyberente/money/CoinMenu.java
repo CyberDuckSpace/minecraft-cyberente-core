@@ -82,10 +82,10 @@ final class CoinMenu {
 
     private void show(Player player, MoneyService money, long balance) {
         Menu.Builder menu = Menu.list(this.messages.text("money.coin.title"))
-                .text(this.messages.text("money.coin.info", this.money.formatBoth(balance)));
+                .text(this.messages.text("money.coin.info", this.money.textBoth(balance)));
         for (long amount : amounts(balance)) {
             menu.button(MenuEntry.of(
-                    Component.text(this.money.format(amount)),
+                    this.money.text(amount),
                     Material.GOLD_NUGGET,
                     clicker -> this.desk.withdraw(clicker, money.mode(), amount)));
         }

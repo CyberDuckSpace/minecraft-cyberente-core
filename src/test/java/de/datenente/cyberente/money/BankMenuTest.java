@@ -71,8 +71,8 @@ class BankMenuTest {
         MoneySettings settings = new MoneySettings("Coins", 100, 10, 5, 30, true, 10);
         when(money.mode()).thenReturn(mode);
         when(money.getSettings()).thenReturn(settings);
-        when(money.format(anyLong())).thenAnswer(call -> settings.format(call.getArgument(0)));
-        when(money.formatBoth(anyLong())).thenAnswer(call -> settings.formatBoth(call.getArgument(0)));
+        when(money.text(anyLong())).thenAnswer(call -> settings.text(call.getArgument(0)));
+        when(money.textBoth(anyLong())).thenAnswer(call -> settings.textBoth(call.getArgument(0)));
         when(money.balance(ANNA)).thenReturn(CompletableFuture.completedFuture(balance));
         when(money.onBank(ANNA)).thenReturn(CompletableFuture.completedFuture(500L));
         return money;

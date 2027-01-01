@@ -32,6 +32,7 @@ import de.datenente.cyberente.modes.PlayModes;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import java.util.List;
 import java.util.OptionalLong;
+import net.kyori.adventure.text.Component;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -102,13 +103,13 @@ final class PayCommand extends Command implements TreeCommand {
     }
 
     private void paid(Player payer, PlayMode mode, Account receiver, long amount, Booking booking) {
-        String text = this.money.format(amount);
+        Component text = this.money.text(amount);
         switch (booking.status()) {
-            case NOT_ENOUGH -> this.messages.send(payer, "money.not-enough", this.money.formatBoth(booking.balance()));
+            case NOT_ENOUGH -> this.messages.send(payer, "money.not-enough", this.money.textBoth(booking.balance()));
             case ACCOUNT_FULL -> this.messages.send(payer, "money.account-full", receiver.name());
             case BOOKED, ALREADY_BOOKED -> {
                 this.messages.send(
-                        payer, "money.pay.sent", receiver.name(), text, this.money.formatShort(booking.balance()));
+                        payer, "money.pay.sent", receiver.name(), text, this.money.textShort(booking.balance()));
                 if (this.modes.of(receiver.player()).equals(mode)) {
                     this.notice.send(receiver.player(), "money.pay.received", payer.getName(), text);
                     return;

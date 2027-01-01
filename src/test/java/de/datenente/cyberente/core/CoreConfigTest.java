@@ -148,6 +148,20 @@ class CoreConfigTest {
         assertEquals(new MoneySettings("Space Coins", 0, 0, 1_000_000, 1, false, 10), config.getMoneySettings());
     }
 
+    @Test
+    void theCoinIsForSpaceCoinsUntilAnAdminDecides(@TempDir Path folder) throws IOException {
+        assertTrue(money(folder, "").symbol());
+        assertFalse(Files.readString(folder.resolve(CoreConfig.FILE_NAME)).contains("symbol"));
+        assertFalse(money(folder, "\"currency\": \"Taler\"").symbol());
+        assertTrue(money(folder, "\"currency\": \"Taler\", \"symbol\": true").symbol());
+        assertFalse(money(folder, "\"symbol\": false").symbol());
+    }
+
+    private static MoneySettings money(Path folder, String json) throws IOException {
+        Files.writeString(folder.resolve(CoreConfig.FILE_NAME), "{\"configVersion\": 1, \"money\": {" + json + "}}");
+        return new CoreConfig(LOGGER, folder, folder.resolveSibling("CyberEnte")).getMoneySettings();
+    }
+
     private static NetworkSettings network(Path folder, String json) throws IOException {
         Files.writeString(folder.resolve(CoreConfig.FILE_NAME), "{\"configVersion\": 1, \"network\": {" + json + "}}");
         return new CoreConfig(LOGGER, folder, folder.resolveSibling("CyberEnte")).getNetworkSettings();

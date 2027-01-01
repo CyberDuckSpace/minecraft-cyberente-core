@@ -146,7 +146,7 @@ public final class Menus {
                     (reader, hints) ->
                             show(reader, Menu.text(menu.title(), hints, back(clicker -> show(clicker, menu)))));
         }
-        new DialogMenu(this.scheduler).show(player, page);
+        new DialogMenu(this.scheduler).show(player, shownTo(player, page));
     }
 
     /**
@@ -166,7 +166,8 @@ public final class Menus {
         if (!menu.inputs().isEmpty() || menu.kind() == Kind.TEXT) return false;
         return switch (style) {
             case MenuStyle.CHEST -> {
-                MenuPage page = marked(menu, ChestLayout.perPage(searched(menu).size()));
+                MenuPage page = shownTo(
+                        player, marked(menu, ChestLayout.perPage(searched(menu).size())));
                 new ChestMenu(this.scheduler, page, page.exit() == null ? close() : page.exit()).open(player);
                 yield true;
             }
@@ -175,11 +176,15 @@ public final class Menus {
                 // Nothing would replace it
                 ModWindows.find().ifPresent(windows -> windows.close(player));
                 player.sendMessage(new ChatMenu(this.scheduler, this.messages)
-                        .text(marked(menu, ChatMenu.PAGE), Viewer.of(player)));
+                        .text(shownTo(player, marked(menu, ChatMenu.PAGE)), Viewer.of(player)));
                 yield true;
             }
             default -> false;
         };
+    }
+
+    private MenuPage shownTo(Player player, MenuPage page) {
+        return page.withTexts(text -> this.messages.shownTo(player, text));
     }
 
     // region Mod

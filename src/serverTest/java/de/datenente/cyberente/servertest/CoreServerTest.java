@@ -112,6 +112,7 @@ public final class CoreServerTest extends ServerTestPlugin {
         new SettingsChecks(this, core).run();
         new MenuChecks(this, core).run();
         new PackChecks(this, core).run();
+        new CoinSymbolChecks(this, core).run();
         new NameChecks(this, core).run();
         new NpcChecks(this, core).run();
         new EnderChestChecks(this, core).run();

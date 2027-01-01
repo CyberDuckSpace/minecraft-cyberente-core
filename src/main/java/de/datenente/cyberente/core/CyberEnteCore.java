@@ -43,6 +43,7 @@ import de.datenente.cyberente.menu.Menus;
 import de.datenente.cyberente.menu.ModWindows;
 import de.datenente.cyberente.menu.PluginTab;
 import de.datenente.cyberente.menu.SlotPictures;
+import de.datenente.cyberente.messages.BedrockCoins;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.messages.MovedTexts;
 import de.datenente.cyberente.modes.PlayModes;
@@ -223,7 +224,7 @@ public final class CyberEnteCore extends JavaPlugin {
         logger.info("Server-Type: " + this.platform.getName());
         this.taskScheduler = new PaperFoliaTaskScheduler(this);
 
-        this.messages = new Messages(CyberEnteCore.class, logger, dataFolder);
+        this.messages = new Messages(CyberEnteCore.class, logger, dataFolder, new BedrockCoins(this.bedrockPacks));
         this.messages.takeOver(this.folder.old().resolve(OLD_MESSAGES_FILE));
         MovedTexts.toCyberEnte(dataFolder, this.folder.old(), logger);
         this.messages.load();

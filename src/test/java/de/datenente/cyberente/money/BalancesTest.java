@@ -36,6 +36,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import net.kyori.adventure.text.Component;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -51,13 +52,16 @@ class BalancesTest {
         when(this.money.isAvailable()).thenReturn(true);
         when(this.money.of(PLAYER)).thenReturn(this.money);
         when(this.money.formatShort(5)).thenReturn("5 Space Coins");
+        when(this.money.textShort(5)).thenReturn(Component.text("5 coins"));
     }
 
     @Test
     void readsOnlyWhenAskedTo() {
         when(this.money.balance(PLAYER)).thenReturn(CompletableFuture.completedFuture(5L));
         assertNull(this.balances.text(PLAYER));
+        assertNull(this.balances.shown(PLAYER));
         this.balances.read(PLAYER);
+        assertEquals(Component.text("5 coins"), this.balances.shown(PLAYER));
         assertEquals("5 Space Coins", this.balances.text(PLAYER));
         assertEquals("5 Space Coins", this.balances.text(PLAYER));
         verify(this.money).balance(PLAYER);

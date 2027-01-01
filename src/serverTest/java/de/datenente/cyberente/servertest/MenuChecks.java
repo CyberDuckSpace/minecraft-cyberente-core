@@ -223,7 +223,7 @@ final class MenuChecks {
     }
 
     /** The API only builds dialogs, it does not say what is in them. */
-    private static String read(Object dialog, String... parts) {
+    static String read(Object dialog, String... parts) {
         Object found = dialog;
         try {
             found = found.getClass().getMethod("getHandle").invoke(found);
