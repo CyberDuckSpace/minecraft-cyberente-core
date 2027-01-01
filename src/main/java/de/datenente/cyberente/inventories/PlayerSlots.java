@@ -27,7 +27,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 
-/** The other groups of an online player, in memory. Used on the player's thread only. */
+/** The other groups and ender chests of an online player, in memory. Used on the player's thread only. */
 final class PlayerSlots {
 
     private final Map<String, Slot> slots = new HashMap<>();
@@ -48,8 +48,8 @@ final class PlayerSlots {
         };
     }
 
-    /** Groups with items. */
-    Set<String> groups() {
+    /** World groups and ender chests with items. */
+    Set<String> names() {
         return Set.copyOf(this.slots.keySet());
     }
 

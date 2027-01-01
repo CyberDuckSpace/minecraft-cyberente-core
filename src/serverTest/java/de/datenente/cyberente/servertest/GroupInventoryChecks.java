@@ -126,7 +126,7 @@ final class GroupInventoryChecks {
             Carried packed = pack(player);
             go(player, this.away);
             isTrue(carried(player).isNothing(), "took along: " + carried(player));
-            // The same in all groups
+            // The same in all groups of a mode
             isTrue(
                     player.act(() -> player.player().getEnderChest().contains(Material.EMERALD)),
                     "the ender chest is another one");

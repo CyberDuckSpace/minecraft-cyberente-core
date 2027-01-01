@@ -26,7 +26,7 @@ package de.datenente.cyberente.inventories;
 import java.io.IOException;
 import org.jspecify.annotations.Nullable;
 
-/** A player whose items are a plain text. {@code file*} is what a crash brings back. */
+/** A player, or the ender chest of one: the items are a plain text. {@code file*} is what a crash brings back. */
 final class FakePlayer implements Carrier {
 
     static final String EMPTY = "empty";
@@ -41,6 +41,9 @@ final class FakePlayer implements Carrier {
 
     GroupItems fileItems = this.items;
 
+    /** Inventory and ender chest are in one file. */
+    @Nullable FakePlayer sameFile;
+
     boolean readFails;
     boolean replaceFails;
 
@@ -50,6 +53,11 @@ final class FakePlayer implements Carrier {
 
     /** The server died: back to the last saved file. */
     void crash() {
+        this.load();
+        if (this.sameFile != null) this.sameFile.load();
+    }
+
+    private void load() {
         this.group = this.fileGroup;
         this.items = this.fileItems;
     }
@@ -71,16 +79,32 @@ final class FakePlayer implements Carrier {
     }
 
     @Override
-    public Runnable prepare(@Nullable GroupItems next) throws IOException {
+    public Replacement prepare(@Nullable GroupItems next) throws IOException {
         if (next != null && next.contents().equals(BROKEN)) throw new IOException("broken");
-        return () -> {
-            if (this.replaceFails) throw new IllegalStateException("cannot replace");
-            this.items = next == null ? new GroupItems(EMPTY, 0, 0f) : next;
+        return new Replacement() {
+            private GroupItems old;
+
+            @Override
+            public void run() {
+                if (FakePlayer.this.replaceFails) throw new IllegalStateException("cannot replace");
+                this.old = FakePlayer.this.items;
+                FakePlayer.this.items = next == null ? new GroupItems(EMPTY, 0, 0f) : next;
+            }
+
+            @Override
+            public void undo() {
+                FakePlayer.this.items = this.old;
+            }
         };
     }
 
     @Override
     public void saveFile() {
+        this.save();
+        if (this.sameFile != null) this.sameFile.save();
+    }
+
+    private void save() {
         this.fileGroup = this.group;
         this.fileItems = this.items;
     }

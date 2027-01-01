@@ -29,13 +29,17 @@ import de.datenente.cyberente.inventories.PendingEdits.OutcomeUnknownException;
 import de.datenente.cyberente.inventories.ViewedItems.Answer;
 import de.datenente.cyberente.inventories.ViewedItems.Found;
 import de.datenente.cyberente.inventories.ViewedItems.Missing;
+import de.datenente.cyberente.modes.PlayMode;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import de.datenente.cyberente.utils.hibernate.DatabaseUnavailableException;
 import de.datenente.cyberente.utils.hibernate.HibernateDatabase;
 import java.io.IOException;
 import java.time.LocalDateTime;
 import java.util.Arrays;
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
@@ -108,14 +112,37 @@ public final class InventoryAccess {
     }
 
     // region Reading
-    /** @param group null for the group the player carries */
+    /** What to show; null for what the player has with him. */
+    private record Wanted(
+            ItemContainer container,
+            @Nullable String group,
+            @Nullable PlayMode mode) {
+
+        private boolean isEnderChest() {
+            return this.container == ItemContainer.ENDER_CHEST;
+        }
+    }
+
+    /**
+     * @param group null for the group the player carries; does not matter for the ender chest, which is always the one he has
+     *     now, see {@link #readEnderChest}
+     */
     public CompletableFuture<Answer> read(Player viewer, UUID target, ItemContainer container, @Nullable String group) {
+        return read(viewer, target, new Wanted(container, container == ItemContainer.ENDER_CHEST ? null : group, null));
+    }
+
+    /** @param mode whose ender chest, null for the one the player has now */
+    public CompletableFuture<Answer> readEnderChest(Player viewer, UUID target, @Nullable PlayMode mode) {
+        return read(viewer, target, new Wanted(ItemContainer.ENDER_CHEST, null, mode));
+    }
+
+    private CompletableFuture<Answer> read(Player viewer, UUID target, Wanted wanted) {
         CompletableFuture<Answer> answer = new CompletableFuture<>();
         Player online = this.remote ? null : Bukkit.getPlayer(target);
         if (online != null) {
             this.runOn(
                     online,
-                    () -> this.answer(viewer, answer, this.readOnline(online, container, group)),
+                    () -> this.answer(viewer, answer, this.readOnline(online, wanted)),
                     () -> this.answer(viewer, answer, Missing.UNAVAILABLE));
             return answer;
         }
@@ -132,28 +159,33 @@ public final class InventoryAccess {
                         // Decoding belongs on a server thread
                         this.runOn(
                                 viewer,
-                                () -> answer.complete(this.readOffline(offline, container, group)),
+                                () -> answer.complete(this.readOffline(offline, wanted)),
                                 () -> answer.complete(Missing.UNAVAILABLE));
                     }
                 });
         return answer;
     }
 
-    private Answer readOnline(Player player, ItemContainer container, @Nullable String wanted) {
+    private Answer readOnline(Player player, Wanted wanted) {
         PlayerSession session = this.inventories.session(player);
         String carried = session == null ? null : session.group();
         if (carried == null) return Missing.UNAVAILABLE;
-        String group = wanted == null || container == ItemContainer.ENDER_CHEST ? carried : wanted;
+        ItemContainer container = wanted.container();
+        String group = Objects.requireNonNullElse(wanted.group(), carried);
+        PlayMode mode = Objects.requireNonNullElse(wanted.mode(), session.enderChestMode());
+        String place = wanted.isEnderChest() ? EnderChests.toEdit(mode) : group;
         try {
-            Inventory live = InventoryCopies.live(player, session, container, group);
+            Inventory live = InventoryCopies.live(player, session, container, place);
             @Nullable ItemStack[] contents =
-                    live == null ? InventoryCopies.storedItems(session, group) : cloned(live.getContents());
+                    live == null ? InventoryCopies.storedItems(session, container, place) : cloned(live.getContents());
             if (contents == null) return Missing.UNAVAILABLE;
             return new Found(new ViewedItems(
                     container,
                     group,
-                    group.equals(carried),
-                    sorted(session.slots().groups(), carried),
+                    live != null,
+                    sorted(session.slots().names(), carried),
+                    wanted.isEnderChest() ? mode : null,
+                    wanted.isEnderChest() ? modes(session.slots().names(), session.enderChestMode()) : List.of(),
                     contents,
                     null));
         } catch (IOException ex) {
@@ -162,22 +194,22 @@ public final class InventoryAccess {
         }
     }
 
-    private Answer readOffline(Offline offline, ItemContainer container, @Nullable String wanted) {
+    private Answer readOffline(Offline offline, Wanted wanted) {
         InventoryCopy copy = offline.copy().orElse(null);
         if (copy == null) return Missing.NO_COPY;
-        String group = wanted == null || container == ItemContainer.ENDER_CHEST ? copy.group() : wanted;
-        boolean carried = group.equals(copy.group());
+        ItemContainer container = wanted.container();
+        String group = Objects.requireNonNullElse(wanted.group(), copy.group());
+        PlayMode mode = Objects.requireNonNullElse(wanted.mode(), copy.mode());
+        boolean carried = wanted.isEnderChest() ? mode.equals(copy.mode()) : group.equals(copy.group());
+        String name = wanted.isEnderChest() ? EnderChests.name(mode) : group;
         try {
             @Nullable String text;
             boolean isOld = this.isWiped(copy.player(), copy.copiedAt());
-            if (isOld && (carried || container == ItemContainer.ENDER_CHEST)) {
-                text = null;
-            } else if (container == ItemContainer.ENDER_CHEST) {
-                text = copy.enderChest();
-            } else if (carried) {
-                text = copy.contents();
+            if (carried) {
+                String copied = wanted.isEnderChest() ? copy.enderChest() : copy.contents();
+                text = isOld ? null : copied;
             } else {
-                switch (offline.groups().slots().get(group)) {
+                switch (offline.groups().slots().get(name)) {
                     case Slot.Stored stored -> text = stored.items().contents();
                     case Slot.Empty empty -> text = null;
                     case Slot.Unreadable unreadable -> {
@@ -193,10 +225,7 @@ public final class InventoryAccess {
             for (StoredEdit stored : offline.pending()) {
                 if (this.isWiped(copy.player(), stored.created())) continue;
                 InventoryEdit edit = stored.edit();
-                boolean sameGroup = edit.group().equals(InventoryEdit.CARRIED)
-                        ? carried
-                        : edit.group().equals(group);
-                if (edit.container() != container || !sameGroup) continue;
+                if (edit.container() != container || !isIn(edit, name, carried)) continue;
                 new SlotChange(edit.slot(), ItemCodec.item(edit.before()), ItemCodec.item(edit.after()))
                         .apply(contents, container.storage());
             }
@@ -208,6 +237,8 @@ public final class InventoryAccess {
                     group,
                     carried,
                     sorted(offline.groups().slots().keySet(), copy.group()),
+                    wanted.isEnderChest() ? mode : null,
+                    wanted.isEnderChest() ? modes(offline.groups().slots().keySet(), copy.mode()) : List.of(),
                     contents,
                     new EditStore.Seen(copy.copiedAt(), lastEdit)));
         } catch (IOException ex) {
@@ -225,10 +256,28 @@ public final class InventoryAccess {
         return !this.remote && this.wipes.isOld(player, time);
     }
 
-    private static List<String> sorted(Set<String> groups, String carried) {
-        Set<String> all = new TreeSet<>(groups);
+    /** @param name of the shown items, {@code carried} whether the player has them with him */
+    private static boolean isIn(InventoryEdit edit, String name, boolean carried) {
+        if (edit.container() == ItemContainer.ENDER_CHEST) {
+            return EnderChests.ofEdit(edit.group()).equals(name);
+        }
+        return edit.group().equals(InventoryEdit.CARRIED)
+                ? carried
+                : edit.group().equals(name);
+    }
+
+    private static List<String> sorted(Set<String> names, String carried) {
+        Set<String> all = new TreeSet<>(EnderChests.groups(names));
         all.add(carried);
         return List.copyOf(all);
+    }
+
+    private static List<PlayMode> modes(Set<String> names, PlayMode carried) {
+        Set<PlayMode> all = new HashSet<>(EnderChests.modes(names));
+        all.add(carried);
+        return all.stream()
+                .sorted(Comparator.comparing(PlayMode::isMain).reversed().thenComparing(PlayMode::id))
+                .toList();
     }
 
     private static @Nullable ItemStack[] cloned(@Nullable ItemStack[] contents) {
@@ -250,7 +299,7 @@ public final class InventoryAccess {
             Player editor, UUID target, ViewedItems seen, int slot, @Nullable ItemStack after) {
         CompletableFuture<Boolean> answer = new CompletableFuture<>();
         Owed owed = this.owedItems.claim(editor.getUniqueId());
-        String group = seen.container() == ItemContainer.ENDER_CHEST ? InventoryEdit.CARRIED : seen.group();
+        String group = seen.mode() == null ? seen.group() : EnderChests.toEdit(seen.mode());
         ItemStack before = seen.contents()[slot];
         InventoryEdit edit;
         try {
@@ -295,10 +344,10 @@ public final class InventoryAccess {
                 if (!change.matches(live.getContents())) return false;
                 live.setItem(change.slot(), change.after());
             } else {
-                @Nullable ItemStack[] contents = InventoryCopies.storedItems(session, edit.group());
+                @Nullable ItemStack[] contents = InventoryCopies.storedItems(session, edit.container(), edit.group());
                 if (contents == null || !change.matches(contents)) return false;
                 contents[change.slot()] = change.after();
-                this.copies.saveStored(target.getUniqueId(), session, edit.group(), contents);
+                this.copies.saveStored(target.getUniqueId(), session, edit, contents);
             }
         } catch (IOException ex) {
             this.logger.log(Level.SEVERE, "Could not change the items of " + target.getName(), ex);

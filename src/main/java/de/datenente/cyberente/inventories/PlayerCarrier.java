@@ -28,12 +28,11 @@ import java.io.IOException;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import org.jspecify.annotations.Nullable;
 
-/** The real player behind {@link Carrier}. */
+/** What a player carries: inventory, level and XP. */
 final class PlayerCarrier implements Carrier {
 
     private final Player player;
@@ -74,32 +73,54 @@ final class PlayerCarrier implements Carrier {
     }
 
     @Override
-    public Runnable prepare(@Nullable GroupItems items) throws IOException {
-        if (items == null) return () -> this.replace(new ItemStack[0], 0, 0f);
+    public Replacement prepare(@Nullable GroupItems items) throws IOException {
+        if (items == null) return new Swap(new ItemStack[0], 0, 0f);
         ItemStack[] contents = ItemCodec.decode(items.contents());
         int size = this.player.getInventory().getSize();
         if (contents.length > size) throw new IOException(contents.length + " slots do not fit into " + size);
         int level = Math.max(items.level(), 0);
         float exp = Float.isNaN(items.exp()) ? 0f : Math.clamp(items.exp(), 0f, 1f);
-        return () -> this.replace(contents, level, exp);
+        return new Swap(contents, level, exp);
     }
 
-    private void replace(ItemStack[] contents, int level, float exp) {
-        PlayerInventory inventory = this.player.getInventory();
-        ItemStack[] oldContents = inventory.getContents();
-        int oldLevel = this.player.getLevel();
-        float oldExp = this.player.getExp();
-        try {
-            this.set(inventory, contents, level, exp);
-        } catch (RuntimeException ex) {
-            this.set(inventory, oldContents, oldLevel, oldExp);
-            throw ex;
+    private final class Swap implements Replacement {
+
+        private final ItemStack[] contents;
+        private final int level;
+        private final float exp;
+
+        private ItemStack[] oldContents = {};
+        private int oldLevel;
+        private float oldExp;
+
+        private Swap(ItemStack[] contents, int level, float exp) {
+            this.contents = contents;
+            this.level = level;
+            this.exp = exp;
+        }
+
+        @Override
+        public void run() {
+            this.oldContents = PlayerCarrier.this.player.getInventory().getContents();
+            this.oldLevel = PlayerCarrier.this.player.getLevel();
+            this.oldExp = PlayerCarrier.this.player.getExp();
+            try {
+                set(this.contents, this.level, this.exp);
+            } catch (RuntimeException ex) {
+                undo();
+                throw ex;
+            }
+        }
+
+        @Override
+        public void undo() {
+            set(this.oldContents, this.oldLevel, this.oldExp);
         }
     }
 
     /** Slots beyond the given contents become empty. */
-    private void set(PlayerInventory inventory, ItemStack[] contents, int level, float exp) {
-        inventory.setContents(contents);
+    private void set(ItemStack[] contents, int level, float exp) {
+        this.player.getInventory().setContents(contents);
         this.player.setLevel(level);
         this.player.setExp(exp);
     }

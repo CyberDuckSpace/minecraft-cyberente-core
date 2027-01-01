@@ -23,6 +23,7 @@
  */
 package de.datenente.cyberente.inventories;
 
+import de.datenente.cyberente.modes.PlayMode;
 import java.util.List;
 import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.Nullable;
@@ -30,9 +31,11 @@ import org.jspecify.annotations.Nullable;
 /**
  * Items as {@code /player} shows them.
  *
- * @param group world group of the items; for the ender chest the group the player carries
- * @param carried whether the player carries this group
+ * @param group world group of the items; for an ender chest the group the player carries
+ * @param carried whether the player has these with him: this group, or this ender chest
  * @param groups all groups of the player, sorted
+ * @param mode whose ender chest it is, null for an inventory
+ * @param modes all modes in which the player has an ender chest, the main one first; empty for an inventory
  * @param contents own copy, null for empty slots
  * @param seen null while the player is online
  */
@@ -41,6 +44,8 @@ public record ViewedItems(
         String group,
         boolean carried,
         List<String> groups,
+        @Nullable PlayMode mode,
+        List<PlayMode> modes,
         @Nullable ItemStack[] contents,
         EditStore.@Nullable Seen seen) {
 

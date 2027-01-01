@@ -140,7 +140,10 @@ final class ModeChecks implements Listener {
             player.teleport(this.away);
             isTrue(this.money.of(player.id()) == this.money, "other money in another world");
             is(1, log("receiver = '" + player.id() + "' AND amount = 50 AND playMode IS NULL"));
-            is(0, this.database.number("SELECT COUNT(*) FROM money_accounts WHERE scope LIKE '%/%'"));
+            is(
+                    0,
+                    this.database.number("SELECT COUNT(*) FROM money_accounts WHERE scope LIKE '%/%' AND playerUuid = '"
+                            + player.id() + "'"));
         }
     }
 
@@ -154,7 +157,6 @@ final class ModeChecks implements Listener {
             go(player, this.away);
             isTrue(Boolean.TRUE.equals(this.arrivedEmpty.get(player.id())), "the event came with the old items");
             isTrue(count(player, Material.DIAMOND) == 0, "took the items along");
-            isTrue(!opensEnderChest(player), "the ender chest opens");
             MoneyService there = this.money.of(player.id());
             isTrue(there.mode().equals(this.mode), "money of " + there.mode());
             // The mode greets him itself
@@ -164,7 +166,6 @@ final class ModeChecks implements Listener {
             is(start + 500, balance(this.money, player));
 
             go(player, this.home);
-            isTrue(opensEnderChest(player), "the ender chest stays shut at home");
             isTrue(count(player, Material.DIAMOND) == 5 && count(player, Material.DIRT) == 0, "other items at home");
             go(player, this.away);
             isTrue(count(player, Material.DIRT) == 3, "the items there are gone");
@@ -402,14 +403,6 @@ final class ModeChecks implements Listener {
         return player.act(() -> player.player().getInventory().all(material).values().stream()
                 .mapToInt(ItemStack::getAmount)
                 .sum());
-    }
-
-    private static boolean opensEnderChest(TestPlayer player) throws Exception {
-        return player.act(() -> {
-            boolean opened = player.player().openInventory(player.player().getEnderChest()) != null;
-            player.player().closeInventory();
-            return opened;
-        });
     }
 
     private static ItemStack coin(UUID number) {

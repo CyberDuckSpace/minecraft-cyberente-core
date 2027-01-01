@@ -26,25 +26,42 @@ package de.datenente.cyberente.inventories;
 import java.io.IOException;
 import org.jspecify.annotations.Nullable;
 
-/** The items a player carries, and the mark that says to which world group they belong. On the player's thread. */
+/**
+ * Items a player has with him, the inventory or the ender chest, and the mark that says to which world group or mode they
+ * belong. On the player's thread.
+ */
 interface Carrier {
+
+    /** Swaps the carried items for others. */
+    interface Replacement {
+
+        /** If that throws, the old items are back. */
+        void run();
+
+        /** Brings the old items back after {@link #run}. */
+        void undo();
+    }
 
     /** The mark, saved in the player's own data file together with the items; null if there is none yet. */
     @Nullable String group();
 
     void setGroup(String group);
 
-    /** The items as they are now, including those on the cursor and in the crafting grid. */
-    GroupItems read();
+    /**
+     * The items as they are now, including those on the cursor and in the crafting grid.
+     *
+     * @throws IOException if they cannot be stored
+     */
+    GroupItems read() throws IOException;
 
     /**
      * Decodes items without changing anything.
      *
      * @param items null for an empty inventory
-     * @return replaces the carried items; if that throws, the old items are back
+     * @return replaces the carried items
      * @throws IOException if the items cannot be read
      */
-    Runnable prepare(@Nullable GroupItems items) throws IOException;
+    Replacement prepare(@Nullable GroupItems items) throws IOException;
 
     /** Writes the player's data file now, so a crash does not bring back the items from before the switch. */
     void saveFile();

@@ -41,7 +41,7 @@ import org.jspecify.annotations.Nullable;
  * The modes of this server: which worlds belong to which, and in which each player is. A mode is a set of world groups in
  * {@code worlds.json}; a plugin adds its own with {@link #register}. Without any, everything is {@link PlayMode#MAIN}.
  *
- * <p>The mode of a player is that of the items he carries. So items and money always change together, also while his items
+ * <p>The mode of a player is that of the items he carries. So items, ender chest and money always change together, also while his items
  * wait for the database and on Folia, where a change of the world is noticed up to a second later.
  */
 public final class PlayModes {
@@ -142,6 +142,11 @@ public final class PlayModes {
     public PlayMode ofWorld(String world) {
         WorldsConfig config = this.worlds;
         return config == null ? PlayMode.MAIN : this.groups.of(config.getWorldGroupKey(world));
+    }
+
+    /** The main mode for a world group that is in no other. */
+    public PlayMode ofGroup(String worldGroup) {
+        return this.groups.of(worldGroup);
     }
 
     /** What players read; the id if no plugin gave it a name. */

@@ -23,7 +23,7 @@
  */
 package de.datenente.cyberente.inventories;
 
-/** What is known about the items of a world group the player is not in. */
+/** What is known about the items of a world group the player is not in, or of the ender chest of another mode. */
 sealed interface Slot {
 
     /** @param version version of the items, see {@link StoredInventory} */

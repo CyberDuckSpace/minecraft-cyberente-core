@@ -23,6 +23,7 @@
  */
 package de.datenente.cyberente.inventories;
 
+import de.datenente.cyberente.modes.PlayMode;
 import java.util.UUID;
 
 /**
@@ -31,6 +32,8 @@ import java.util.UUID;
  * @param group world group of the contents
  * @param contents items as text
  * @param enderChest items as text
+ * @param mode whose ender chest it is
  * @param copiedAt milliseconds
  */
-public record InventoryCopy(UUID player, String group, String contents, String enderChest, long copiedAt) {}
+public record InventoryCopy(
+        UUID player, String group, String contents, String enderChest, PlayMode mode, long copiedAt) {}

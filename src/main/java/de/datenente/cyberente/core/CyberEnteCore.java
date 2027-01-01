@@ -45,7 +45,6 @@ import de.datenente.cyberente.menu.PluginTab;
 import de.datenente.cyberente.menu.SlotPictures;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.messages.MovedTexts;
-import de.datenente.cyberente.modes.ModeListener;
 import de.datenente.cyberente.modes.PlayModes;
 import de.datenente.cyberente.money.CoinItems;
 import de.datenente.cyberente.money.MoneyModule;
@@ -493,7 +492,6 @@ public final class CyberEnteCore extends JavaPlugin {
                 this.messages);
         listen(new GroupInventoryListener(this.groupInventories));
         listen(new LockedItemsListener(this.groupInventories));
-        listen(new ModeListener(this.playModes, this.messages));
         this.groupInventories.start();
         // Folia: players are on other threads, the last copy is at most a few minutes old
         if (!this.platform.supportsWorldEntityIteration()) return;

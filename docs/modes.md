@@ -1,7 +1,7 @@
 # Spielmodi
 
-Ein Spielmodus ist ein Teil des Servers mit eigenen Inventaren und eigenem Geld, zum Beispiel ein Minigame. Alles andere (Freunde, Party,
-Einstellungen, Spielzeit …) ist in allen Modi gleich. Ohne eingetragenen Modus ist alles wie bisher, der ganze Server ist das **Hauptspiel**.
+Ein Spielmodus ist ein Teil des Servers mit eigenen Inventaren, eigener Endertruhe und eigenem Geld, zum Beispiel ein Minigame. Alles andere
+(Freunde, Party, Einstellungen, Spielzeit …) ist in allen Modi gleich. Ohne eingetragenen Modus ist alles wie bisher, der ganze Server ist das **Hauptspiel**.
 
 ## Einrichten
 
@@ -21,10 +21,12 @@ Meist trägt ein Plugin seinen Modus selbst ein. Von Hand in `plugins/CyberEnte-
 - **ID:** `a-z`, `0-9`, `_`, bis 24 Zeichen, nicht `main`. Nie ändern: Das Geld hängt an ihr, nicht an der Welt. Eine neu erstellte Welt mit demselben
   Namen behält also alles.
 - **Welten** gehören über ihre Gruppe zum Modus. Eine Gruppe hat ein Inventar und ist nur in einem Modus; steht sie in zweien, gilt der erste. Mehrere
-  Gruppen in einem Modus teilen das Geld, aber nicht das Inventar. Welten ohne Gruppe gehören immer zum Hauptspiel. Fehler stehen im Log.
+  Gruppen in einem Modus teilen Geld und Endertruhe, aber nicht das Inventar. Welten ohne Gruppe gehören immer zum Hauptspiel. Fehler stehen im Log.
 
-Die **Endertruhe** ist in allen Welt-Gruppen dieselbe. Außerhalb des Hauptspiels geht sie deshalb nicht auf, sonst kämen Items von einem Modus in den
-anderen. Lager, Handel und Portale eigener Plugins trennt Core nicht, darum muss sich das Plugin des Modus kümmern.
+Die **Endertruhe** von vor den Modi ist die des Hauptspiels. Sie wechselt immer zusammen mit dem Inventar und ist genauso gesichert: Ist die Datenbank
+weg, wartet beides, und bis dahin ist beides gesperrt. Wer sie beim Wechsel offen hat, dem geht sie zu.
+
+Lager, Handel und Portale eigener Plugins trennt Core nicht, darum muss sich das Plugin des Modus kümmern.
 
 ## Wem welches Geld gehört
 
@@ -53,7 +55,10 @@ Der Schlüssel in der Datenbank ist der des Servers oder der Gruppe, dahinter `/
 den Schlüssel ohne Zusatz, also alles von vor den Modi. Zwei Server mit gemeinsamer Bank und demselben Modus teilen auch dessen Bank. `money_log` und
 `money_coins` haben eine Spalte `playMode`, leer heißt Hauptspiel. Inventare liegen wie bisher unter ihrer Welt-Gruppe.
 
-Alle Server mit derselben Datenbank sollten diese Version von Core haben: Ältere zählen das Geld der Modi in `/coins top` mit und lösen ihre Items ein.
+Die Endertruhe, die ein Spieler gerade hat, liegt in seiner Spielerdatei, `cyberente:ender_chest_mode` darin sagt, zu welchem Modus sie gehört (fehlt es:
+Hauptspiel). Die anderen liegen wie Welt-Gruppen in `group_inventories`, mit dem Namen `?ender_chest/<modus>`.
+
+Alle Server mit derselben Datenbank sollten diese Version von Core haben: Ältere zählen das Geld der Modi in `/coins top` mit, lösen ihre Items ein und tauschen die Endertruhe nicht.
 
 ## Für CyberEnte-Plugins
 
@@ -69,5 +74,8 @@ money.in(lucky).deposit(player, 50, "lucky block");
 money.of(player).withdraw(...);                       // der Modus, in dem er jetzt ist: einmal holen, bis zum Ende benutzen
 core.getCoins().orElseThrow().in(lucky).issue(50, "lucky block");
 ```
+
+`player.getEnderChest()` ist immer die des Modus, in dem der Spieler ist. Die anderen zeigt und ändert `InventoryAccess#readEnderChest`, auch wenn er
+offline ist.
 
 Ein Schlüssel einer Buchung gilt für alle Modi. Derselbe in einem anderen Modus ist ein Fehler, keine zweite Buchung.

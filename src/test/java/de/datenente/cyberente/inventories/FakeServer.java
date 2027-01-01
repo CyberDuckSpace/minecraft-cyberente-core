@@ -24,6 +24,7 @@
 package de.datenente.cyberente.inventories;
 
 import de.datenente.cyberente.inventories.GroupSwitch.Outcome;
+import de.datenente.cyberente.modes.PlayMode;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -41,9 +42,12 @@ final class FakeServer {
 
     static final UUID PLAYER = UUID.fromString("00000000-0000-0000-0000-000000000001");
 
+    static final PlayMode LUCKY = new PlayMode("lucky");
+
     final Path folder;
     final FakeStore store = new FakeStore();
     final FakePlayer player = new FakePlayer();
+    final FakePlayer enderChest = new FakePlayer();
     long now = 1_000_000;
 
     final Logger logger = Logger.getAnonymousLogger();
@@ -57,6 +61,10 @@ final class FakeServer {
     FakeServer(Path folder) {
         this.folder = folder;
         this.logger.setLevel(Level.OFF);
+        this.enderChest.group = EnderChests.name(PlayMode.MAIN);
+        this.enderChest.fileGroup = this.enderChest.group;
+        this.player.sameFile = this.enderChest;
+        this.enderChest.sameFile = this.player;
         this.journal = new InventoryJournal(folder, this.logger);
         this.repository = new InventoryRepository(
                 this.store, this.journal, new LegacyInventories(folder), new DatabaseMarker(folder), this.logger);
@@ -72,9 +80,21 @@ final class FakeServer {
 
     /** Like {@code GroupInventories#join}, but loading waits for {@link #runJobs}. */
     Outcome join(String group, boolean lastWorldMissing) {
-        this.session =
-                new PlayerSession(PLAYER, this.player, this.groupSwitch, () -> this.now, group, lastWorldMissing);
+        this.session = new PlayerSession(
+                PLAYER,
+                this.player,
+                this.enderChest,
+                FakeServer::enderChestOf,
+                this.groupSwitch,
+                () -> this.now,
+                group,
+                lastWorldMissing);
         return this.enter(group);
+    }
+
+    /** The groups {@code lucky…} are a mode of their own. */
+    private static String enderChestOf(String group) {
+        return EnderChests.name(group.startsWith(LUCKY.id()) ? LUCKY : PlayMode.MAIN);
     }
 
     /** Joins and waits until everything is loaded. */

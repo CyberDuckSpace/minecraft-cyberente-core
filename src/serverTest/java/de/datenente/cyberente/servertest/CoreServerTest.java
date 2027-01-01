@@ -114,6 +114,7 @@ public final class CoreServerTest extends ServerTestPlugin {
         new PackChecks(this, core).run();
         new NameChecks(this, core).run();
         new NpcChecks(this, core).run();
+        new EnderChestChecks(this, core).run();
         new GroupInventoryChecks(this, core).run();
         if (!DATABASE) {
             check("money without a database", () -> MoneyChecks.failsWithoutDatabase(core));

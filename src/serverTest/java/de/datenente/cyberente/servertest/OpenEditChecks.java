@@ -33,6 +33,7 @@ import de.datenente.cyberente.inventories.EditStore.Seen;
 import de.datenente.cyberente.inventories.InventoryCopy;
 import de.datenente.cyberente.inventories.InventoryEdit;
 import de.datenente.cyberente.inventories.ItemContainer;
+import de.datenente.cyberente.modes.PlayMode;
 import de.datenente.cyberente.serverdata.DataKind;
 import de.datenente.cyberente.utils.serialization.NbtInventory;
 import java.io.IOException;
@@ -171,7 +172,8 @@ final class OpenEditChecks {
         ItemStack[] contents = new ItemStack[ItemContainer.INVENTORY.size()];
         contents[SLOT] = open.there();
         ItemStack[] enderChest = new ItemStack[ItemContainer.ENDER_CHEST.size()];
-        store().saveCopy(new InventoryCopy(open.player().id(), "default", text(contents), text(enderChest), COPIED_AT));
+        store().saveCopy(new InventoryCopy(
+                open.player().id(), "default", text(contents), text(enderChest), PlayMode.MAIN, COPIED_AT));
         return open;
     }
 

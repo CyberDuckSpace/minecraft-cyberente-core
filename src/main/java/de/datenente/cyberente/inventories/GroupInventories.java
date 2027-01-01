@@ -27,6 +27,7 @@ import de.datenente.cyberente.configuration.WorldsConfig;
 import de.datenente.cyberente.hibernate.Databases;
 import de.datenente.cyberente.hibernate.database.GroupInventoryDatabase;
 import de.datenente.cyberente.hibernate.database.InventoryEditDatabase;
+import de.datenente.cyberente.inventories.GroupSwitch.Outcome;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.modes.PlayModes;
 import de.datenente.cyberente.scheduler.TaskScheduler;
@@ -48,8 +49,8 @@ import org.bukkit.persistence.PersistentDataType;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Own inventory, level and XP per world group. The group a player is in lives in their own data file, all others in the
- * database. Every method with a player runs on the player's thread.
+ * Own inventory, level and XP per world group, own ender chest per mode. What a player has with them lives in their own data
+ * file, all others in the database. Every method with a player runs on the player's thread.
  */
 public final class GroupInventories {
 
@@ -80,6 +81,7 @@ public final class GroupInventories {
     private final Logger logger;
     private final NamespacedKey groupKey;
     private final NamespacedKey keptGroupKey;
+    private final NamespacedKey enderChestKey;
 
     private final PlayerQueue queue;
     private final InventoryRepository repository;
@@ -111,6 +113,7 @@ public final class GroupInventories {
         this.logger = logger;
         this.groupKey = new NamespacedKey(NAMESPACE, "inventory_group");
         this.keptGroupKey = new NamespacedKey(NAMESPACE, "kept_inventory_group");
+        this.enderChestKey = new NamespacedKey(NAMESPACE, "ender_chest_mode");
 
         Path folder = dataDirectory.resolve(FOLDER);
         InventoryJournal journal = new InventoryJournal(folder, this.logger);
@@ -309,8 +312,9 @@ public final class GroupInventories {
         wipe(player, session);
         if (now) this.owedItems.handOut(player);
         String before = session.group();
-        session.check(this.groupOf(player), now);
-        if (!Objects.equals(before, session.group())) this.copies.copy(player, session);
+        Outcome outcome = session.check(this.groupOf(player), now);
+        // With another ender chest the group may be the same: an admin put it into another mode
+        if (outcome == Outcome.SWITCHED || !Objects.equals(before, session.group())) this.copies.copy(player, session);
         if (session.startLoading()) this.load(player, session);
         this.tell(player, session.news());
         // Last: whoever hears of a new mode finds the right items
@@ -370,6 +374,8 @@ public final class GroupInventories {
         return new PlayerSession(
                 uuid,
                 new PlayerCarrier(player, this.groupKey, this.keptGroupKey),
+                new EnderChestCarrier(player, this.enderChestKey),
+                group -> EnderChests.name(this.modes.ofGroup(group)),
                 this.groupSwitch,
                 System::currentTimeMillis,
                 this.groupOf(player),

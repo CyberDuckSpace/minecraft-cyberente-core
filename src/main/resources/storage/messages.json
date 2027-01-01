@@ -92,7 +92,6 @@
   "menu.chat.short": "<dark_gray>[</dark_gray><aqua>{0}</aqua><dark_gray>]</dark_gray>",
   "menu.chat.hover": "<gray>Zum Anklicken</gray>",
   "modes.main": "Hauptspiel",
-  "modes.no-ender-chest": "<red>Die Endertruhe geht nur im Hauptspiel auf,</red> <gray>sonst kämen Items von einem Spielmodus in den anderen.</gray>",
   "money.account-full": "<red>Das Konto von {0} ist voll.</red>",
   "money.admin.given": "<green>{0} hat {1} bekommen</green> <gray>und jetzt {2}.</gray>",
   "money.admin.set": "<green>{0} hat jetzt {1}.</green>",

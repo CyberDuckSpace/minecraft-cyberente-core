@@ -89,6 +89,7 @@ final class InventoryCopies {
                     group,
                     ItemCodec.encode(player.getInventory().getContents()),
                     ItemCodec.encode(player.getEnderChest().getContents()),
+                    session.enderChestMode(),
                     System.currentTimeMillis());
         } catch (IOException ex) {
             this.logger.log(Level.WARNING, "Could not copy the items of " + player.getName(), ex);
@@ -190,11 +191,11 @@ final class InventoryCopies {
                 if (result == SlotChange.Result.APPLIED) live.setContents(contents);
                 return result;
             }
-            @Nullable ItemStack[] contents = storedItems(session, edit.group());
+            @Nullable ItemStack[] contents = storedItems(session, edit.container(), edit.group());
             if (contents == null) return SlotChange.Result.NO_ROOM;
             SlotChange.Result result = change.apply(contents, edit.container().storage());
             if (result == SlotChange.Result.APPLIED) {
-                this.saveStored(player.getUniqueId(), session, edit.group(), contents);
+                this.saveStored(player.getUniqueId(), session, edit, contents);
             }
             return result;
         } catch (IOException ex) {
@@ -205,32 +206,46 @@ final class InventoryCopies {
     // endregion
 
     // region Items of an online player
-    /** The inventory in the game, null if the group is not the one the player carries. */
+    /**
+     * The inventory in the game, null if the group is not the one the player carries, or the ender chest not his at the moment.
+     *
+     * @param group see {@link InventoryEdit#group}
+     */
     static @Nullable Inventory live(Player player, PlayerSession session, ItemContainer container, String group) {
-        if (container == ItemContainer.ENDER_CHEST) return player.getEnderChest();
+        if (container == ItemContainer.ENDER_CHEST) {
+            boolean here = EnderChests.ofEdit(group).equals(EnderChests.name(session.enderChestMode()));
+            return here ? player.getEnderChest() : null;
+        }
         boolean carried = group.equals(InventoryEdit.CARRIED) || group.equals(session.group());
         return carried ? player.getInventory() : null;
     }
 
-    /** Items of a group the player is not in, null if they are not known. */
-    static @Nullable ItemStack @Nullable [] storedItems(PlayerSession session, String group) throws IOException {
-        int size = ItemContainer.INVENTORY.size();
-        return switch (session.slots().find(group)) {
+    private static String slotName(ItemContainer container, String group) {
+        return container == ItemContainer.ENDER_CHEST ? EnderChests.ofEdit(group) : group;
+    }
+
+    /** Items the player does not have with him, see {@link #live}; null if they are not known. */
+    static @Nullable ItemStack @Nullable [] storedItems(PlayerSession session, ItemContainer container, String group)
+            throws IOException {
+        int size = container.size();
+        String name = slotName(container, group);
+        return switch (session.slots().find(name)) {
             case Slot.Stored stored -> ItemCodec.slots(stored.items().contents(), size);
             case Slot.Empty empty -> new ItemStack[size];
             case Slot.Unknown unknown -> null;
-            case Slot.Unreadable unreadable -> throw new IOException("Unreadable items of world group " + group);
+            case Slot.Unreadable unreadable -> throw new IOException("Unreadable items of " + name);
         };
     }
 
     /** Keeps level and XP. */
-    void saveStored(UUID player, PlayerSession session, String group, @Nullable ItemStack[] contents)
+    void saveStored(UUID player, PlayerSession session, InventoryEdit edit, @Nullable ItemStack[] contents)
             throws IOException {
+        String name = slotName(edit.container(), edit.group());
         String text = ItemCodec.encode(contents);
-        GroupItems items = session.slots().find(group) instanceof Slot.Stored stored
+        GroupItems items = session.slots().find(name) instanceof Slot.Stored stored
                 ? new GroupItems(text, stored.items().level(), stored.items().exp())
                 : new GroupItems(text, 0, 0f);
-        this.groupSwitch.store(player, session.slots(), group, items);
+        this.groupSwitch.store(player, session.slots(), name, items);
     }
     // endregion
 
