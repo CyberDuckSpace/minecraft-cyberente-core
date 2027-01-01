@@ -27,6 +27,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import de.datenente.cyberente.commands.brigadier.Nodes;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.modes.PlayMode;
+import de.datenente.cyberente.modes.PlayModes;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import java.util.List;
 import java.util.Locale;
@@ -44,6 +45,7 @@ final class CoinAdmin {
     private final Logger logger;
     private final MoneyService money;
     private final AccountAnswers answers;
+    private final PlayModes modes;
     private final Messages messages;
 
     /** What an admin can do with an account. */
@@ -89,10 +91,11 @@ final class CoinAdmin {
         }
     }
 
-    CoinAdmin(Logger logger, MoneyService money, AccountAnswers answers, Messages messages) {
+    CoinAdmin(Logger logger, MoneyService money, AccountAnswers answers, PlayModes modes, Messages messages) {
         this.logger = logger;
         this.money = money;
         this.answers = answers;
+        this.modes = modes;
         this.messages = messages;
     }
 
@@ -130,6 +133,7 @@ final class CoinAdmin {
                 this.logger.info(sender.getName() + ": money " + change.word() + " " + account.name() + " " + amount
                         + ", balance " + booking.balance() + ", mode " + mode.id());
                 this.messages.send(sender, change.messageKey, account.name(), this.money.format(amount), balance);
+                if (this.modes.isSplit()) this.messages.send(sender, "money.of-mode", this.modes.name(mode));
             }
         }
     }

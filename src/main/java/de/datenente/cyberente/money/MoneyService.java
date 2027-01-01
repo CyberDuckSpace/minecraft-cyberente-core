@@ -39,7 +39,7 @@ import org.jspecify.annotations.Nullable;
  * The money of the players, for the CyberEnte plugins. Other plugins use Vault. All servers share it, unless there is a
  * bank ({@link MoneySettings#bank()}): then it is what the player has on this server, and only the bank is shared.
  *
- * <p>Each mode has its own money and its own bank ({@link PlayMode}). What {@code CyberEnteCore#getMoney} gives always means
+ * <p>In each mode ({@link PlayMode}) a player has other money with him, the bank is the same for all modes. What {@code CyberEnteCore#getMoney} gives always means
  * the main mode, wherever the player is. {@link #in} and {@link #of} give the same for another mode: ask once at the
  * start and use that to the end, then everything is booked in one mode, even if the player leaves it meanwhile.
  *
@@ -68,7 +68,7 @@ public final class MoneyService {
     }
 
     // region Modes
-    /** The mode whose money this is. */
+    /** The mode whose money this is; the bank belongs to all. */
     public PlayMode mode() {
         return this.mode;
     }
@@ -105,7 +105,7 @@ public final class MoneyService {
     }
 
     /**
-     * Gives new money at most once.
+     * Gives new money at most once, in whichever mode: after that, the same key does nothing in any other.
      *
      * @param reason for the log, e.g. {@code mission moon_crystal}
      * @param key up to 150 ASCII characters without spaces, unique for all players, servers and modes; start it with your
@@ -141,7 +141,7 @@ public final class MoneyService {
         return this.database.set(player, balance, reason).thenApply(booking -> remember(player, booking));
     }
 
-    /** Brings money from this server to the bank; the player is payer and receiver. */
+    /** Brings money from this mode to the bank of all modes; the player is payer and receiver. */
     public CompletableFuture<Booking> toBank(UUID player, long amount) {
         return this.database
                 .moveToBank(player, checkedForBank(amount), BookingRequest.newKey())
@@ -151,7 +151,7 @@ public final class MoneyService {
                 });
     }
 
-    /** Gets money from the bank to this server; the player is payer and receiver. */
+    /** Gets money from the bank of all modes to this one; the player is payer and receiver. */
     public CompletableFuture<Booking> fromBank(UUID player, long amount) {
         return this.database
                 .moveFromBank(player, checkedForBank(amount), BookingRequest.newKey())
@@ -188,7 +188,7 @@ public final class MoneyService {
         });
     }
 
-    /** What the player has on the bank, 0 without one. */
+    /** What the player has on the bank, the same in all modes; 0 without one. */
     public CompletableFuture<Long> onBank(UUID player) {
         if (!this.settings.bank()) return CompletableFuture.completedFuture(0L);
         return this.database.onBank(player).thenApply(Balance::amount);
@@ -208,7 +208,7 @@ public final class MoneyService {
         return this.database.find(name);
     }
 
-    /** The players with the most money in this mode, richest first; with a bank everything counts, also on other servers. */
+    /** The players with the most money in this mode, richest first; what is on the bank counts, too. */
     public CompletableFuture<List<Account>> top(int limit) {
         return this.database.top(limit);
     }

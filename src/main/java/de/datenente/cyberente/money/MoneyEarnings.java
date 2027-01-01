@@ -23,20 +23,23 @@
  */
 package de.datenente.cyberente.money;
 
-import de.datenente.cyberente.modes.PlayMode;
 import de.datenente.cyberente.utils.TimeFormat;
 import java.time.Clock;
 import java.time.LocalDate;
-import java.util.Collection;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
- * Money that comes by itself in one mode: starting balance, daily reward and playtime. Starting balance and daily reward have a
+ * Money that comes by itself: starting balance, daily reward and playtime. Starting balance and daily reward have a
  * fixed key per player (and day), the minutes of playtime are in the database. So a restart never pays twice, and
- * a second server only if each has its own money ({@link MoneySettings#bank()}). Each mode pays for the time in it.
+ * a second server only if each has its own money ({@link MoneySettings#bank()}).
+ *
+ * <p>All modes of a server count together, because they have the same bank: it is paid once, into the purse of the mode the
+ * player is in then.
  */
 final class MoneyEarnings {
 
@@ -46,7 +49,9 @@ final class MoneyEarnings {
         void send(UUID player, String messageKey, Object... values);
     }
 
+    /** Of the main mode, leads to the others. */
     private final MoneyService money;
+
     private final MoneyDatabase database;
     private final MoneySettings settings;
     /** Its zone decides when a day begins. */
@@ -54,10 +59,10 @@ final class MoneyEarnings {
 
     private final Notice notice;
 
-    /** With a bank every server pays itself, and every mode always does. */
+    /** With a bank every server pays itself. No mode in it: the keys are those from before there were modes. */
     private final String keyPrefix;
 
-    /** The day for which a player in this mode has everything, so the database is only asked once. */
+    /** The day for which a player on this server has everything, so the database is only asked once. */
     private final Map<UUID, LocalDate> settled = new ConcurrentHashMap<>();
 
     /** @param server name of this server */
@@ -65,73 +70,84 @@ final class MoneyEarnings {
         this.money = money;
         this.database = database;
         this.settings = money.getSettings();
-        PlayMode mode = money.mode();
-        this.keyPrefix = (this.settings.bank() ? server + ":" : "") + (mode.isMain() ? "" : mode.suffix() + ":");
+        this.keyPrefix = this.settings.bank() ? server + ":" : "";
         this.clock = clock;
         this.notice = notice;
     }
 
-    /** Opens the account and pays starting balance and daily reward if they are due. */
+    /**
+     * For a player who came to this server or to another mode: opens account and purse, and pays starting balance and daily
+     * reward if they are due. If he leaves the mode meanwhile, he has the money in the one he came to.
+     */
     CompletableFuture<Void> greet(UUID player, String name) {
         LocalDate today = LocalDate.now(this.clock);
-        return this.money
-                .open(player, name)
-                .thenCompose(opened -> this.once(
+        MoneyService purse = this.money.of(player);
+        return purse.open(player, name)
+                .thenCompose(opened -> today.equals(this.settled.get(player))
+                        ? CompletableFuture.completedFuture(null)
+                        : this.payWhatIsDue(purse, player, today))
+                .thenCompose(paid -> purse.remember(player));
+    }
+
+    private CompletableFuture<Void> payWhatIsDue(MoneyService purse, UUID player, LocalDate today) {
+        return this.once(
+                        purse,
                         player,
                         this.settings.startingBalance(),
                         "start",
                         "start:" + this.keyPrefix + player,
-                        "money.earned.first"))
+                        "money.earned.first")
                 .thenCompose(paid -> this.once(
+                        purse,
                         player,
                         this.settings.dailyReward(),
                         "daily",
                         "daily:" + today + ":" + this.keyPrefix + player,
                         "money.earned.daily"))
-                .thenCompose(paid -> this.money.remember(player))
                 .thenRun(() -> this.settled.put(player, today));
     }
 
-    private CompletableFuture<Void> once(UUID player, long amount, String reason, String key, String messageKey) {
+    private CompletableFuture<Void> once(
+            MoneyService purse, UUID player, long amount, String reason, String key, String messageKey) {
         if (amount == 0) return CompletableFuture.completedFuture(null);
-        return this.money.deposit(player, amount, reason, key).thenAccept(booking -> {
+        return purse.deposit(player, amount, reason, key).thenAccept(booking -> {
             if (booking.status() == Booking.Status.BOOKED) {
                 this.notice.send(player, messageKey, this.settings.format(amount));
             }
         });
     }
 
+    /** The player left this server. */
     void left(UUID player) {
         this.settled.remove(player);
-        this.money.forget(player);
     }
 
     /**
      * Once a minute: counts playtime, pays what is due, also the daily reward after midnight or after the database was
      * gone.
      *
-     * @param online everybody in this mode
-     * @param active those who are not AFK, with their names
+     * @param active who is not AFK, in whichever mode, with their names
      */
-    void minute(Collection<UUID> online, Map<UUID, String> active) {
+    void minute(Map<UUID, String> active) {
         // No warning every minute, the connection check already logs it
         if (!this.money.isAvailable()) return;
-        this.money.refresh(online);
         LocalDate today = LocalDate.now(this.clock);
         active.forEach((player, name) -> {
             if (!today.equals(this.settled.get(player))) this.greet(player, name);
         });
         if (this.settings.playtimeReward() == 0 || active.isEmpty()) return;
+        // Where they are in this minute, also if they leave the mode or the server before the answer
+        Map<UUID, MoneyService> purses =
+                active.keySet().stream().collect(Collectors.toMap(Function.identity(), this.money::of));
         this.database
-                .addMinute(active.keySet(), this.settings.playtimeMinutes())
-                .thenAccept(due -> due.forEach(this::payPlaytime));
+                .addMinute(purses.keySet(), this.settings.playtimeMinutes())
+                .thenAccept(due -> due.forEach(player -> this.payPlaytime(purses.get(player), player)));
     }
 
-    private void payPlaytime(UUID player) {
+    private void payPlaytime(MoneyService purse, UUID player) {
         int amount = this.settings.playtimeReward();
         int minutes = this.settings.playtimeMinutes();
-        this.money
-                .payPlaytime(BookingRequest.deposit(player, amount, "playtime", BookingRequest.newKey()), minutes)
+        purse.payPlaytime(BookingRequest.deposit(player, amount, "playtime", BookingRequest.newKey()), minutes)
                 .thenAccept(paid -> paid.filter(booking -> booking.status() == Booking.Status.BOOKED)
                         .ifPresent(booking -> this.notice.send(
                                 player,

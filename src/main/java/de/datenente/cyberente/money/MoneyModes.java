@@ -26,10 +26,14 @@ package de.datenente.cyberente.money;
 import de.datenente.cyberente.hibernate.PluginDatabase;
 import de.datenente.cyberente.modes.PlayMode;
 import de.datenente.cyberente.modes.PlayModes;
+import java.util.Collection;
+import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 
-/** One {@link MoneyService} per mode, on the same database. Made when it is first asked for. */
+/** One {@link MoneyService} per mode, on the same database and with the same bank. Made when it is first asked for. */
 final class MoneyModes {
 
     private final PluginDatabase database;
@@ -41,7 +45,7 @@ final class MoneyModes {
 
     /**
      * @param server name of this server, for the log
-     * @param scopes keys of the main mode
+     * @param scopes keys of this server
      */
     MoneyModes(PluginDatabase database, String server, MoneyScopes scopes, MoneySettings settings, PlayModes players) {
         this.database = database;
@@ -61,6 +65,13 @@ final class MoneyModes {
                 this.settings,
                 mode,
                 this);
+    }
+
+    /** Reads what the players on this server have in the mode they are in; each mode forgets who is not in it any more. */
+    void refresh(Collection<UUID> online) {
+        Map<PlayMode, List<UUID>> byMode = online.stream().collect(Collectors.groupingBy(this.players::of));
+        byMode.keySet().forEach(this::in);
+        this.services.forEach((mode, service) -> service.refresh(byMode.getOrDefault(mode, List.of())));
     }
 
     /** Who is in which mode. */

@@ -33,7 +33,8 @@ dort, solange Geld, Bank, Geld als Item, Netzwerk, Party, Whitelist oder das Aus
 - `/coins top` zeigt die reichsten Spieler.
 - `/coins pay <spieler> <betrag>` oder kurz `/pay` gibt einem Spieler davon, auch wenn er offline ist.
 - Geld bekommst du zum Start, jeden Tag beim Betreten und für aktive Spielzeit.
-- Jeder Spielmodus hat eigenes Geld und eine eigene Bank. Münzen gelten nur in dem Modus, aus dem sie sind.
+- Jeder Spielmodus hat eine eigene Tasche, die Bank ist für alle dieselbe: in einem einzahlen, im anderen abheben. Münzen gelten nur in
+  dem Modus, aus dem sie sind.
 - Mit einer Bank hat jeder Server eigenes Geld. `/bank` oder ein Klick auf die Bank-Figur öffnet sie: auf einem Server
   einzahlen, auf dem anderen abheben.
 - `/coins withdraw` macht aus Geld ein Item, zum Weitergeben oder Aufheben. Rechtsklick zahlt es wieder ein, das geht nur einmal:

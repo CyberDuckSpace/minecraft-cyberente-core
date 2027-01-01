@@ -27,8 +27,8 @@ import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 
 /**
- * A part of this server with inventories and money of its own, such as a minigame. Everything else, for example friends and
- * settings, is the same in all modes. Worlds belong to a mode through their world group, see {@link PlayModes}.
+ * A part of this server with inventories and purses of its own, such as a minigame. Everything else, for example the bank,
+ * friends and settings, is the same in all modes. Worlds belong to a mode through their world group, see {@link PlayModes}.
  *
  * @param id fixed for good, the data is saved with it: {@code a-z}, {@code 0-9} and {@code _}, up to 24
  */

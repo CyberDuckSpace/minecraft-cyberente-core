@@ -33,15 +33,14 @@ import de.datenente.cyberente.modes.PlayMode;
 import de.datenente.cyberente.modes.PlayModeChangeEvent;
 import de.datenente.cyberente.modes.PlayModes;
 import de.datenente.cyberente.money.Account;
+import de.datenente.cyberente.money.Booking;
 import de.datenente.cyberente.money.CoinItems;
 import de.datenente.cyberente.money.MoneyService;
 import de.datenente.cyberente.serverdata.DataKind;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import net.milkbowl.vault.economy.Economy;
 import org.bukkit.Bukkit;
@@ -60,7 +59,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 import org.jspecify.annotations.Nullable;
 
-/** Two modes on one server: inventories, money and bank are apart, and what begins in one mode ends there. */
+/** Two modes on one server: inventories and purses are apart, and what begins in one mode ends there. */
 final class ModeChecks implements Listener {
 
     private static final String ID = "servertest_mode";
@@ -109,13 +108,14 @@ final class ModeChecks implements Listener {
                 isTrue(this.modes.of(this.home).isMain(), "the main world is in it");
             });
             if (this.mode == null) return;
-            this.test.check("modes: inventory, money and start money are apart", this::keepsApart);
-            this.test.check("modes: each has its own bank", this::hasItsOwnBank);
+            this.test.check("modes: inventory and money are apart, start money comes once", this::keepsApart);
+            this.test.check("modes: a key books once in all of them", this::booksAKeyOnce);
             this.test.check("modes: money and items from before are in the main mode", this::keepsWhatWasThere);
             this.test.check("modes: a payment ends in the mode it began in", this::paysWhereItBegan);
             this.test.check("modes: an item of a player who left the mode goes back to the account", this::takesItBack);
             this.test.check("modes: an item is only paid in its mode", this::paysItemsInTheirMode);
             this.test.check("modes: the top list and Vault count each for itself", this::countsForItself);
+            new ModeBankChecks(this.test, this.core, this.database, this.mode, this.home, this.away).run();
         } finally {
             HandlerList.unregisterAll((Listener) this);
             worlds.removeWorldGroup(ID);
@@ -159,9 +159,9 @@ final class ModeChecks implements Listener {
             isTrue(count(player, Material.DIAMOND) == 0, "took the items along");
             MoneyService there = this.money.of(player.id());
             isTrue(there.mode().equals(this.mode), "money of " + there.mode());
-            // The mode greets him itself
-            eventually(() -> balance(there, player) == start, "start money there: " + balance(there, player));
-            await(there.withdraw(player.id(), 30, "test"));
+            // He had his start money
+            is(0, balance(there, player));
+            await(there.deposit(player.id(), 30, "test"));
             give(player, ItemStack.of(Material.DIRT, 3));
             is(start + 500, balance(this.money, player));
 
@@ -169,35 +169,20 @@ final class ModeChecks implements Listener {
             isTrue(count(player, Material.DIAMOND) == 5 && count(player, Material.DIRT) == 0, "other items at home");
             go(player, this.away);
             isTrue(count(player, Material.DIRT) == 3, "the items there are gone");
-            is(start - 30, balance(this.money.of(player.id()), player));
+            is(30, balance(this.money.of(player.id()), player));
+            is(2, log("receiver = '" + player.id() + "' AND reason IN ('start', 'daily')"));
         }
     }
 
-    private void hasItsOwnBank() throws Exception {
-        MoneyService main = this.database.modules().get(2).getService();
-        MoneyService there = main.in(this.mode);
+    private void booksAKeyOnce() throws Exception {
         UUID anna = UUID.randomUUID();
-        await(main.deposit(anna, 100, "test"));
-        await(there.deposit(anna, 40, "test"));
-        await(main.toBank(anna, 60));
-        await(there.toBank(anna, 15));
-        is(40, await(main.balance(anna)));
-        is(60, await(main.onBank(anna)));
-        is(25, await(there.balance(anna)));
-        is(15, await(there.onBank(anna)));
-        isTrue(!await(there.fromBank(anna, 16)).isDone(), "money of the other bank");
-        is(
-                1,
-                this.database.number("SELECT COUNT(*) FROM money_wallets WHERE playerUuid = '" + anna
-                        + "' AND scope = 'server:one/" + ID + "' AND balance = 25"));
-        is(
-                1,
-                this.database.number("SELECT COUNT(*) FROM money_accounts WHERE playerUuid = '" + anna
-                        + "' AND scope = 'group:bank/" + ID + "' AND balance = 15"));
-        await(main.open(anna, "ModeBank"));
-        await(there.open(anna, "ModeBank"));
-        is(100, top(main, anna));
-        is(40, top(there, anna));
+        MoneyService there = this.money.in(this.mode);
+        String key = "test:mode:" + anna;
+        isTrue(await(this.money.deposit(anna, 7, "test", key)).status() == Booking.Status.BOOKED, "not booked");
+        Booking again = await(there.deposit(anna, 7, "test", key));
+        isTrue(again.status() == Booking.Status.ALREADY_BOOKED, "in the other mode: " + again.status());
+        is(7, await(this.money.balance(anna)));
+        is(0, await(there.balance(anna)));
     }
 
     /** Rows as the version before wrote them: without a mode. */
@@ -237,7 +222,7 @@ final class ModeChecks implements Listener {
             long receiverThere = balance(this.money.of(receiver.id()), receiver);
             long receiverMain = balance(this.money, receiver);
             long payerMain = balance(this.money, payer);
-            try (Lock lock = new Lock(payer.id())) {
+            try (AccountLock lock = new AccountLock(this.core, payer.id())) {
                 payer.act(() ->
                         this.command.execute(payer.player(), "coins", new String[] {"pay", "ModeReceiver", "120"}));
                 go(payer, this.away);
@@ -257,7 +242,7 @@ final class ModeChecks implements Listener {
         try (TestPlayer player = TestPlayer.joined(this.test, "ModeTakesBack")) {
             settled(player);
             long before = balance(this.money, player);
-            try (Lock lock = new Lock(player.id())) {
+            try (AccountLock lock = new AccountLock(this.core, player.id())) {
                 player.act(() -> this.command.execute(player.player(), "coins", new String[] {"withdraw", "40"}));
                 go(player, this.away);
             }
@@ -317,54 +302,16 @@ final class ModeChecks implements Listener {
     // endregion
 
     // region Helpers
-    /** Nobody can book for a player until it is closed. */
-    private final class Lock implements AutoCloseable {
-
-        private final CountDownLatch release = new CountDownLatch(1);
-        private final CompletableFuture<Object> held;
-
-        private Lock(UUID player) throws Exception {
-            CountDownLatch locked = new CountDownLatch(1);
-            this.held = ModeChecks.this
-                    .core
-                    .getDatabases()
-                    .getPlayerDatabase()
-                    .supplyAsync("lock an account", session -> {
-                        session.createNativeQuery(
-                                        "SELECT balance FROM money_accounts WHERE playerUuid = '" + player
-                                                + "' FOR UPDATE",
-                                        Long.class)
-                                .getResultList();
-                        locked.countDown();
-                        try {
-                            return this.release.await(20, TimeUnit.SECONDS);
-                        } catch (InterruptedException ex) {
-                            throw new IllegalStateException(ex);
-                        }
-                    });
-            isTrue(locked.await(10, TimeUnit.SECONDS), "no lock");
-        }
-
-        @Override
-        public void close() throws Exception {
-            this.release.countDown();
-            await(this.held);
-        }
-    }
-
     private void go(TestPlayer player, World world) throws Exception {
         player.teleport(world);
         PlayMode wanted = this.modes.of(world);
         eventually(() -> this.modes.of(player.id()).equals(wanted), "not in the mode " + wanted);
     }
 
-    /** Until he has the start money of the mode he is in, which would come in between otherwise. */
+    /** Until he has the start money, which would come in between otherwise; there is only one for all modes. */
     private void settled(TestPlayer player) throws Exception {
-        String mode = this.modes.of(player.id()).stored();
-        String where = mode == null ? "playMode IS NULL" : "playMode = '" + mode + "'";
         eventually(
-                () -> log("receiver = '" + player.id() + "' AND reason IN ('start', 'daily') AND " + where) == 2,
-                "no start money");
+                () -> log("receiver = '" + player.id() + "' AND reason IN ('start', 'daily')") == 2, "no start money");
     }
 
     private long balance(MoneyService money, TestPlayer player) throws Exception {

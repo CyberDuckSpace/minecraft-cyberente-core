@@ -41,9 +41,10 @@ import org.hibernate.query.NativeQuery;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Accounts and log of one mode in the database all servers share. Every booking is one transaction: the log entry with its unique
- * key comes first, then one conditional UPDATE per {@link Purse}. The database decides whether there is enough money, never a
- * value read before, so any number of servers can book at the same time.
+ * Money of one mode and the log in the database all servers share; the accounts are the same for all modes. Every booking is
+ * one transaction: the log entry with its unique key comes first, then one conditional UPDATE per {@link Purse}. The database
+ * decides whether there is enough money, never a value read before, so any number of servers and modes can book at the same
+ * time.
  */
 final class MoneyDatabase {
 
@@ -55,33 +56,34 @@ final class MoneyDatabase {
 
     private final MoneyTransactions transactions;
     private final MoneyLog log;
-    /** Where the money of this server is: with a bank in a wallet, else directly in the account. */
+    /** What the players have with them in this mode. Without a bank that of the main mode is the account. */
     private final Purse purse;
 
-    /** The bank, or all money without a bank. */
+    /** One per player for all modes: the bank, his name and his playtime. */
     private final Purse account;
 
-    private final boolean bank;
-    private final PlayMode mode;
+    /** Whether the balance of the account belongs to what a player has in this mode. */
+    private final boolean countsAccount;
 
     /**
      * @param server name of this server, for the log
-     * @param scopes where the money of this server is, in the main mode
+     * @param scopes where the money of this server is
      * @param bank whether each server has its own wallets
      */
     MoneyDatabase(PluginDatabase database, String server, MoneyScopes scopes, boolean bank, PlayMode mode) {
         this.transactions = new MoneyTransactions(database);
         this.log = new MoneyLog(server, mode);
-        this.bank = bank;
-        this.mode = mode;
-        this.account = scopes.in(mode).account();
-        this.purse = scopes.in(mode).purse(bank);
+        this.account = scopes.account();
+        this.purse = scopes.purse(mode, bank);
+        this.countsAccount = bank || this.isInAccount();
     }
 
-    static Class<?>[] entities(boolean bank) {
-        return bank
-                ? new Class<?>[] {SQLMoneyAccount.class, SQLMoneyBooking.class, SQLCoinItem.class, SQLMoneyWallet.class}
-                : new Class<?>[] {SQLMoneyAccount.class, SQLMoneyBooking.class, SQLCoinItem.class};
+    static Class<?>[] entities() {
+        return new Class<?>[] {SQLMoneyAccount.class, SQLMoneyBooking.class, SQLCoinItem.class, SQLMoneyWallet.class};
+    }
+
+    private boolean isInAccount() {
+        return this.purse.equals(this.account);
     }
 
     boolean isConnected() {
@@ -176,7 +178,11 @@ final class MoneyDatabase {
                 request.receiver() == null ? null : this.purse.find(session, request.receiver()));
     }
 
-    /** @param payerPurse where the money of the payer is, {@code receiverPurse} that of the receiver */
+    /**
+     * The key was used before, maybe in another mode: then its money is there, and nothing happens here.
+     *
+     * @param payerPurse where the money of the payer is, {@code receiverPurse} that of the receiver
+     */
     private Booking repeated(
             Session session,
             @Nullable String payer,
@@ -191,9 +197,6 @@ final class MoneyDatabase {
         if (!Objects.equals(first.getPayer(), payer) || !Objects.equals(first.getReceiver(), receiver)) {
             throw new IllegalArgumentException("Booking key " + key + " was used for other players");
         }
-        if (!Objects.equals(first.getPlayMode(), this.mode.stored())) {
-            throw new IllegalArgumentException("Booking key " + key + " was used in another mode");
-        }
         return new Booking(
                 Booking.Status.ALREADY_BOOKED,
                 payer == null ? null : payerPurse.find(session, UUID.fromString(payer)),
@@ -202,12 +205,12 @@ final class MoneyDatabase {
     // endregion
 
     // region Accounts
-    /** Creates the account or updates its name. */
+    /** Creates account and purse or updates the name. */
     CompletableFuture<Void> open(UUID player, String name) {
         String shortName = name.substring(0, Math.min(name.length(), SQLMoneyAccount.NAME_LENGTH));
         return run("open the account of " + player, session -> {
             this.account.create(session, player);
-            if (this.bank) this.purse.create(session, player);
+            if (!this.isInAccount()) this.purse.create(session, player);
             session.createNativeMutationQuery(UPDATE_ACCOUNT + "name = :name, seen = :seen" + OF_PLAYER)
                     .setParameter("scope", this.account.scope())
                     .setParameter("name", shortName)
@@ -248,25 +251,30 @@ final class MoneyDatabase {
 
     private Account withPurse(Session session, SQLMoneyAccount row) {
         Account account = row.toAccount();
-        if (!this.bank) return account;
+        if (this.isInAccount()) return account;
         long balance = this.purse.find(session, account.player()).amount();
         return new Account(account.player(), account.name(), balance);
     }
 
-    /** With a bank: the wallet of this server and the bank, both of this mode. Wallets of other servers do not count. */
+    /**
+     * What the players have in this mode, with the bank if there is one. Purses of other modes and servers do not count. Each
+     * player has one account, so nobody is listed twice.
+     */
     CompletableFuture<List<Account>> top(int limit) {
-        String wallet = this.bank
-                ? " + COALESCE((SELECT w.balance FROM money_wallets w WHERE w.playerUuid = a.playerUuid"
-                        + " AND w.scope = :wallet), 0)"
-                : "";
+        String account = this.countsAccount ? "0 + a.balance" : "0";
+        String wallet = this.isInAccount()
+                ? ""
+                : " + COALESCE((SELECT w.balance FROM money_wallets w WHERE w.playerUuid = a.playerUuid"
+                        + " AND w.scope = :wallet), 0)";
         return run("load the richest players", session -> {
             NativeQuery<Object[]> query = session.createNativeQuery(
-                            "SELECT a.playerUuid, a.name, a.balance" + wallet + " AS total FROM money_accounts a"
+                            "SELECT a.playerUuid, a.name, " + account + wallet
+                                    + " AS total FROM money_accounts a"
                                     + " WHERE a.scope = :scope AND a.name IS NOT NULL"
                                     + " HAVING total > 0 ORDER BY total DESC, a.name",
                             Object[].class)
                     .setParameter("scope", this.account.scope());
-            if (this.bank) query.setParameter("wallet", this.purse.scope());
+            if (!this.isInAccount()) query.setParameter("wallet", this.purse.scope());
             return query.setMaxResults(limit).getResultList().stream()
                     .map(row -> new Account(
                             UUID.fromString((String) row[0]), (String) row[1], ((Number) row[2]).longValue()))
@@ -274,7 +282,7 @@ final class MoneyDatabase {
         });
     }
 
-    /** Counts one active minute. @return who has {@code due} minutes now */
+    /** Counts one active minute, in whichever mode. @return who has {@code due} minutes now */
     CompletableFuture<List<UUID>> addMinute(Collection<UUID> players, int due) {
         return run("count playtime", session -> {
             session.createNativeMutationQuery(UPDATE_ACCOUNT

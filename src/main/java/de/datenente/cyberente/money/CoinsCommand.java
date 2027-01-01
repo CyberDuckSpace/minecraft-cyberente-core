@@ -28,6 +28,8 @@ import de.datenente.cyberente.commands.brigadier.Nodes;
 import de.datenente.cyberente.commands.brigadier.TreeCommand;
 import de.datenente.cyberente.messages.ChatList;
 import de.datenente.cyberente.messages.Messages;
+import de.datenente.cyberente.modes.PlayMode;
+import de.datenente.cyberente.modes.PlayModes;
 import de.datenente.cyberente.names.PlayerNames;
 import de.datenente.cyberente.platform.BedrockPlayers;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
@@ -68,6 +70,7 @@ final class CoinsCommand extends Command implements TreeCommand {
     /** Null if money cannot become an item. */
     private final @Nullable CoinMenu coins;
 
+    private final PlayModes modes;
     private final Messages messages;
 
     CoinsCommand(
@@ -78,6 +81,7 @@ final class CoinsCommand extends Command implements TreeCommand {
             HistoryCommand history,
             CoinAdmin admin,
             @Nullable CoinMenu coins,
+            PlayModes modes,
             Messages messages) {
         super(
                 "coins",
@@ -92,6 +96,7 @@ final class CoinsCommand extends Command implements TreeCommand {
         this.history = history;
         this.admin = admin;
         this.coins = coins;
+        this.modes = modes;
         this.messages = messages;
     }
 
@@ -216,18 +221,17 @@ final class CoinsCommand extends Command implements TreeCommand {
             return;
         }
         MoneyService money = this.money.of(sender);
+        // The sender may be in another mode than the other player
+        Runnable whose = () -> {
+            if (this.modes.isSplit()) this.messages.send(sender, "money.of-mode", this.modes.name(money.mode()));
+        };
         this.answers.find(sender, money, name, account -> {
             if (this.hasBank()) {
                 this.showWithBank(
-                        sender,
-                        money,
-                        "money.other.bank",
-                        account.player(),
-                        account.balance(),
-                        () -> {},
-                        name(account));
+                        sender, money, "money.other.bank", account.player(), account.balance(), whose, name(account));
             } else {
                 this.messages.send(sender, "money.other", name(account), this.money.formatBoth(account.balance()));
+                whose.run();
             }
         });
     }
@@ -242,23 +246,33 @@ final class CoinsCommand extends Command implements TreeCommand {
             this.messages.send(sender, "common.no-permission");
             return;
         }
+        MoneyService money = this.money.of(sender);
         this.answers.answer(
                 sender,
-                this.money.of(sender).top(this.money.getSettings().topLimit()),
-                accounts -> this.showTop(sender, accounts));
+                money.top(this.money.getSettings().topLimit()),
+                accounts -> this.showTop(sender, money.mode(), accounts));
     }
 
-    private void showTop(CommandSender sender, List<Account> accounts) {
+    private void showTop(CommandSender sender, PlayMode mode, List<Account> accounts) {
         if (accounts.isEmpty()) {
             this.messages.send(sender, "money.top.empty");
             return;
         }
-        sender.sendMessage(new ChatList(this.messages).title(this.messages.text("money.top.header")));
+        sender.sendMessage(new ChatList(this.messages).title(this.topTitle(mode)));
         int place = 1;
         for (Account account : accounts) {
             this.messages.send(
                     sender, "money.top.entry", place++, name(account), this.money.formatShort(account.balance()));
         }
+    }
+
+    /** What counts: the mode if there are several, and the bank. */
+    private Component topTitle(PlayMode mode) {
+        Component title = this.modes.isSplit()
+                ? this.messages.text("money.top.header-mode", this.modes.name(mode))
+                : this.messages.text("money.top.header");
+        if (!this.hasBank()) return title;
+        return title.appendSpace().append(this.messages.text("money.top.with-bank"));
     }
     // endregion
 

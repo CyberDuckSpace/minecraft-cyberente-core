@@ -34,7 +34,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import de.datenente.cyberente.modes.PlayMode;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -49,6 +48,7 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.invocation.InvocationOnMock;
 
 class MoneyEarningsTest {
 
@@ -68,16 +68,19 @@ class MoneyEarningsTest {
     @BeforeEach
     void answers() {
         when(this.money.isAvailable()).thenReturn(true);
-        when(this.money.mode()).thenReturn(PlayMode.MAIN);
+        when(this.money.of(any(UUID.class))).thenReturn(this.money);
         when(this.money.open(any(), anyString())).thenReturn(CompletableFuture.completedFuture(null));
         when(this.money.remember(any())).thenReturn(CompletableFuture.completedFuture(null));
-        when(this.money.deposit(any(), anyLong(), anyString(), anyString())).thenAnswer(call -> {
-            String key = call.getArgument(3);
-            boolean isNew = !this.keys.contains(key);
-            this.keys.add(key);
-            Booking.Status status = isNew ? Booking.Status.BOOKED : Booking.Status.ALREADY_BOOKED;
-            return CompletableFuture.completedFuture(new Booking(status, null, new Balance(1, 1)));
-        });
+        when(this.money.deposit(any(), anyLong(), anyString(), anyString())).thenAnswer(this::booked);
+    }
+
+    /** The database knows the keys, whichever mode they are from. */
+    private CompletableFuture<Booking> booked(InvocationOnMock call) {
+        String key = call.getArgument(3);
+        boolean isNew = !this.keys.contains(key);
+        this.keys.add(key);
+        Booking.Status status = isNew ? Booking.Status.BOOKED : Booking.Status.ALREADY_BOOKED;
+        return CompletableFuture.completedFuture(new Booking(status, null, new Balance(1, 1)));
     }
 
     private MoneyEarnings earnings(MoneySettings settings) {
@@ -102,29 +105,60 @@ class MoneyEarningsTest {
         assertEquals(Set.of("start:one:" + ANNA, "daily:2026-12-26:one:" + ANNA), Set.copyOf(this.keys));
     }
 
+    /** The player is in this mode from now on. */
+    private MoneyService changeMode() {
+        MoneyService purse = mock(MoneyService.class);
+        when(purse.open(any(), anyString())).thenReturn(CompletableFuture.completedFuture(null));
+        when(purse.remember(any())).thenReturn(CompletableFuture.completedFuture(null));
+        when(purse.deposit(any(), anyLong(), anyString(), anyString())).thenAnswer(this::booked);
+        when(this.money.of(ANNA)).thenReturn(purse);
+        return purse;
+    }
+
     @Test
-    void everyModePaysItself() {
-        when(this.money.mode()).thenReturn(new PlayMode("lucky_block"));
+    void allModesPayTogetherOnce() {
+        MoneyEarnings earnings = earnings(new MoneySettings("Coins", 100, 10, 0, 30, true, 10));
+        earnings.greet(ANNA, "Anna");
+        MoneyService lucky = changeMode();
+        earnings.greet(ANNA, "Anna");
+        verify(lucky).open(ANNA, "Anna");
+        verify(lucky).remember(ANNA);
+        verify(lucky, never()).deposit(any(), anyLong(), anyString(), anyString());
+        // After a restart nobody remembers it but the database
         earnings(new MoneySettings("Coins", 100, 10, 0, 30, true, 10)).greet(ANNA, "Anna");
-        earnings(new MoneySettings("Coins", 100, 0, 0, 30, false, 10)).greet(ANNA, "Anna");
-        assertEquals(
-                Set.of(
-                        "start:one:/lucky_block:" + ANNA,
-                        "daily:2026-12-26:one:/lucky_block:" + ANNA,
-                        "start:/lucky_block:" + ANNA),
-                Set.copyOf(this.keys));
+        assertEquals(4, this.keys.size());
+        assertEquals(Set.of("start:one:" + ANNA, "daily:2026-12-26:one:" + ANNA), Set.copyOf(this.keys));
+        assertEquals(List.of("money.earned.first", "money.earned.daily"), this.told);
+    }
+
+    @Test
+    void whatIsDueGoesIntoTheModeThePlayerIsIn() {
+        MoneyEarnings earnings = earnings(new MoneySettings("Coins", 0, 10, 5, 30, true, 10));
+        earnings.greet(ANNA, "Anna");
+        MoneyService lucky = changeMode();
+        CompletableFuture<List<UUID>> due = new CompletableFuture<>();
+        when(this.database.addMinute(any(), anyInt())).thenReturn(due);
+        when(lucky.payPlaytime(any(), anyInt())).thenReturn(CompletableFuture.completedFuture(Optional.of(DONE)));
+        this.now = this.now.plus(Duration.ofMinutes(2));
+        earnings.minute(Map.of(ANNA, "Anna"));
+        verify(lucky).deposit(ANNA, 10, "daily", "daily:2026-12-27:one:" + ANNA);
+        // Gone before the answer: it stays with the mode he was in
+        when(this.money.of(ANNA)).thenReturn(this.money);
+        due.complete(List.of(ANNA));
+        verify(lucky).payPlaytime(any(), anyInt());
+        verify(this.money, never()).payPlaytime(any(), anyInt());
     }
 
     @Test
     void theNextDayPaysAgainWithoutRejoining() {
         MoneyEarnings earnings = earnings(new MoneySettings("Coins", 0, 10, 0, 30, false, 10));
         earnings.greet(ANNA, "Anna");
-        earnings.minute(List.of(ANNA), Map.of(ANNA, "Anna"));
+        earnings.minute(Map.of(ANNA, "Anna"));
         assertEquals(1, this.keys.size());
         this.now = this.now.plus(Duration.ofMinutes(2));
-        earnings.minute(List.of(ANNA), Map.of());
+        earnings.minute(Map.of());
         assertEquals(1, this.keys.size(), "AFK");
-        earnings.minute(List.of(ANNA), Map.of(ANNA, "Anna"));
+        earnings.minute(Map.of(ANNA, "Anna"));
         assertEquals("daily:2026-12-27:" + ANNA, this.keys.getLast());
         assertEquals(2, this.told.size());
     }
@@ -133,21 +167,20 @@ class MoneyEarningsTest {
     void amountsOfZeroSwitchOff() {
         MoneyEarnings earnings = earnings(new MoneySettings("Coins", 0, 0, 0, 30, false, 10));
         earnings.greet(ANNA, "Anna");
-        earnings.minute(List.of(ANNA), Map.of(ANNA, "Anna"));
+        earnings.minute(Map.of(ANNA, "Anna"));
         assertTrue(this.keys.isEmpty());
         verify(this.database, never()).addMinute(any(), anyInt());
     }
 
     @Test
     void playtimeCountsOnlyActivePlayers() {
-        UUID ben = new UUID(0, 2);
         MoneyEarnings earnings = earnings(new MoneySettings("Coins", 0, 0, 5, 30, false, 10));
         when(this.database.addMinute(any(), anyInt())).thenReturn(CompletableFuture.completedFuture(List.of(ANNA)));
         when(this.money.payPlaytime(any(), anyInt()))
                 .thenReturn(CompletableFuture.completedFuture(Optional.of(DONE)))
                 .thenReturn(CompletableFuture.completedFuture(Optional.empty()));
-        earnings.minute(List.of(ANNA, ben), Map.of(ANNA, "Anna"));
-        earnings.minute(List.of(ANNA, ben), Map.of(ANNA, "Anna"));
+        earnings.minute(Map.of(ANNA, "Anna"));
+        earnings.minute(Map.of(ANNA, "Anna"));
         verify(this.database, org.mockito.Mockito.times(2)).addMinute(Set.of(ANNA), 30);
         assertEquals(List.of("money.earned.playtime"), this.told);
     }
@@ -156,7 +189,7 @@ class MoneyEarningsTest {
     void nothingHappensWithoutADatabase() {
         MoneyEarnings earnings = earnings(new MoneySettings("Coins", 100, 10, 5, 30, false, 10));
         when(this.money.isAvailable()).thenReturn(false);
-        earnings.minute(List.of(ANNA), Map.of(ANNA, "Anna"));
+        earnings.minute(Map.of(ANNA, "Anna"));
         verify(this.database, never()).addMinute(any(), anyInt());
         assertTrue(this.keys.isEmpty());
     }

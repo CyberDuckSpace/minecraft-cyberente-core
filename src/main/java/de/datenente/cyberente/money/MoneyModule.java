@@ -44,7 +44,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import lombok.Getter;
 import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
@@ -73,10 +72,8 @@ public final class MoneyModule implements Listener {
     private final AfkState afkState;
     private final PlayerNames names;
     private final PlayModes modes;
-    /** Of each mode somebody was in. */
-    private final Map<PlayMode, MoneyEarnings> earnings = new ConcurrentHashMap<>();
-
-    private final String server;
+    private final MoneyModes services;
+    private final MoneyEarnings earnings;
     private final Menus menus;
     private final CoinStack coinStack;
     private final CoinItems coins;
@@ -89,9 +86,9 @@ public final class MoneyModule implements Listener {
      *
      * @param sharedDatabase see {@link Databases#openShared}
      * @param server name of this server, for the log and the coin items
-     * @param scopes keys of the wallets and the bank of this server, in the main mode
+     * @param scopes keys of the wallets and the bank of this server
      * @param makesCoins whether money can become an item
-     * @param modes each has its own money
+     * @param modes in each a player has other money with him
      */
     public MoneyModule(
             Plugin plugin,
@@ -113,24 +110,17 @@ public final class MoneyModule implements Listener {
         this.afkState = afkState;
         this.names = names;
         this.modes = modes;
-        this.server = server;
-        PluginDatabase shared = databases.openShared(sharedDatabase, plugin, MoneyDatabase.entities(settings.bank()));
+        PluginDatabase shared = databases.openShared(sharedDatabase, plugin, MoneyDatabase.entities());
         carryOverBank(shared, scopes);
-        this.service = new MoneyModes(shared, server, scopes, settings, modes).in(PlayMode.MAIN);
+        this.services = new MoneyModes(shared, server, scopes, settings, modes);
+        this.service = this.services.in(PlayMode.MAIN);
+        this.earnings = new MoneyEarnings(
+                this.service, this.service.database(), server, Clock.system(TimeFormat.ZONE), this::tell);
         this.makesCoins = makesCoins;
         this.history = new MoneyHistory(shared);
         this.coinStack = new CoinStack(settings, messages);
         CoinDatabase coinDatabase = new CoinDatabase(shared, server, scopes, settings.bank());
         this.coins = new CoinItems(coinDatabase, this.service, this.coinStack, scheduler);
-    }
-
-    private MoneyEarnings earnings(PlayMode mode) {
-        return this.earnings.computeIfAbsent(mode, this::createEarnings);
-    }
-
-    private MoneyEarnings createEarnings(PlayMode mode) {
-        MoneyService money = this.service.in(mode);
-        return new MoneyEarnings(money, money.database(), this.server, Clock.system(TimeFormat.ZONE), this::tell);
     }
 
     /** The bank of before ADR-074 goes to the key of the bank of the first server that starts with this version. */
@@ -160,11 +150,13 @@ public final class MoneyModule implements Listener {
                 this.history, settings, answers, this.names, view, this.scheduler, this.menus, this.messages);
         HistoryCommand history =
                 new HistoryCommand(this.history, this.service, answers, this.names, view, historyMenu, this.messages);
-        CoinAdmin admin = new CoinAdmin(plugin.getLogger(), this.service, answers, this.messages);
+        CoinAdmin admin = new CoinAdmin(plugin.getLogger(), this.service, answers, this.modes, this.messages);
         List<Command> all = new ArrayList<>(List.of(
-                new CoinsCommand(this.service, answers, this.names, pay, history, admin, coinMenu, this.messages),
+                new CoinsCommand(
+                        this.service, answers, this.names, pay, history, admin, coinMenu, this.modes, this.messages),
                 pay));
-        BankMenu bank = new BankMenu(this.service, this.scheduler, this.menus, historyMenu, coinMenu, this.messages);
+        BankMenu bank = new BankMenu(
+                this.service, this.modes, this.scheduler, this.menus, historyMenu, coinMenu, this.messages);
         // Also without a bank: the NPCs then say so
         npcs.register(new BankNpc(bank, this.messages));
         if (settings.bank()) all.add(new BankCommand(bank, this.messages));
@@ -191,39 +183,36 @@ public final class MoneyModule implements Listener {
 
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
-        greet(event.getPlayer(), this.modes.of(event.getPlayer()));
+        greet(event.getPlayer());
     }
 
     @EventHandler
     public void onModeChange(PlayModeChangeEvent event) {
-        earnings(event.getFrom()).left(event.getPlayer().getUniqueId());
-        greet(event.getPlayer(), event.getTo());
+        this.service.in(event.getFrom()).forget(event.getPlayer().getUniqueId());
+        greet(event.getPlayer());
     }
 
-    private void greet(Player player, PlayMode mode) {
-        earnings(mode).greet(player.getUniqueId(), player.getName());
+    private void greet(Player player) {
+        this.earnings.greet(player.getUniqueId(), player.getName());
     }
 
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
-        this.earnings
-                .values()
-                .forEach(earnings -> earnings.left(event.getPlayer().getUniqueId()));
+        UUID player = event.getPlayer().getUniqueId();
+        this.service.of(player).forget(player);
+        this.earnings.left(player);
     }
 
     private void minute() {
-        Map<PlayMode, List<UUID>> online = new HashMap<>();
-        Map<PlayMode, Map<UUID, String>> active = new HashMap<>();
+        List<UUID> online = new ArrayList<>();
+        Map<UUID, String> active = new HashMap<>();
         for (Player player : Bukkit.getOnlinePlayers()) {
-            PlayMode mode = this.modes.of(player);
-            online.computeIfAbsent(mode, key -> new ArrayList<>()).add(player.getUniqueId());
-            if (this.afkState.isAfk(player)) continue;
-            active.computeIfAbsent(mode, key -> new HashMap<>()).put(player.getUniqueId(), player.getName());
+            online.add(player.getUniqueId());
+            if (!this.afkState.isAfk(player)) active.put(player.getUniqueId(), player.getName());
         }
-        online.keySet().forEach(this::earnings);
-        // Also those nobody is in any more: they forget who was
-        this.earnings.forEach((mode, earnings) ->
-                earnings.minute(online.getOrDefault(mode, List.of()), active.getOrDefault(mode, Map.of())));
+        // No warning every minute, the connection check already logs it
+        if (this.service.isAvailable()) this.services.refresh(online);
+        this.earnings.minute(active);
     }
 
     /** From any thread. */

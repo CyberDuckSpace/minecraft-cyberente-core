@@ -30,6 +30,7 @@ import de.datenente.cyberente.menu.MenuInput;
 import de.datenente.cyberente.menu.MenuPlace;
 import de.datenente.cyberente.menu.Menus;
 import de.datenente.cyberente.messages.Messages;
+import de.datenente.cyberente.modes.PlayModes;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import java.util.ArrayList;
 import java.util.List;
@@ -41,7 +42,7 @@ import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
 
-/** Moves money between this server and the bank: in a dialog, or directly for {@code /bank}. */
+/** Moves money between the mode a player is in and the bank of all modes: in a dialog, or directly for {@code /bank}. */
 final class BankMenu {
 
     static final String PERMISSION = "cyberente.bank";
@@ -51,6 +52,7 @@ final class BankMenu {
     private static final int MAX_DIGITS = 16;
 
     private final MoneyService money;
+    private final PlayModes modes;
     private final TaskScheduler scheduler;
     private final Menus menus;
     private final HistoryMenu history;
@@ -100,12 +102,14 @@ final class BankMenu {
 
     BankMenu(
             MoneyService money,
+            PlayModes modes,
             TaskScheduler scheduler,
             Menus menus,
             HistoryMenu history,
             @Nullable CoinMenu coins,
             Messages messages) {
         this.money = money;
+        this.modes = modes;
         this.scheduler = scheduler;
         this.menus = menus;
         this.history = history;
@@ -121,29 +125,32 @@ final class BankMenu {
         else this.messages.send(player, "bank.off");
     }
 
-    /** The bank of the mode he is in. */
+    /** Between the bank and the mode he is in. */
     void open(Player player) {
         open(player, this.money.of(player), null);
     }
 
     /**
-     * @param money of the mode whose bank it is, also if the player leaves the mode while the menu is open
+     * @param money of the mode he opened it in, also if he leaves the mode while the menu is open
      * @param result of the last move, on top
      */
     private void open(Player player, MoneyService money, @Nullable Component result) {
         UUID id = player.getUniqueId();
         money.balance(id)
-                .thenCombine(money.onBank(id), (here, bank) -> texts(result, here, bank))
+                .thenCombine(money.onBank(id), (here, bank) -> texts(money, result, here, bank))
                 .whenComplete((texts, error) -> {
                     if (error == null) this.scheduler.runOn(player, () -> show(player, money, texts), null);
                     else this.messages.send(player, "common.database-unavailable");
                 });
     }
 
-    private List<Component> texts(@Nullable Component result, long here, long bank) {
+    private List<Component> texts(MoneyService money, @Nullable Component result, long here, long bank) {
         List<Component> texts = new ArrayList<>();
         if (result != null) texts.add(result);
-        texts.add(this.messages.text("bank.on-hand", this.money.formatBoth(here)));
+        texts.add(
+                this.modes.isSplit()
+                        ? this.messages.text("bank.on-hand-mode", money.formatBoth(here), this.modes.name(money.mode()))
+                        : this.messages.text("bank.on-hand", money.formatBoth(here)));
         texts.add(this.messages.text("bank.on-bank", this.money.formatBoth(bank)));
         return texts;
     }
@@ -208,8 +215,15 @@ final class BankMenu {
         return move.book(money, player.getUniqueId(), amount).thenApply(booking -> switch (booking.status()) {
             case NOT_ENOUGH -> this.messages.text(move.notEnoughKey, this.money.formatBoth(booking.balance()));
             case ACCOUNT_FULL -> this.messages.text("bank.full");
-            case BOOKED, ALREADY_BOOKED -> this.messages.text(move.doneKey, this.money.format(amount));
+            case BOOKED, ALREADY_BOOKED ->
+                this.done(player, money, this.messages.text(move.doneKey, money.format(amount)));
         });
+    }
+
+    /** Says where the money is, if the player is in another mode by now. */
+    private Component done(Player player, MoneyService money, Component text) {
+        if (this.modes.of(player).equals(money.mode())) return text;
+        return text.appendSpace().append(this.messages.text("money.of-mode", this.modes.name(money.mode())));
     }
 
     /** Moves everything there is. */

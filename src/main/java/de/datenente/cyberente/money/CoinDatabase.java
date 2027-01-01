@@ -63,7 +63,7 @@ final class CoinDatabase {
     }
 
     private Purse purse(PlayMode mode) {
-        return this.scopes.in(mode).purse(this.bank);
+        return this.scopes.purse(mode, this.bank);
     }
 
     /** Takes the money, if somebody pays, and writes the item down. Hand it out only afterwards. */
