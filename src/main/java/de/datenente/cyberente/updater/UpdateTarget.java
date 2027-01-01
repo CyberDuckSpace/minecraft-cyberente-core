@@ -49,6 +49,11 @@ public interface UpdateTarget {
     /** True if {@code candidate} has the checksums this target needs to install it. */
     boolean verifiable(Candidate candidate);
 
+    /** True if only versions with our signature may be installed ({@code requireSignature}). */
+    default boolean requiresSignature() {
+        return false;
+    }
+
     /** Downloads and puts {@code candidate} in place. */
     InstallOutcome install(Candidate candidate) throws IOException;
 

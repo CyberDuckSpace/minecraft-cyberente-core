@@ -42,7 +42,6 @@ import java.util.stream.Stream;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
-import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
 
@@ -62,9 +61,6 @@ final class DialogMenu {
 
     /** Buttons on a page; the window scrolls. */
     static final int PAGE = 40;
-
-    /** A longer hint does not fit on a button. */
-    private static final int MAX_BEDROCK_HINT = 90;
 
     private final TaskScheduler scheduler;
 
@@ -161,12 +157,9 @@ final class DialogMenu {
         return ActionButton.create(label, entry.hint(), width, action(menu, entry, viewer));
     }
 
-    /** There is no mouse to hold over a button of a form, so a short hint is its second line. */
+    /** The others are in the text, see {@link BedrockHints}. */
     private static Component withHint(Component label, @Nullable Component hint) {
-        if (hint == null) return label;
-        String text = PlainTextComponentSerializer.plainText().serialize(hint);
-        if (text.length() > MAX_BEDROCK_HINT || text.indexOf('\n') >= 0) return label;
-        return Component.textOfChildren(label, Component.newline(), hint);
+        return BedrockHints.isOnButton(hint) ? Component.textOfChildren(label, Component.newline(), hint) : label;
     }
 
     /** @return null if the game closes the window by itself */

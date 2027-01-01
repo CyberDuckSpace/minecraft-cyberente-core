@@ -389,6 +389,30 @@ class UpdaterConfigTest {
     }
 
     @Test
+    void migrationAddsRequireSignatureOnlyWhereWeSign(@TempDir Path folder) throws IOException {
+        // 14 -> 15: off, so an older release without a signature is still installed
+        UpdaterConfig old = config(folder, """
+                {"configVersion": 14,
+                 "cyberente": [{"plugin": "CyberEnte", "source": "github",
+                                "repo": "CyberDuckSpace/minecraft-cyberente", "asset": "CyberEnte-paper.jar"},
+                               {"plugin": "CyberEnte-Core", "source": "github", "requireSignature": true,
+                                "repo": "CyberDuckSpace/minecraft-cyberente-core", "asset": "CyberEnte-Core-paper.jar"}],
+                 "plugins": [{"plugin": "ViaVersion", "source": "modrinth", "project": "viaversion"}]}
+                """);
+        assertEquals(
+                List.of(false, true),
+                old.getOwnEntries().stream().map(PluginEntry::requireSignature).toList());
+        assertFalse(old.getPluginEntries().getFirst().requireSignature());
+        assertFalse(old.getResourcePackSettings().requireSignature());
+        // CyberEnte, Core and the resource pack
+        assertEquals(3, written(folder).split("\"requireSignature\"", -1).length - 1, written(folder));
+        for (String key : List.of("cyberente", UpdaterConfig.RESOURCE_PACK_KEY)) {
+            assertTrue(old.entrySettings(key).orElseThrow().switches().stream()
+                    .anyMatch(entry -> entry.name().equals("requireSignature")));
+        }
+    }
+
+    @Test
     void entrySettingsShowEverySwitchOfTheEntry(@TempDir Path folder) throws IOException {
         UpdaterConfig config = config(folder, """
                 {"configVersion": 10,

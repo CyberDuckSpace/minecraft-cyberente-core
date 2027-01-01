@@ -29,6 +29,7 @@ import de.datenente.cyberente.updater.UpdateTargets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 
 /** Brings the content of an older {@code updater.json} to {@link UpdaterConfig#CONFIG_VERSION}. */
 final class UpdaterMigration {
@@ -175,6 +176,11 @@ final class UpdaterMigration {
      */
     static void fillDefaults(UpdaterObject storage) {
         for (UpdaterObject.PluginOptions options : UpdaterConfig.allEntries(storage)) options.fillDefaults();
+        if (storage.getCyberente() != null) {
+            storage.getCyberente().stream()
+                    .filter(Objects::nonNull)
+                    .forEach(UpdaterObject.PluginOptions::fillRequireSignature);
+        }
         UpdaterConfig.installable(storage).forEach(UpdaterObject.PluginOptions::fillInstallMissing);
         if (storage.getResourcePack() == null) storage.setResourcePack(new UpdaterObject.ResourcePackOptions());
         UpdaterObject.ResourcePackOptions pack = storage.getResourcePack();

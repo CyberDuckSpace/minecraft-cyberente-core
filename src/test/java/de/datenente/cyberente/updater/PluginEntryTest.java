@@ -29,6 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import de.datenente.cyberente.updater.signature.ReleaseSignatures;
 import java.net.URI;
 import java.util.List;
 import java.util.Map;
@@ -36,9 +37,11 @@ import org.junit.jupiter.api.Test;
 
 class PluginEntryTest {
 
+    private static final ReleaseSignatures UNSIGNED = new ReleaseSignatures(List.of());
+
     /** The update source of an entry, without secrets. */
     static UpdateSource source(PluginEntry entry) {
-        return new UpdateSources(new FakeHttp(), "26.2", Credentials.NONE).create(entry, null);
+        return new UpdateSources(new FakeHttp(), "26.2", Credentials.NONE, UNSIGNED).create(entry, null);
     }
 
     static PluginEntry modrinth(String project, List<String> loaders, List<String> types) {
@@ -132,7 +135,7 @@ class PluginEntryTest {
                 new Credentials.Token(
                         "site", Credentials.Service.URL, "abc", "downloads.example.org", "Authorization", "Bearer")));
         UrlSource source = assertInstanceOf(
-                UrlSource.class, new UpdateSources(new FakeHttp(), "26.2", credentials).create(entry, null));
+                UrlSource.class, new UpdateSources(new FakeHttp(), "26.2", credentials, UNSIGNED).create(entry, null));
         assertEquals("Bearer abc", source.credential.value());
         // a missing token is reported when the targets are built
         assertThrows(IllegalArgumentException.class, () -> source(entry));

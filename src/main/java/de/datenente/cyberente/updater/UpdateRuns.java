@@ -24,6 +24,7 @@
 package de.datenente.cyberente.updater;
 
 import de.datenente.cyberente.restart.CriticalWork;
+import de.datenente.cyberente.updater.signature.SignatureStatus;
 import java.io.IOException;
 import java.time.Duration;
 import java.time.Instant;
@@ -192,7 +193,26 @@ final class UpdateRuns {
             status = previous.failed();
         }
         this.statuses.put(target.key(), status);
+        logSignature(status);
         return status;
+    }
+
+    /** A version we should have signed but did not, and a {@code requireSignature} this Core cannot check. */
+    private void logSignature(UpdateStatus status) {
+        UpdateTarget target = status.target();
+        Candidate candidate = status.candidates().compatible();
+        if (candidate == null || status.state() == UpdateStatus.State.READY) return;
+        String version = target.name() + " " + candidate.versionText();
+        if (status.state() == UpdateStatus.State.NO_SIGNATURE) {
+            this.logger.warning("Updater: " + version + " is NOT installed, signature: " + candidate.signature()
+                    + " (requireSignature). Do not install it by hand before you know why");
+        } else if (status.signatureProblem().isPresent()) {
+            this.logger.warning("Updater: " + version + " has no good signature: " + candidate.signature()
+                    + ". It can still be installed, requireSignature is off");
+        } else if (target.requiresSignature() && candidate.signature() == SignatureStatus.NO_KEYS) {
+            this.logger.warning(
+                    "Updater: requireSignature of " + target.name() + " has no effect, this Core has no public key");
+        }
     }
 
     /** Writes the time of the check; a failure only costs an extra check after the next restart. */
@@ -231,6 +251,9 @@ final class UpdateRuns {
                         outcome.restartNeeded() ? "updater.install.done-restart" : "updater.install.done",
                         name,
                         version));
+                status.signatureProblem()
+                        .ifPresent(problem -> lines.add(MessageLine.of(
+                                "updater.install.unsigned", name, MessageLine.of(problem.messageKey()))));
             }
             case NO_CHECKSUM -> lines.add(MessageLine.of("updater.install.no-checksum", name, version));
             case CHECKSUM_MISMATCH -> lines.add(MessageLine.of("updater.install.checksum-mismatch", name, version));

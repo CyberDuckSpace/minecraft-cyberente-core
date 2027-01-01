@@ -23,6 +23,7 @@
  */
 package de.datenente.cyberente.updater;
 
+import de.datenente.cyberente.updater.signature.SignatureStatus;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
@@ -36,11 +37,18 @@ import org.jspecify.annotations.Nullable;
  * @param version the parsed version; {@code null} if it is not readable (then it is only reported)
  * @param page where an admin finds the version (release page, Modrinth page)
  * @param files the files of the version: one jar for plugins, several for the resource pack
+ * @param signature whether we signed it
  */
-public record Candidate(String versionText, @Nullable Version version, URI page, List<Artifact> files) {
+public record Candidate(
+        String versionText, @Nullable Version version, URI page, List<Artifact> files, SignatureStatus signature) {
 
     public Candidate {
         files = List.copyOf(files);
+    }
+
+    /** A version that is not signed by us. */
+    public Candidate(String versionText, @Nullable Version version, URI page, List<Artifact> files) {
+        this(versionText, version, page, files, SignatureStatus.NOT_OURS);
     }
 
     /**
@@ -95,6 +103,10 @@ public record Candidate(String versionText, @Nullable Version version, URI page,
 
     /** The same version with other files (e.g. with checksums added). */
     public Candidate withFiles(List<Artifact> newFiles) {
-        return new Candidate(this.versionText, this.version, this.page, newFiles);
+        return new Candidate(this.versionText, this.version, this.page, newFiles, this.signature);
+    }
+
+    public Candidate withSignature(SignatureStatus status) {
+        return new Candidate(this.versionText, this.version, this.page, this.files, status);
     }
 }

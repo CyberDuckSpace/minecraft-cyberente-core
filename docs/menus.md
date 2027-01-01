@@ -35,7 +35,8 @@ menus.show(player, Menu.list(messages.text(TITLE))
 - **Gewählt:** `entry.withChosen(true)` setzt den grünen Haken, im Inventar leuchtet das Item.
 - **Gesperrt:** `entry.withLocked(true)` zeigt ein Schloss, der Klick tut nichts. Warum, gehört in den Hinweis.
 - **Reiter:** `tab(…)`, höchstens 7, auf jeder Seite; der offene ist „gewählt“.
-- **Hinweise** stehen beim Drüberfahren. Auf Bedrock ist ein kurzer (bis 90 Zeichen, ohne Umbruch) die zweite Zeile des Knopfs.
+- **Hinweise** stehen beim Drüberfahren. Auf Bedrock ist ein kurzer (bis 90 Zeichen, ohne Umbruch) die zweite Zeile des Knopfs. Längere stehen mit dem Namen des
+  Knopfs im Text darüber, und wenn das zusammen mehr als etwa neun Zeilen sind, auf einer eigenen Seite hinter dem Knopf „Erklärungen“ (`BedrockHints`).
 
 **Beachten:**
 

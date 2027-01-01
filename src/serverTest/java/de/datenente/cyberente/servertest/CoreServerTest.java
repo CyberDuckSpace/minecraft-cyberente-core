@@ -33,6 +33,8 @@ import de.datenente.cyberente.hibernate.mappings.SQLPlayer;
 import de.datenente.cyberente.hibernate.mappings.SQLPlayerStats;
 import de.datenente.cyberente.menu.MenuStyle;
 import de.datenente.cyberente.serverdata.DataScopes;
+import de.datenente.cyberente.updater.signature.ReleaseSignatures;
+import de.datenente.cyberente.updater.signature.SignatureStatus;
 import de.datenente.cyberente.utils.serialization.NbtInventory;
 import de.datenente.cyberente.utils.worlds.CustomWorldCreator;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
@@ -77,9 +79,17 @@ public final class CoreServerTest extends ServerTestPlugin {
                 }));
         if (DATABASE) openEdits.run();
         check("the updater is there", () -> isTrue(core.getUpdaterModule() != null, "no updater"));
-        for (String line : List.of("core", "core features", "core version", "update", "update help", "update list 1")) {
+        for (String line : List.of(
+                "core",
+                "core features",
+                "core version",
+                "update",
+                "update help",
+                "update list 1",
+                "update info cyberente-core")) {
             check("/" + line + " works without CyberEnte", () -> command(line));
         }
+        check("the updater checks signatures", CoreServerTest::checksSignatures);
         check("features are listed and switched", () -> switchesFeatures(core));
         check("the window switches features", () -> switchesInTheWindow(core));
         check("/item is only that of Minecraft", () -> {
@@ -200,6 +210,22 @@ public final class CoreServerTest extends ServerTestPlugin {
         Path own = getPlugin(CyberEnteCore.class).getDataFolder().toPath();
         isTrue(Files.exists(own.resolve("updater.json")), "updater.json did not move");
         isTrue(Files.notExists(own.resolveSibling("CyberEnte/updater.json")), "updater.json is still there");
+    }
+
+    /** With a signature of the release workflow and a key that was thrown away; off until the owner wants it. */
+    private static void checksSignatures() throws Exception {
+        ReleaseSignatures signatures =
+                new ReleaseSignatures(List.of("MCowBQYDK2VwAyEASNLv/2cUvwVYSAlWyJXMgfdfquIpSECrHIhPqUtffEs="));
+        String sums = "fb8ce05502991565de98e3e21d9ab98151c1cd1715b14a3f7c349cba300cb2b9  CyberEnte-Core-paper.jar\n";
+        String signature = "fe023f822191d8be GJREaMpQAh+tHUmxah1Tb5wnNuCFvGrr8MNaI6Gq55ojzRKS7u52Zoeb54wSYIgnEXul9adS"
+                + "XHT3cGexYgoxDQ==\n";
+        String repository = "CyberDuckSpace/minecraft-cyberente-core";
+        SignatureStatus good = signatures.check(repository, "v6.1.0", sums, signature);
+        SignatureStatus other = signatures.check(repository, "v6.2.0", sums, signature);
+        isTrue(good == SignatureStatus.VALID && other == SignatureStatus.INVALID, good + " and " + other);
+        Path file = getPlugin(CyberEnteCore.class).getDataFolder().toPath().resolve("updater.json");
+        int switches = Files.readString(file).split("\"requireSignature\": false", -1).length - 1;
+        isTrue(switches == 4, switches + " entries with requireSignature");
     }
 
     private boolean command(String line) throws Exception {

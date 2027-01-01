@@ -117,7 +117,8 @@ final class UpdaterReader {
                                 options.getChecksum(),
                                 options.getRequireChecksum()));
                 // missing = false (User, 2026-12-16)
-                entries.add(entry.withInstallMissing(Boolean.TRUE.equals(options.getInstallMissing())));
+                entries.add(entry.withInstallMissing(Boolean.TRUE.equals(options.getInstallMissing()))
+                        .withRequireSignature(Boolean.TRUE.equals(options.getRequireSignature())));
             } catch (IllegalArgumentException ex) {
                 this.logger.warning("Skipping entry '" + options.getPlugin() + "' of " + groupName + " in "
                         + UpdaterConfig.FILE_NAME + ": " + ex.getMessage());
@@ -145,6 +146,7 @@ final class UpdaterReader {
                 repository,
                 packPreReleases(options.getPreReleases()),
                 options.isMajorUpdates(),
+                options.isRequireSignature(),
                 new ResourcePackSettings.Java(
                         java.isEnabled(),
                         java.isAutoUpdate(),
