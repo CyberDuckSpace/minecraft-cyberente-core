@@ -36,6 +36,7 @@ import de.datenente.cyberente.updater.UpdateHttp;
 import de.datenente.cyberente.updater.UpdateSource;
 import de.datenente.cyberente.updater.UpdateTarget;
 import de.datenente.cyberente.updater.Version;
+import de.datenente.cyberente.updater.signature.ReleaseSignatures;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -118,6 +119,7 @@ public final class ResourcePackTarget implements UpdateTarget {
             Logger logger,
             ResourcePackSettings settings,
             UpdateHttp http,
+            ReleaseSignatures signatures,
             FileInstaller installer,
             ActivePackStore store,
             Path dataFolder,
@@ -129,11 +131,12 @@ public final class ResourcePackTarget implements UpdateTarget {
                 settings.repository(),
                 List.of(JAVA_ZIP, BEDROCK_PACK, MAPPINGS, BLOCK_MAPPINGS, FORMS_PACK),
                 null,
-                settings.preReleases());
+                settings.preReleases(),
+                signatures);
         this.source = new UpdateSource() {
             @Override
             public UpdateCandidates check(Installed installed) throws IOException {
-                return withChangedJavaPack(releases.check(installed));
+                return releases.check(installed, ResourcePackTarget.this::withChangedJavaPack);
             }
 
             @Override
@@ -248,6 +251,11 @@ public final class ResourcePackTarget implements UpdateTarget {
     // endregion
 
     // region Install
+    @Override
+    public boolean requiresSignature() {
+        return this.settings.requireSignature();
+    }
+
     /** True if a part that is not up to date yet can be installed (reads the Bedrock manifest). */
     @Override
     public boolean verifiable(Candidate candidate) {

@@ -51,6 +51,7 @@ import org.jspecify.annotations.Nullable;
  * @param fileName wanted name of the jar; {@code null} = the name of the release file
  * @param pluginsFolder the server's plugins folder
  * @param requireChecksum false = installable without a published SHA-256/SHA-512 (hashed while downloading)
+ * @param requireSignature true = only versions with our signature are installed
  */
 public record MissingPluginTarget(
         String name,
@@ -59,7 +60,8 @@ public record MissingPluginTarget(
         @Nullable String fileName,
         Path pluginsFolder,
         FileInstaller installer,
-        boolean requireChecksum)
+        boolean requireChecksum,
+        boolean requireSignature)
         implements UpdateTarget {
 
     /** Version part of the backup name of a jar that is replaced without ever being loaded. */
@@ -78,6 +80,11 @@ public record MissingPluginTarget(
     @Override
     public boolean missing() {
         return true;
+    }
+
+    @Override
+    public boolean requiresSignature() {
+        return this.requireSignature;
     }
 
     @Override

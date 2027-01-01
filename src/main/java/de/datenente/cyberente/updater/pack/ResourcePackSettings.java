@@ -35,13 +35,20 @@ import java.util.List;
  * @param repository GitHub {@code owner/name} with the pack releases
  * @param preReleases the kinds of pack pre-releases offered as well (default none)
  * @param majorUpdates a pack with a newer major version than Core is installable too (default true)
+ * @param requireSignature only packs we signed are installed (default false)
  */
 public record ResourcePackSettings(
-        boolean enabled, String repository, PreReleases preReleases, boolean majorUpdates, Java java, Bedrock bedrock) {
+        boolean enabled,
+        String repository,
+        PreReleases preReleases,
+        boolean majorUpdates,
+        boolean requireSignature,
+        Java java,
+        Bedrock bedrock) {
 
     /** Only stable pack releases of Core's major version. */
     public ResourcePackSettings(boolean enabled, String repository, Java java, Bedrock bedrock) {
-        this(enabled, repository, PreReleases.NONE, false, java, bedrock);
+        this(enabled, repository, PreReleases.NONE, false, false, java, bedrock);
     }
 
     /**
@@ -82,7 +89,13 @@ public record ResourcePackSettings(
     /** The same settings with the pack switched off (updater disabled). */
     public ResourcePackSettings disabled() {
         return new ResourcePackSettings(
-                false, this.repository, this.preReleases, this.majorUpdates, this.java, this.bedrock);
+                false,
+                this.repository,
+                this.preReleases,
+                this.majorUpdates,
+                this.requireSignature,
+                this.java,
+                this.bedrock);
     }
 
     /** The plugin installs the Java pack and sends it on join. */

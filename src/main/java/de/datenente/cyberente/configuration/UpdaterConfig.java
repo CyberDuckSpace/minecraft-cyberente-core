@@ -61,9 +61,9 @@ public class UpdaterConfig extends JsonDocument<UpdaterObject> {
      * default list ({@link UpdaterMigration#OPTIONAL_DEFAULT_PLUGINS} set to false). 10: {@code backupRetentionDays} (a missing key
      * gets its default 7). 11: {@code server} with {@code preReleases} for the server software (ADR-034). 12:
      * CyberEnte-Space in {@code cyberente}. 13: the core is CyberEnte-Core. 14: {@code installMissing} at CyberEnte and
-     * CyberEnte-Space.
+     * CyberEnte-Space. 15: {@code requireSignature} at the entries of {@code cyberente} and the resource pack.
      */
-    public static final int CONFIG_VERSION = 14;
+    public static final int CONFIG_VERSION = 15;
 
     /** Key of the resource pack in commands. */
     public static final String RESOURCE_PACK_KEY = "resourcepack";

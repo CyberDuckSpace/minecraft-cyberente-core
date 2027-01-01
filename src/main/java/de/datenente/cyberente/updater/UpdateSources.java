@@ -23,6 +23,7 @@
  */
 package de.datenente.cyberente.updater;
 
+import de.datenente.cyberente.updater.signature.ReleaseSignatures;
 import java.net.URI;
 import java.nio.file.Path;
 import java.util.List;
@@ -34,8 +35,9 @@ import org.jspecify.annotations.Nullable;
  *
  * @param gameVersion Minecraft version of the server
  * @param credentials the secrets the entries may name
+ * @param signatures checks our own releases
  */
-record UpdateSources(UpdateHttp http, String gameVersion, Credentials credentials) {
+record UpdateSources(UpdateHttp http, String gameVersion, Credentials credentials, ReleaseSignatures signatures) {
 
     private static final String PATH_SEPARATOR = "/";
 
@@ -66,7 +68,8 @@ record UpdateSources(UpdateHttp http, String gameVersion, Credentials credential
                         required(entry.repository()),
                         List.of(required(entry.asset())),
                         credential(Credentials.Service.GITHUB, entry, null),
-                        entry.preReleases());
+                        entry.preReleases(),
+                        this.signatures);
             case URL -> {
                 PluginEntry.Link direct = required(entry.link());
                 yield new UrlSource(

@@ -50,6 +50,7 @@ import org.jspecify.annotations.Nullable;
  * @param link the direct download (source {@code url})
  * @param requireChecksum false = installable without a published checksum (any source; default true)
  * @param installMissing install the plugin when it is not on the server (default false; {@link #withInstallMissing})
+ * @param requireSignature only install versions we signed (default false; {@link #withRequireSignature})
  */
 public record PluginEntry(
         String plugin,
@@ -67,7 +68,8 @@ public record PluginEntry(
         @Nullable String secret,
         @Nullable Link link,
         boolean requireChecksum,
-        boolean installMissing) {
+        boolean installMissing,
+        boolean requireSignature) {
 
     /** Values of {@code source}. */
     public enum SourceType {
@@ -257,11 +259,21 @@ public record PluginEntry(
                 secret,
                 link,
                 !Boolean.FALSE.equals(access.requireChecksum()),
+                false,
                 false);
     }
 
     /** The same entry with {@code installMissing}; missing in the file = false. */
     public PluginEntry withInstallMissing(boolean install) {
+        return with(install, this.requireSignature);
+    }
+
+    /** The same entry with {@code requireSignature}; missing in the file = false. */
+    public PluginEntry withRequireSignature(boolean require) {
+        return with(this.installMissing, require);
+    }
+
+    private PluginEntry with(boolean install, boolean signature) {
         return new PluginEntry(
                 this.plugin,
                 this.source,
@@ -278,7 +290,8 @@ public record PluginEntry(
                 this.secret,
                 this.link,
                 this.requireChecksum,
-                install);
+                install,
+                signature);
     }
 
     static Link link(Access access) {

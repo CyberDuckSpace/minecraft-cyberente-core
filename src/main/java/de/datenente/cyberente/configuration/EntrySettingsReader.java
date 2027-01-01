@@ -63,6 +63,11 @@ final class EntrySettingsReader {
                 "majorUpdates", !Boolean.FALSE.equals(options.getMajorUpdates()), EntrySettings.Toggle.MAJOR_UPDATES));
         switches.add(EntrySettings.Switch.of(
                 "requireChecksum", !Boolean.FALSE.equals(options.getRequireChecksum()), EntrySettings.Toggle.NONE));
+        // Only where we sign
+        if (options.getRequireSignature() != null) {
+            switches.add(EntrySettings.Switch.of(
+                    "requireSignature", options.getRequireSignature(), EntrySettings.Toggle.NONE));
+        }
         if (options.getUseSecret() != null) {
             switches.add(EntrySettings.Switch.of("useSecret", options.getUseSecret(), EntrySettings.Toggle.NONE));
         }
@@ -100,7 +105,8 @@ final class EntrySettingsReader {
                         "preReleases",
                         Optional.ofNullable(pack.getPreReleases()).orElse(List.of()),
                         EntrySettings.Toggle.PRE_RELEASES),
-                EntrySettings.Switch.of("majorUpdates", pack.isMajorUpdates(), EntrySettings.Toggle.MAJOR_UPDATES));
+                EntrySettings.Switch.of("majorUpdates", pack.isMajorUpdates(), EntrySettings.Toggle.MAJOR_UPDATES),
+                EntrySettings.Switch.of("requireSignature", pack.isRequireSignature(), EntrySettings.Toggle.NONE));
         return new EntrySettings(
                 ResourcePackTarget.NAME, key, EntrySettings.Group.RESOURCE_PACK, "github " + pack.getRepo(), switches);
     }

@@ -73,7 +73,8 @@ class MissingPluginTargetTest {
                 fileName,
                 this.plugins,
                 this.installer,
-                requireChecksum);
+                requireChecksum,
+                false);
     }
 
     static Candidate release(String fileName) {

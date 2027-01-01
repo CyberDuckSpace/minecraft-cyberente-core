@@ -23,11 +23,14 @@
  */
 package de.datenente.cyberente.updater;
 
+import de.datenente.cyberente.updater.signature.ReleaseSignatures;
+import de.datenente.cyberente.updater.signature.SignatureStatus;
 import java.io.IOException;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.UnaryOperator;
 import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 
@@ -35,7 +38,7 @@ import org.jspecify.annotations.Nullable;
  * Releases of a GitHub repository (REST API, no token). Drafts are skipped, pre-releases and tags with a suffix too
  * unless the entry has {@code preReleases}; the order is the version in the tag. Checksums: SHA-256 from {@code SHA256SUMS.txt} (only fetched for the
  * compatible version; without it a plugin is not installable) and the SHA-1 the release workflows write into the
- * description (enough for the Java resource pack).
+ * description (enough for the Java resource pack). Our own releases also have a signature ({@link ReleaseSignatures}).
  */
 public final class GitHubSource implements UpdateSource {
 
@@ -67,24 +70,28 @@ public final class GitHubSource implements UpdateSource {
     /** The kinds of pre-releases offered besides stable releases ({@code preReleases}). */
     final PreReleases preReleases;
 
+    private final ReleaseSignatures signatures;
+
     public GitHubSource(UpdateHttp http, String repository, List<String> assetGlobs) {
         this(http, repository, assetGlobs, null);
     }
 
     public GitHubSource(UpdateHttp http, String repository, List<String> assetGlobs, @Nullable Credential credential) {
-        this(http, repository, assetGlobs, credential, PreReleases.NONE);
+        this(http, repository, assetGlobs, credential, PreReleases.NONE, new ReleaseSignatures(List.of()));
     }
 
     /**
      * @param credential with it, the release files are downloaded over the API (works for private repositories)
      * @param preReleases the kinds of pre-releases offered as well
+     * @param signatures checks the releases of our own repositories
      */
     public GitHubSource(
             UpdateHttp http,
             String repository,
             List<String> assetGlobs,
             @Nullable Credential credential,
-            PreReleases preReleases) {
+            PreReleases preReleases,
+            ReleaseSignatures signatures) {
         if (!REPOSITORY.matcher(repository).matches()) {
             throw new IllegalArgumentException("Not a GitHub repository: " + repository);
         }
@@ -93,6 +100,7 @@ public final class GitHubSource implements UpdateSource {
         this.assetGlobs = List.copyOf(assetGlobs);
         this.credential = credential;
         this.preReleases = preReleases;
+        this.signatures = signatures;
     }
 
     public URI releasesUri() {
@@ -101,6 +109,15 @@ public final class GitHubSource implements UpdateSource {
 
     @Override
     public UpdateCandidates check(Installed installed) throws IOException {
+        return check(installed, UnaryOperator.identity());
+    }
+
+    /**
+     * {@link #check(Installed)} where the caller may choose another compatible version.
+     *
+     * @param choice gets the selection before checksums and signature are read for the compatible version
+     */
+    public UpdateCandidates check(Installed installed, UnaryOperator<UpdateCandidates> choice) throws IOException {
         String json = this.http.text(UpdateRequest.of(releasesUri(), this.credential), MAX_LIST_BYTES);
         List<Release> releases;
         try {
@@ -114,7 +131,7 @@ public final class GitHubSource implements UpdateSource {
                 .toList();
         List<Candidate> available = new ArrayList<>();
         for (Release release : offered) candidate(release).ifPresent(available::add);
-        UpdateCandidates selected = UpdateCandidates.select(installed, available);
+        UpdateCandidates selected = choice.apply(UpdateCandidates.select(installed, available));
         Candidate compatible = selected.compatible();
         if (compatible == null) return selected;
         Optional<Release> release = offered.stream()
@@ -122,7 +139,7 @@ public final class GitHubSource implements UpdateSource {
                         || candidate.tag().equals(compatible.versionText()))
                 .findFirst();
         if (release.isEmpty()) return selected;
-        return selected.replace(withSha256(release.get(), compatible));
+        return selected.replace(verified(release.get(), compatible));
     }
 
     @Override
@@ -158,15 +175,27 @@ public final class GitHubSource implements UpdateSource {
         return tag.startsWith(TAG_PREFIX) ? tag.substring(TAG_PREFIX.length()) : tag;
     }
 
-    /** Adds the SHA-256 from {@code SHA256SUMS.txt}, if the release has one. */
-    Candidate withSha256(Release release, Candidate candidate) throws IOException {
+    /** Adds the SHA-256 from {@code SHA256SUMS.txt}, if the release has one, and the status of the signature. */
+    Candidate verified(Release release, Candidate candidate) throws IOException {
+        SignatureStatus unchecked = this.signatures.withoutCheck(this.repository);
         Optional<Release.Asset> sums = release.asset(Checksums.FILE_NAME);
-        if (sums.isEmpty()) return candidate;
+        if (sums.isEmpty()) return candidate.withSignature(unchecked == null ? SignatureStatus.MISSING : unchecked);
         String content = this.http.text(fetch(sums.get()), MAX_CHECKSUM_BYTES);
         List<Candidate.Artifact> files = new ArrayList<>();
         for (Candidate.Artifact file : candidate.files()) {
             files.add(file.with(Checksums.sha256(content, file.name()).stream().toList()));
         }
-        return candidate.withFiles(files);
+        Candidate withSha256 = candidate.withFiles(files);
+        return withSha256.withSignature(unchecked == null ? signature(release, content, withSha256) : unchecked);
+    }
+
+    /** A file that is not in the signed checksums is not covered, so the whole version is not. */
+    private SignatureStatus signature(Release release, String sums, Candidate candidate) throws IOException {
+        Optional<Release.Asset> asset = release.asset(ReleaseSignatures.FILE_NAME);
+        if (asset.isEmpty()) return SignatureStatus.MISSING;
+        String content = this.http.text(fetch(asset.get()), ReleaseSignatures.MAX_BYTES);
+        SignatureStatus status = this.signatures.check(this.repository, release.tag(), sums, content);
+        boolean covered = candidate.hasStrongChecksums();
+        return status == SignatureStatus.VALID && !covered ? SignatureStatus.INVALID : status;
     }
 }

@@ -41,6 +41,8 @@ import de.datenente.cyberente.updater.UpdateHttp;
 import de.datenente.cyberente.updater.UpdateRequest;
 import de.datenente.cyberente.updater.UpdateStatus;
 import de.datenente.cyberente.updater.Version;
+import de.datenente.cyberente.updater.signature.ReleaseSignatures;
+import de.datenente.cyberente.updater.signature.TestSigner;
 import java.io.IOException;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
@@ -135,10 +137,19 @@ class ResourcePackTargetTest {
                 "CyberDuckSpace/minecraft-cyberente-resource-pack",
                 PreReleases.NONE,
                 majorUpdates,
+                false,
                 new ResourcePackSettings.Java(true, autoJava, false),
                 new ResourcePackSettings.Bedrock(true, autoBedrock, this.geyser));
         FileInstaller installer = new FileInstaller(LOGGER, this.http, this.folder.resolve("backup"));
-        return new ResourcePackTarget(LOGGER, settings, this.http, installer, this.store, this.folder, coreMajor);
+        return new ResourcePackTarget(
+                LOGGER,
+                settings,
+                this.http,
+                new ReleaseSignatures(List.of()),
+                installer,
+                this.store,
+                this.folder,
+                coreMajor);
     }
 
     static String hex(String algorithm, byte[] content) {
@@ -319,5 +330,68 @@ class ResourcePackTargetTest {
         this.store.pack = new ActivePack(URI.create(BASE + ResourcePackTarget.JAVA_ZIP), hex("SHA-1", ZIP), "3.0.2");
         assertEquals(none, target.withChangedJavaPack(none));
         assertFalse(target.javaNeeded(release(false)));
+    }
+
+    /** The SHA-1 is in the description, which nobody signs: a new zip under the same version needs the signature too. */
+    @Test
+    void aZipUploadedAgainNeedsTheSignature() throws IOException {
+        String repository = "CyberDuckSpace/minecraft-cyberente-resource-pack";
+        TestSigner signer = new TestSigner();
+        ResourcePackSettings settings = new ResourcePackSettings(
+                true,
+                repository,
+                PreReleases.NONE,
+                true,
+                true,
+                new ResourcePackSettings.Java(true, true, false),
+                new ResourcePackSettings.Bedrock(false, false, this.geyser));
+        ResourcePackTarget target = new ResourcePackTarget(
+                LOGGER,
+                settings,
+                this.http,
+                new ReleaseSignatures(List.of(signer.publicKey())),
+                new FileInstaller(LOGGER, this.http, this.folder.resolve("backup")),
+                this.store,
+                this.folder,
+                3);
+        List<String> files = new ArrayList<>(List.of(ResourcePackTarget.JAVA_ZIP));
+        files.addAll(ResourcePackTarget.BACKUP_FILES);
+        StringBuilder sums = new StringBuilder();
+        for (String file : files) {
+            sums.append(hex("SHA-256", this.http.answers.get(URI.create(BASE + file))))
+                    .append("  ")
+                    .append(file)
+                    .append('\n');
+        }
+        files.addAll(List.of("SHA256SUMS.txt", "SHA256SUMS.txt.sig"));
+        String assets = String.join(
+                ",",
+                files.stream()
+                        .map(file -> "{\"name\": \"" + file + "\", \"browser_download_url\": \"" + BASE + file + "\"}")
+                        .toList());
+        String release = "[{\"tag_name\": \"v3.0.2\", \"html_url\": \"https://github.com/x\", \"body\": \"| `"
+                + ResourcePackTarget.JAVA_ZIP + "` | `" + hex("SHA-1", ZIP) + "` |\", \"assets\": [" + assets + "]}]";
+        put("https://api.github.com/repos/" + repository + "/releases?per_page=30", release);
+        put(BASE + "SHA256SUMS.txt", sums.toString());
+        this.store.pack = new ActivePack(URI.create(BASE + ResourcePackTarget.JAVA_ZIP), "a".repeat(40), "3.0.2");
+
+        put(BASE + "SHA256SUMS.txt.sig", signer.sign(repository, "v3.0.1", sums.toString()));
+        assertEquals(UpdateStatus.State.NO_SIGNATURE, check(target).state());
+
+        put(BASE + "SHA256SUMS.txt.sig", signer.sign(repository, "v3.0.2", sums.toString()));
+        UpdateStatus signed = check(target);
+        assertEquals(UpdateStatus.State.INSTALLABLE, signed.state());
+        target.install(signed.candidates().compatible());
+        assertEquals(hex("SHA-1", ZIP), this.store.pack.sha1());
+    }
+
+    private void put(String link, String text) {
+        this.http.answers.put(URI.create(link), text.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static UpdateStatus check(ResourcePackTarget target) throws IOException {
+        Installed installed = target.installed();
+        return UpdateStatus.initial(target, installed)
+                .checked(installed, target.source().check(installed));
     }
 }

@@ -43,6 +43,7 @@ import org.jspecify.annotations.Nullable;
  * @param fileName wanted name of the jar in the plugins folder; {@code null} = keep the name
  * @param jar the running jar
  * @param requireChecksum false = installable without a published SHA-256/SHA-512 (hashed while downloading)
+ * @param requireSignature true = only versions with our signature are installed
  */
 public record PluginTarget(
         String name,
@@ -53,11 +54,17 @@ public record PluginTarget(
         Path jar,
         Path updateFolder,
         FileInstaller installer,
-        boolean requireChecksum)
+        boolean requireChecksum,
+        boolean requireSignature)
         implements UpdateTarget {
 
     /** Largest jar accepted; the core jar with all libraries has about 25 MB. */
     static final long MAX_JAR_BYTES = 128L * 1024 * 1024;
+
+    @Override
+    public boolean requiresSignature() {
+        return this.requireSignature;
+    }
 
     @Override
     public boolean verifiable(Candidate candidate) {

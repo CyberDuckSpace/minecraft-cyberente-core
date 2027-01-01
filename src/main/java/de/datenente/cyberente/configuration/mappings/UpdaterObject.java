@@ -125,6 +125,9 @@ public class UpdaterObject {
         // false = installable without a published checksum: downloaded, hashed by the plugin and installed (default
         // true)
         Boolean requireChecksum;
+        // true = only versions with our signature are installed, so only for our own plugins (default false: a missing
+        // or wrong signature is only reported)
+        Boolean requireSignature;
 
         /** Writes every missing switch with its default; set values stay. */
         public void fillDefaults() {
@@ -142,6 +145,7 @@ public class UpdaterObject {
             options.repo = repo;
             options.asset = asset;
             options.fillDefaults();
+            options.fillRequireSignature();
             return options;
         }
 
@@ -176,6 +180,11 @@ public class UpdaterObject {
         /** Writes {@code installMissing} with its default (false) if missing; not for the core. */
         public void fillInstallMissing() {
             if (this.installMissing == null) this.installMissing = false;
+        }
+
+        /** Writes {@code requireSignature} with its default (false) if missing; only for our own plugins. */
+        public void fillRequireSignature() {
+            if (this.requireSignature == null) this.requireSignature = false;
         }
 
         static PluginOptions modrinth(String plugin, String project, boolean installMissing) {
@@ -233,6 +242,8 @@ public class UpdaterObject {
         List<String> preReleases = new ArrayList<>();
         // Also a pack with a newer major version than Core; false = only reported
         boolean majorUpdates = true;
+        // Only packs with our signature; false = a missing or wrong one is only reported
+        boolean requireSignature = false;
         // Java pack: sent by the plugin on join
         JavaOptions java = new JavaOptions();
         // Bedrock pack and mappings for Geyser

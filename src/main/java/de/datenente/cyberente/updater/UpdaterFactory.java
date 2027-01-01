@@ -41,6 +41,8 @@ import de.datenente.cyberente.updater.server.ServerInstaller;
 import de.datenente.cyberente.updater.server.ServerPlatform;
 import de.datenente.cyberente.updater.server.ServerUpdates;
 import de.datenente.cyberente.updater.server.ServerView;
+import de.datenente.cyberente.updater.signature.ReleaseKeys;
+import de.datenente.cyberente.updater.signature.ReleaseSignatures;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -70,6 +72,7 @@ final class UpdaterFactory {
     final UpdaterState state;
     final PendingRestart pendingRestart;
     final AutoRestart autoRestart;
+    private final ReleaseSignatures signatures = new ReleaseSignatures(ReleaseKeys.TRUSTED);
 
     UpdaterFactory(
             Plugin plugin,
@@ -122,7 +125,14 @@ final class UpdaterFactory {
         if (packSettings.enabled()) {
             Version.parse(this.plugin.getPluginMeta().getVersion())
                     .map(version -> new ResourcePackTarget(
-                            logger, packSettings, http, installer, this.state, this.dataDirectory, version.major()))
+                            logger,
+                            packSettings,
+                            http,
+                            this.signatures,
+                            installer,
+                            this.state,
+                            this.dataDirectory,
+                            version.major()))
                     .ifPresent(targets::add);
         }
         return new Updater(
@@ -178,7 +188,8 @@ final class UpdaterFactory {
                 installer,
                 server.getUpdateFolderFile().toPath(),
                 server.getPluginsFolder().toPath(),
-                credentials);
+                credentials,
+                this.signatures);
         String gameVersion = server.getMinecraftVersion();
         List<UpdateTarget> targets =
                 new ArrayList<>(factory.own(this.config.getOwnEntries(), this.plugin, this.selfJar, gameVersion));

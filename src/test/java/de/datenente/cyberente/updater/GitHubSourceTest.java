@@ -27,6 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import de.datenente.cyberente.updater.signature.ReleaseSignatures;
 import java.io.IOException;
 import java.net.URI;
 import java.util.List;
@@ -142,7 +143,8 @@ class GitHubSourceTest {
                 UpdateTargets.PLUGIN_REPOSITORY,
                 List.of(UpdateTargets.PLUGIN_ASSET),
                 null,
-                PreReleases.of(PreReleases.Kind.BETA));
+                PreReleases.of(PreReleases.Kind.BETA),
+                new ReleaseSignatures(List.of()));
         preHttp.put(pre.releasesUri(), releases);
         preHttp.put(URI.create(BASE + "/download/v3.3.0-beta.1/SHA256SUMS.txt"), SHA256 + "  CyberEnte-paper.jar\n");
         Candidate newest = pre.check(installed).compatible();
