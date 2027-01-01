@@ -23,11 +23,13 @@
  */
 package de.datenente.cyberente.utils.hibernate;
 
+import de.datenente.cyberente.hibernate.Transactions;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.Executor;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import org.hibernate.Session;
@@ -48,11 +50,22 @@ public interface HibernateDatabase {
      * usually with a {@link DatabaseUnavailableException} when the database is down.
      */
     default <T> CompletableFuture<T> supplyAsync(final String action, final Function<Session, T> work) {
+        return this.submit(action, () -> this.getHibernateConnection().fromTransaction(work));
+    }
+
+    /**
+     * Like {@link #supplyAsync}, for rows that several want at the same moment: when the database stops a transaction
+     * because of another one, it is started again, see {@link Transactions}. So {@code work} can run several times.
+     */
+    default <T> CompletableFuture<T> supplyRepeatedly(final String action, final Function<Session, T> work) {
+        return this.submit(action, () -> new Transactions(this.getHibernateConnection()).run(work));
+    }
+
+    private <T> CompletableFuture<T> submit(final String action, final Supplier<T> transaction) {
         final Logger logger = this.getHibernateConnection().getLogger();
         final CompletableFuture<T> future;
         try {
-            future = CompletableFuture.supplyAsync(
-                    () -> this.getHibernateConnection().fromTransaction(work), this.getExecutor());
+            future = CompletableFuture.supplyAsync(transaction, this.getExecutor());
         } catch (RejectedExecutionException ex) {
             logger.warning("Could not " + action + ": database executor is shut down.");
             return CompletableFuture.failedFuture(new DatabaseUnavailableException("Database is closed.", ex));
