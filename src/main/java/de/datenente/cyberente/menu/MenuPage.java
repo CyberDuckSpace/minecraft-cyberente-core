@@ -74,6 +74,11 @@ record MenuPage(
                 this.buttons.stream().map(change).toList());
     }
 
+    /** The same page with other texts above the buttons. */
+    MenuPage withBody(UnaryOperator<Component> change) {
+        return with(this.texts.stream().map(change).toList(), this.tabs, this.buttons);
+    }
+
     MenuPage with(List<Component> texts, List<MenuEntry> buttons) {
         return with(texts, this.tabs, buttons);
     }

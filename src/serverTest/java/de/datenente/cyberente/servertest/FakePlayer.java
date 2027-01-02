@@ -188,9 +188,9 @@ final class FakePlayer implements InvocationHandler {
         this.brand = clientBrand;
     }
 
-    /** As a client with a mod that listens to this channel. */
-    void listenTo(String channel) {
-        this.channels = Set.of(channel);
+    /** As a client with a mod that listens to these channels. */
+    void listenTo(String... channels) {
+        this.channels = Set.of(channels);
     }
 
     /** The last message to the mod. */

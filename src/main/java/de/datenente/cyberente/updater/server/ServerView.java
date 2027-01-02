@@ -25,6 +25,7 @@ package de.datenente.cyberente.updater.server;
 
 import de.datenente.cyberente.messages.ChatList;
 import de.datenente.cyberente.messages.Messages;
+import de.datenente.cyberente.messages.TextClicks;
 import de.datenente.cyberente.updater.Backups;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -270,7 +271,7 @@ public final class ServerView {
 
     /** A line that runs {@code command} on click. */
     Component run(Component line, String command) {
-        return line.clickEvent(ClickEvent.runCommand(command))
+        return TextClicks.whole(line, ClickEvent.runCommand(command))
                 .hoverEvent(HoverEvent.showText(this.messages.text("updater.server.hover-run", command)));
     }
 }

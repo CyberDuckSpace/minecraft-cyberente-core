@@ -1,86 +1,199 @@
 # ❓ Hilfe für Spieler
 
-Dieselben Texte wie `/cyberente help <thema>` im Spiel (`src/main/resources/storage/help.json`). Themen und Zeilen fehlen
+Dieselben Texte wie `/cyberente help <thema>` im Spiel (`src/main/resources/storage/help.json`). Bei den Updates steht hier mehr. Themen und Zeilen fehlen
 dort, solange Geld, Bank, Geld als Item, Netzwerk, Party, Whitelist oder das Aussehen der Namen aus sind.
+
 
 ## 🔌 Funktionen schalten – `/cyberente help core` (oder `schalter`)
 
-- `/core features`, `/cyberente features` und `/space features` öffnen dasselbe Fenster, jedes beim eigenen Plugin. Oben wechselst
-  du zwischen den Plugins.
-- Anklicken schaltet um. Beim Drüberfahren steht, was die Funktion tut und ob sie erst nach einem Neustart wirkt.
-- Direkt geht es mit `/core features enable <funktion>` und `disable`, genauso bei den anderen beiden.
+**So geht es**
+
+- `/core features` öffnet die Schalter von Core.
+- Genauso `/cyberente features` und `/space features`. Oben im Fenster wechselst du zwischen den Plugins.
+- Ein Klick schaltet um. Der Hinweis am Knopf sagt, was die Funktion tut und ob sie einen Neustart braucht.
+
+**Ohne Fenster**
+
+- An: `/core features enable <funktion>`
+- Aus: `/core features disable <funktion>`
+- Versionen: `/core version`
 
 ## ⚙️ Einstellungen – `/cyberente help settings` (oder `einstellungen`)
 
-- `/settings` zeigt, was du für dich einstellen kannst.
-- Art der Menüs: als Formular, als Inventar oder im Chat zum Anklicken. Direkt geht es mit
-  `/settings menu <dialog|chest|chat>`.
-- Hast du das CyberEnte Java-Addon, öffnen sich Menüs im eigenen Fenster der Mod. Unter „Art der Menüs“ steht es als „Fenster der Mod“ neben Formular, Inventar und Chat, auch als `/settings menu mod`.
-- Die Wahl gilt auf diesem Server (mit `settings` in einer Gruppe von `network.server.sync` auf allen der Gruppe) als Standard für alle Menüs. Menüs mit Eingabefeldern sind immer ein Formular oder
-  das Fenster der Mod. Den Chat gibt es nur auf Java.
-- Unter „Einzelne Bereiche“ wählst du für jeden Bereich etwas Eigenes, zum Beispiel Party und Freunde als Inventar und den Rest als Formular.
-- Aussehen deines Namens: fertige Farben und Verläufe oder ein eigener Stil mit Tags wie `<gradient:#00e5ff:#69f0ae><bold>`. Zu
-  sehen im Chat, in der Spielerliste und in Meldungen.
-- Mit dem CyberEnte Java-Addon sieht man über deinem Kopf denselben Namen. Ohne das Addon und auf Bedrock geht dort nur eine einfache Farbe, wählbar mit
-  „Farbe über deinem Kopf“.
-- Bist du in einer Party, steht ein Zeichen neben deinem Namen. Das schaltest du mit „Party am Namen zeigen“ ab.
+**So geht es**
+
+- `/settings` zeigt alles, was du für dich einstellen kannst.
+- Es gilt auf allen Servern.
+
+**Art der Menüs**
+
+- Direkt wählen: `/settings menu <dialog|chest|chat>`
+- **Formular**, **Inventar** oder **Chat** (nur Java).
+- Mit unserer Java-Mod: eigenes Fenster, zurück dahin mit `/settings menu mod`.
+- **Einzelne Bereiche**: zum Beispiel nur Party und Freunde als Inventar.
+- Menüs mit Eingabefeldern sind immer Formular oder Fenster der Mod.
+
+**Dein Name**
+
+- Fertige Farben und Verläufe, oder ein eigener Stil mit Tags wie `<gradient:#00e5ff:#69f0ae><bold>`.
+- Zu sehen im Chat, in der Spielerliste und in Meldungen. Mit unserer Java-Mod auch über dem Kopf.
+- Für alle anderen wählst du dort eine einfache Farbe: **Farbe über deinem Kopf**.
+- **Party am Namen zeigen** schaltet das Zeichen deiner Party an und aus.
+
+Die Art der Menüs gilt auf diesem Server, mit `settings` in einer Gruppe von `network.server.sync` auf allen der Gruppe.
 
 ## 💰 Geld – `/cyberente help coins` (oder `geld`)
 
-- `/coins` zeigt dein Geld. Große Beträge sind gekürzt: 1,5k sind 1.500, 2M sind 2.000.000.
-- `/coins history` zeigt, woher dein Geld kam und wohin es ging, das Neueste zuerst. Ein Klick auf eine
-  Buchung zeigt Uhrzeit, Server und Kontostand.
-- `/coins top` zeigt die reichsten Spieler.
-- `/coins pay <spieler> <betrag>` oder kurz `/pay` gibt einem Spieler davon, auch wenn er offline ist.
-- Geld bekommst du zum Start, jeden Tag beim Betreten und für aktive Spielzeit.
-- Jeder Spielmodus hat eine eigene Tasche, die Bank ist für alle dieselbe: in einem einzahlen, im anderen abheben. Münzen gelten nur in
-  dem Modus, aus dem sie sind.
-- Mit einer Bank hat jeder Server eigenes Geld. `/bank` oder ein Klick auf die Bank-Figur öffnet sie: auf einem Server
-  einzahlen, auf dem anderen abheben.
-- `/coins withdraw` macht aus Geld ein Item, zum Weitergeben oder Aufheben. Rechtsklick zahlt es wieder ein, das geht nur einmal:
-  Kopien sind nichts wert.
+**Die wichtigsten Befehle**
+
+- `/coins`: dein Geld
+- `/pay <spieler> <betrag>`: Geld geben, auch wenn er offline ist
+- `/coins history`: woher es kam und wohin es ging. Ein Klick zeigt mehr.
+- `/coins top`: die Reichsten
+
+**Geld bekommen**
+
+- Zum Start, jeden Tag beim Betreten und für aktive Spielzeit.
+- Kurz geschrieben: 1,5k sind 1.500, 2M sind 2.000.000.
+
+**Bank**
+
+- `/bank` oder ein Klick auf die Bank-Figur.
+- Jeder Server hat eigenes Geld: auf dem einen einzahlen, auf dem anderen abheben.
+
+**Geld als Item**
+
+- `/coins withdraw` macht aus Geld ein Item, zum Weitergeben oder Aufheben.
+- Rechtsklick zahlt es wieder ein, aber nur einmal. Kopien sind nichts wert.
+
+Jeder Spielmodus hat eine eigene Tasche, die Bank ist für alle dieselbe. Münzen gelten nur in dem Modus, aus dem sie sind.
 
 ## 🌐 Server wechseln – `/cyberente help server` (oder `netzwerk`)
 
-- `/server` zeigt alle Server. Ein Klick bringt dich hin, auch über das Schnellmenü oder eine Figur in der Welt.
-- `/server tp <name>` wechselt direkt, `/server list` zeigt, wer wo spielt, ein Klick bringt dich hin.
-- Der Chat kommt auf allen Servern an. Inventar, Homes und Welten hat jeder Server für sich.
+**So geht es**
+
+- `/server` zeigt alle Server. Ein Klick bringt dich hin.
+- `/server tp <name>`: direkt wechseln
+- `/server list`: wer spielt wo
+
+**Gut zu wissen**
+
+- Den Chat lesen alle Server.
+- Inventar, Homes und Welten hat jeder Server für sich.
 
 ## 🎉 Party – `/cyberente help party`
 
-- `/party` (kurz `/p`) öffnet das Menü. `/party invite <spieler>` lädt jemanden ein, auch von einem anderen Server. Bis zu
-  8 Spieler passen hinein.
-- Eine Einladung gilt 60 Sekunden: anklicken oder `/party accept` und `/party deny`.
-- `/pc <text>` schreibt nur an deine Party. `/party list` zeigt, wer dabei ist und wo; der Leiter
-  verwaltet dort die Mitglieder.
-- Wechselt der Leiter den Server, kommen alle auf seinem Server mit. `/party follow` schaltet das für dich aus und wieder an.
-- Der Leiter macht mit `/party promote` Co-Leiter und übergibt mit `/party transfer` die Leitung. Co-Leiter laden ein, werfen
-  mit `/party kick` hinaus und ändern `/party settings`.
-- Mitglieder können sich nicht verletzen, außer es ist eingeschaltet. Wer 30 Minuten offline ist, ist nicht mehr dabei.
-  `/party leave` verlässt die Party.
+**Die wichtigsten Befehle**
+
+- `/party` öffnet das Menü, kurz `/p`.
+- `/party invite <spieler>`: einladen, auch von einem anderen Server. Bis zu 8 Spieler.
+- `/party accept` oder `/party deny`: antworten, 60 Sekunden lang
+- `/pc <text>`: nur an die Party schreiben
+- `/party leave`: gehen
+
+**Zusammen spielen**
+
+- `/party list`: wer ist dabei und wo
+- Wechselt der Leiter den Server, kommen alle mit. `/party follow` schaltet das für dich um.
+- Ihr könnt euch nicht verletzen, außer es ist eingeschaltet.
+- Wer 30 Minuten offline ist, ist nicht mehr dabei.
+
+**Für Leiter**
+
+- `/party promote <spieler>`: zum Co-Leiter machen
+- `/party transfer <spieler>`: Leitung abgeben
+- `/party kick <spieler>`: hinauswerfen
+- `/party settings`: einstellen
+- Co-Leiter dürfen einladen, hinauswerfen und einstellen.
 
 ## 🧍 NPCs (nur OPs) – `/cyberente help npc` (oder `npcs`)
 
-- `/npc create <art> [ziel]` stellt an deinem Platz einen NPC auf: `server <name>` wechselt den Server, `bank` öffnet die Bank,
-  `command <befehl>` führt einen Befehl aus.
-- Ein Befehl läuft mit den Rechten dessen, der klickt. Mit `/npc create command admin <befehl>` führt ihn die Konsole aus.
-  `{player}` wird durch den Namen des Spielers ersetzt.
-- Sieh einen NPC an, um ihn zu ändern: `/npc set <art> [ziel]` gibt ihm eine neue Aufgabe, `/npc name <text>` einen Namen,
-  `/npc skin <aussehen>` ein anderes Aussehen. Ohne Text und mit `default` ist er wieder wie üblich.
-- `/npc list` zeigt alle NPCs, ein Klick bringt dich hin. `/npc remove` entfernt den, den du ansiehst, sonst den nächsten, auf den du
-  in 30 Sekunden rechts klickst.
+**Aufstellen**
+
+- `/npc create server <name>`: wechselt den Server
+- `/npc create bank`: öffnet die Bank
+- `/npc create command <befehl>`: führt einen Befehl aus, mit den Rechten dessen, der klickt
+- `/npc create command admin <befehl>`: Die Konsole führt ihn aus. `{player}` ist der Name des Spielers.
+
+**Ändern**
+
+- Sieh den NPC dabei an.
+- `/npc set <art> [ziel]`: neue Aufgabe
+- `/npc name <text>`: Name
+- `/npc skin <aussehen>`: Aussehen
+- Ohne Text oder mit `default` ist er wieder wie üblich.
+
+**Finden und entfernen**
+
+- `/npc list`: alle, ein Klick bringt dich hin
+- `/npc remove`: entfernt den, den du ansiehst. Sonst den nächsten, den du in 30 Sekunden rechts anklickst.
 
 ## 📋 Whitelist (nur OPs) – `/cyberente help whitelist`
 
-- `/whitelist` zeigt, wer auf den Server darf. Ein Klick auf einen Namen nimmt ihn herunter. Die Liste gilt für alle verbundenen
-  Server, außer ein Server hat seine eigene.
-- `/whitelist add <spieler>` und `remove <spieler>` gehen auch für Spieler, die noch nie hier waren. Namen von Bedrock beginnen mit
-  einem Punkt.
-- Wer entfernt wird und gerade spielt, muss gehen. OPs kommen immer herein.
-- `/whitelist on` und `off` schalten sie an und aus. `/whitelist reload` liest sie sofort neu, sonst geht das von selbst alle
-  5 Sekunden.
+**Die wichtigsten Befehle**
+
+- `/whitelist`: wer darf auf den Server. Ein Klick auf einen Namen entfernt ihn.
+- `/whitelist add <spieler>` und `/whitelist remove <spieler>`: auch für Spieler, die noch nie hier waren
+- `/whitelist on` und `/whitelist off`: an und aus
+
+**Gut zu wissen**
+
+- Sie gilt für alle verbundenen Server, außer einer hat seine eigene.
+- Namen von Bedrock beginnen mit einem Punkt.
+- Wer entfernt wird, muss sofort gehen. OPs kommen immer herein.
+- `/whitelist reload` liest sie sofort neu, sonst alle 5 Sekunden.
 
 ## 🔄 Updates und Neustart (nur OPs) – `/cyberente help update` (oder `updates`)
+
+**Die wichtigsten Befehle**
+
+- `/update`: was es zu tun gibt
+- `/update check`: jetzt prüfen
+- `/update install <ziel|all>`: installieren
+- `/cyberente restart`: Neustart mit Countdown, danach ist das Neue aktiv
+- `/update enable`: den Updater einschalten
+
+**Mehr ansehen**
+
+- `/update list`: alle Einträge. Ein Klick zeigt Quelle, Zustand, Backups und Schalter.
+- `/update info <eintrag>`: dasselbe für einen Eintrag
+- `/update help`: alle Befehle, die du benutzen darfst
+- OPs bekommen beim Beitritt einen Hinweis, wenn es etwas gibt.
+
+**Was wird geprüft**
+
+- Beim Start und alle 8 Stunden, einstellbar in `updater.json`.
+- CyberEnte, Core, Space, Resource-Pack und die Plugins aus `updater.json`.
+- Installiert wird nur mit passender Prüfsumme.
+
+**Schalter je Eintrag**
+
+- `/update autoupdate <eintrag|all> on|off`: von selbst installieren (Standard: an)
+- `/update majorupdates <eintrag|all> on|off`: auch neue Hauptversionen (üblich: an)
+- `/update prereleases <eintrag|all> <arten>`: Vorabversionen wie `beta,rc`, sonst `none`
+- `/update installmissing <plugin|all> on|off`: fehlende Plugins holen
+- `/update notify <eintrag|all> off`: gar nicht mehr beachten
+
+**Neustart**
+
+- `/cyberente restart [sekunden|now|cancel]`: üblich sind 30 Sekunden
+- `/update autorestart empty on|off`: von selbst, wenn eine Minute niemand da war
+- `/update autorestart countdown on|off`: von selbst mit 3 Minuten Countdown
+- Beides ist zuerst aus.
+
+**Server-Software**
+
+- `/update server`: neuester Build von Paper oder Folia
+- `/update server install`: installiert ihn
+- `/update server install <version>`: neue Minecraft-Version, erst nach einem Hinweis und `confirm`
+- Vorher ein Backup machen!
+
+**Backups und Resource-Pack**
+
+- Alte Dateien liegen 7 Tage in `plugins/CyberEnte-Core/backup`, die jüngste bleibt immer.
+- Java bekommt ein neues Resource-Pack beim nächsten Beitritt, Bedrock nach einem Neustart.
+
+### Im Einzelnen
 
 - Bei einer Neuinstallation ist der Updater an, auf bestehenden Servern bleibt die Einstellung. Einschalten mit `/update enable` (gilt sofort und wird in
   `updater.json` gespeichert) oder `enabled` in `updater.json` auf `true` setzen und neu starten.

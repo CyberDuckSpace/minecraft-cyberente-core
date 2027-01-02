@@ -55,8 +55,8 @@ public final class ModWindows implements Listener, PluginMessageListener {
     /** Ends the names of the channels: a mod with another version does not listen to them. */
     private static final String VERSION = "/1";
 
-    /** From the server to the mod. */
-    static final String CHANNEL = "cyberente:menu" + VERSION;
+    /** From the server to the mod; also for other messages than those about menus. */
+    public static final String CHANNEL = "cyberente:menu" + VERSION;
 
     /** From the mod to the server. */
     static final String ANSWERS = "cyberente:menu_answer" + VERSION;
