@@ -115,7 +115,7 @@ final class HistoryView {
         return entry.mode() == null ? server : server + " (" + this.modes.name(entry.mode()) + ")";
     }
 
-    /** With a bank every server has its own money and every mode always has, so the balance belongs to one of them. */
+    /** With a bank every server has its own money, and every mode had once: then the balance belongs to one of them. */
     private Component afterwards(HistoryEntry entry, String balance, @Nullable String bank) {
         if (bank != null) return this.messages.text("money.history.after-bank", balance, place(entry), bank);
         if (this.settings.bank() || entry.mode() != null) {

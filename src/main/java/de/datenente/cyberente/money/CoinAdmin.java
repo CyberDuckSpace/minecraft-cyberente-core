@@ -26,8 +26,6 @@ package de.datenente.cyberente.money;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import de.datenente.cyberente.commands.brigadier.Nodes;
 import de.datenente.cyberente.messages.Messages;
-import de.datenente.cyberente.modes.PlayMode;
-import de.datenente.cyberente.modes.PlayModes;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import java.util.List;
 import java.util.Locale;
@@ -38,7 +36,7 @@ import java.util.logging.Logger;
 import net.kyori.adventure.text.Component;
 import org.bukkit.command.CommandSender;
 
-/** {@code /coins admin add|set|remove <spieler> <betrag>}, in the mode of whoever does it; the console in the main one. */
+/** {@code /coins admin add|set|remove <spieler> <betrag>}. */
 final class CoinAdmin {
 
     static final String PERMISSION = "cyberente.money.manage";
@@ -46,7 +44,6 @@ final class CoinAdmin {
     private final Logger logger;
     private final MoneyService money;
     private final AccountAnswers answers;
-    private final PlayModes modes;
     private final Messages messages;
 
     /** What an admin can do with an account. */
@@ -92,11 +89,10 @@ final class CoinAdmin {
         }
     }
 
-    CoinAdmin(Logger logger, MoneyService money, AccountAnswers answers, PlayModes modes, Messages messages) {
+    CoinAdmin(Logger logger, MoneyService money, AccountAnswers answers, Messages messages) {
         this.logger = logger;
         this.money = money;
         this.answers = answers;
-        this.modes = modes;
         this.messages = messages;
     }
 
@@ -121,20 +117,18 @@ final class CoinAdmin {
                 account -> this.answers.answer(
                         sender,
                         change.book(money, account, amount.getAsLong(), reason),
-                        booking -> this.changed(sender, money.mode(), change, account, amount.getAsLong(), booking)));
+                        booking -> this.changed(sender, change, account, amount.getAsLong(), booking)));
     }
 
-    private void changed(
-            CommandSender sender, PlayMode mode, Change change, Account account, long amount, Booking booking) {
+    private void changed(CommandSender sender, Change change, Account account, long amount, Booking booking) {
         Component balance = this.money.textBoth(booking.balance());
         switch (booking.status()) {
             case NOT_ENOUGH -> this.messages.send(sender, "money.other", account.name(), balance);
             case ACCOUNT_FULL -> this.messages.send(sender, "money.account-full", account.name());
             case BOOKED, ALREADY_BOOKED -> {
                 this.logger.info(sender.getName() + ": money " + change.word() + " " + account.name() + " " + amount
-                        + ", balance " + booking.balance() + ", mode " + mode.id());
+                        + ", balance " + booking.balance());
                 this.messages.send(sender, change.messageKey, account.name(), this.money.text(amount), balance);
-                if (this.modes.isSplit()) this.messages.send(sender, "money.of-mode", this.modes.name(mode));
             }
         }
     }

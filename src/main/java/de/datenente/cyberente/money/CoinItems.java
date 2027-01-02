@@ -33,7 +33,6 @@ import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
-import org.jspecify.annotations.Nullable;
 
 /**
  * Money as an item: one item with a worth, which pays once. For the CyberEnte plugins, with items the server pays for.
@@ -45,8 +44,8 @@ import org.jspecify.annotations.Nullable;
  * coins.give(player, 100, "mission moon_crystal", "space:mission:moon_crystal:3:" + player.getUniqueId());
  * }</pre>
  *
- * <p>An item has a mode and can only be paid in there. What {@code CyberEnteCore#getCoins} gives makes those of the main
- * mode, {@link #in} those of another one.
+ * <p>An item can be paid in everywhere. {@link #in} only says in which mode it is made, for the history and for whom it is
+ * handed out to: what {@code CyberEnteCore#getCoins} gives means the main mode.
  *
  * <p>The futures behave as in {@link MoneyService}: they complete on another thread and fail if the database is gone.
  * Amounts are {@code 1..}{@link #MAX_AMOUNT}, everything else is an {@code IllegalArgumentException}. Never copy an item
@@ -61,7 +60,7 @@ public final class CoinItems {
     static final String RETURN = "coin return";
 
     private final CoinDatabase database;
-    /** Of the mode of the items. */
+    /** Of the mode the items are made in. */
     private final MoneyService money;
 
     private final CoinStack stack;
@@ -145,14 +144,13 @@ public final class CoinItems {
         });
     }
 
-    /** Only an item of this mode is paid. */
     CompletableFuture<Redemption> redeem(UUID player, UUID number) {
-        return this.redeem(player, number, REDEEM, this.money.mode());
+        return this.redeem(player, number, REDEEM);
     }
 
-    private CompletableFuture<Redemption> redeem(UUID player, UUID number, String reason, @Nullable PlayMode where) {
-        return this.database.redeem(player, number, reason, where).thenApply(redemption -> {
-            this.money.in(redemption.mode()).remember(player, redemption.balance());
+    private CompletableFuture<Redemption> redeem(UUID player, UUID number, String reason) {
+        return this.database.redeem(player, number, reason).thenApply(redemption -> {
+            this.money.remember(player, redemption.balance());
             return redemption;
         });
     }
@@ -186,7 +184,7 @@ public final class CoinItems {
     }
 
     private boolean put(Player player, CoinIssue issue) {
-        // In another mode he could not pay it in
+        // In another mode he has other items with him, some of them are gone after a round
         if (!this.money.of(player).mode().equals(issue.mode())) return false;
         // What a dead player gets is lost on the respawn
         if (!player.isConnected() || player.isDead() || !hasRoom(player)) return false;
@@ -198,16 +196,16 @@ public final class CoinItems {
 
     /** @return what the player got back, 0 if somebody was faster */
     private CompletableFuture<Long> giveBack(UUID player, UUID number) {
-        return this.redeem(player, number, RETURN, null).thenApply(redemption -> switch (redemption.status()) {
+        return this.redeem(player, number, RETURN).thenApply(redemption -> switch (redemption.status()) {
             case PAID -> redemption.amount();
-            case ALREADY_YOURS, COPY, UNKNOWN, OTHER_MODE -> 0L;
+            case ALREADY_YOURS, COPY, UNKNOWN -> 0L;
             // Still there for the next join
             case ACCOUNT_FULL -> throw new IllegalStateException("The account of " + player + " is full");
         });
     }
 
     /**
-     * Gives back the money of items that never reached the player, to the mode each is from.
+     * Gives back the money of items that never reached the player.
      *
      * @param before when the player came; younger items may be on their way
      * @return the sum

@@ -151,6 +151,7 @@ public final class CoreServerTest extends ServerTestPlugin {
         new CoinChecks(this, core, money).run();
         new HistoryChecks(this, core, money).run();
         new ModeChecks(this, core, money).run();
+        new PocketChecks(this, core, money).run();
         check("money commands of the console", () -> money.runsCommands(this::command));
         check(
                 "Vault books",

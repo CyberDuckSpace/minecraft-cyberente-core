@@ -70,9 +70,6 @@ class PlayModesTest {
         assertEquals(PlayMode.MAIN, this.modes.of(UUID.randomUUID()));
         assertEquals(List.of(PlayMode.MAIN), this.modes.all());
         assertEquals("Hauptspiel", this.modes.name(PlayMode.MAIN));
-        assertFalse(this.modes.isSplit());
-        lucky();
-        assertTrue(this.modes.isSplit());
     }
 
     @Test

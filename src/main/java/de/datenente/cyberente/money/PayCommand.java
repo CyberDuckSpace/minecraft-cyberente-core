@@ -27,8 +27,6 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import de.datenente.cyberente.commands.brigadier.Nodes;
 import de.datenente.cyberente.commands.brigadier.TreeCommand;
 import de.datenente.cyberente.messages.Messages;
-import de.datenente.cyberente.modes.PlayMode;
-import de.datenente.cyberente.modes.PlayModes;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import java.util.List;
 import java.util.OptionalLong;
@@ -40,7 +38,6 @@ import org.jetbrains.annotations.NotNull;
 
 /**
  * {@code /pay <spieler> <betrag>}, also as {@code /coins pay}: gives own money to another player, also if they are offline.
- * The money stays in the mode of the payer: whoever gets it has it there.
  */
 final class PayCommand extends Command implements TreeCommand {
 
@@ -51,21 +48,14 @@ final class PayCommand extends Command implements TreeCommand {
     private final MoneyService money;
     private final AccountAnswers answers;
     private final MoneyEarnings.Notice notice;
-    private final PlayModes modes;
     private final Messages messages;
 
-    PayCommand(
-            MoneyService money,
-            AccountAnswers answers,
-            MoneyEarnings.Notice notice,
-            PlayModes modes,
-            Messages messages) {
+    PayCommand(MoneyService money, AccountAnswers answers, MoneyEarnings.Notice notice, Messages messages) {
         super("pay", messages.raw("command.pay.description"), messages.raw("command.pay.usage"), List.of());
         this.setPermission(PERMISSION);
         this.money = money;
         this.answers = answers;
         this.notice = notice;
-        this.modes = modes;
         this.messages = messages;
     }
 
@@ -99,10 +89,10 @@ final class PayCommand extends Command implements TreeCommand {
         this.answers.answer(
                 payer,
                 money.transfer(payer.getUniqueId(), receiver.player(), amount, REASON),
-                booking -> this.paid(payer, money.mode(), receiver, amount, booking));
+                booking -> this.paid(payer, receiver, amount, booking));
     }
 
-    private void paid(Player payer, PlayMode mode, Account receiver, long amount, Booking booking) {
+    private void paid(Player payer, Account receiver, long amount, Booking booking) {
         Component text = this.money.text(amount);
         switch (booking.status()) {
             case NOT_ENOUGH -> this.messages.send(payer, "money.not-enough", this.money.textBoth(booking.balance()));
@@ -110,13 +100,7 @@ final class PayCommand extends Command implements TreeCommand {
             case BOOKED, ALREADY_BOOKED -> {
                 this.messages.send(
                         payer, "money.pay.sent", receiver.name(), text, this.money.textShort(booking.balance()));
-                if (this.modes.of(receiver.player()).equals(mode)) {
-                    this.notice.send(receiver.player(), "money.pay.received", payer.getName(), text);
-                    return;
-                }
-                String where = this.modes.name(mode);
-                this.messages.send(payer, "money.pay.sent-other-mode", receiver.name(), where);
-                this.notice.send(receiver.player(), "money.pay.received-other-mode", payer.getName(), text, where);
+                this.notice.send(receiver.player(), "money.pay.received", payer.getName(), text);
             }
         }
     }

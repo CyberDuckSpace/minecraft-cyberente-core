@@ -33,7 +33,7 @@ import org.jspecify.annotations.Nullable;
  * @param number of the item, random
  * @param reason for the log
  * @param key an item with a key is made only once on all servers
- * @param mode whose money it is, now and when it is paid in
+ * @param mode where it is made
  * @param payer {@code null}: the money is new
  * @param owner who gets the item, {@code null} for nobody in particular
  */

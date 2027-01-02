@@ -63,6 +63,7 @@
         "Kurz geschrieben: 1,5k sind 1.500, 2M sind 2.000.000.",
         { "type": "section", "text": "Bank", "feature": "bank" },
         "<yellow>/bank</yellow> oder ein Klick auf die Bank-Figur.",
+        "In allen Welten und Spielen eines Servers hast du dieselben Coins.",
         "Jeder Server hat eigenes Geld: auf dem einen einzahlen, auf dem anderen abheben.",
         { "type": "section", "text": "Geld als Item", "feature": "coins" },
         "<yellow>/coins withdraw</yellow> macht aus Geld ein Item, zum Weitergeben oder Aufheben.",

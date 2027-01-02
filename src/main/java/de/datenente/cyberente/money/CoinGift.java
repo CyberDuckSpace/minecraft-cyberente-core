@@ -69,7 +69,7 @@ final class CoinGift implements ExtraItems.HandOut {
         int worth = Integer.parseInt(word);
         this.logger.info(sender.getName() + ": " + amount + " coin items of " + worth + " for " + target.getName());
         String reason = "coin give by " + sender.getName();
-        // For the inventory he has now
+        // For the inventory he has now, see CoinItems
         CoinItems coins = this.coins.in(this.modes.of(target));
         List<CompletableFuture<CoinItems.Outcome>> all = IntStream.range(0, amount)
                 .mapToObj(item -> coins.give(target, worth, reason))

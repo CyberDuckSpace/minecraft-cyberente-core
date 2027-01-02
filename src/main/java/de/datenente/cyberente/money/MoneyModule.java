@@ -30,7 +30,6 @@ import de.datenente.cyberente.items.ExtraItems;
 import de.datenente.cyberente.menu.Menus;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.modes.PlayMode;
-import de.datenente.cyberente.modes.PlayModeChangeEvent;
 import de.datenente.cyberente.modes.PlayModes;
 import de.datenente.cyberente.names.PlayerNames;
 import de.datenente.cyberente.npc.Npcs;
@@ -72,7 +71,9 @@ public final class MoneyModule implements Listener {
     private final AfkState afkState;
     private final PlayerNames names;
     private final PlayModes modes;
-    private final MoneyModes services;
+    /** Adds what the players had in the modes of before. */
+    private final PocketMerge pockets;
+
     private final MoneyEarnings earnings;
     private final Menus menus;
     private final CoinStack coinStack;
@@ -88,7 +89,7 @@ public final class MoneyModule implements Listener {
      * @param server name of this server, for the log and the coin items
      * @param scopes keys of the wallets and the bank of this server
      * @param makesCoins whether money can become an item
-     * @param modes in each a player has other money with him
+     * @param modes where the players are, for the history
      */
     public MoneyModule(
             Plugin plugin,
@@ -112,10 +113,11 @@ public final class MoneyModule implements Listener {
         this.modes = modes;
         PluginDatabase shared = databases.openShared(sharedDatabase, plugin, MoneyDatabase.entities());
         carryOverBank(shared, scopes);
-        this.services = new MoneyModes(shared, server, scopes, settings, modes);
-        this.service = this.services.in(PlayMode.MAIN);
+        this.service = new MoneyModes(shared, server, scopes, settings, modes).in(PlayMode.MAIN);
+        this.pockets = new PocketMerge(shared, server, scopes, settings.bank());
+        this.pockets.mergeAll();
         this.earnings = new MoneyEarnings(
-                this.service, this.service.database(), server, Clock.system(TimeFormat.ZONE), this::tell);
+                this.service, this.service.database(), this.pockets, server, Clock.system(TimeFormat.ZONE), this::tell);
         this.makesCoins = makesCoins;
         this.history = new MoneyHistory(shared);
         this.coinStack = new CoinStack(settings, messages);
@@ -142,7 +144,7 @@ public final class MoneyModule implements Listener {
         this.scheduler.runGlobalTimer(task -> this.minute(), MINUTE_TICKS, MINUTE_TICKS);
         AccountLookup accounts = new AccountLookup(databases.getPlayerDatabase());
         AccountAnswers answers = new AccountAnswers(accounts, this.messages);
-        PayCommand pay = new PayCommand(this.service, answers, this::tell, this.modes, this.messages);
+        PayCommand pay = new PayCommand(this.service, answers, this::tell, this.messages);
         MoneySettings settings = this.service.getSettings();
         HistoryView view =
                 new HistoryView(settings, new BookingTexts(this.names, this.messages), this.modes, this.messages);
@@ -150,13 +152,11 @@ public final class MoneyModule implements Listener {
                 this.history, settings, answers, this.names, view, this.scheduler, this.menus, this.messages);
         HistoryCommand history =
                 new HistoryCommand(this.history, this.service, answers, this.names, view, historyMenu, this.messages);
-        CoinAdmin admin = new CoinAdmin(plugin.getLogger(), this.service, answers, this.modes, this.messages);
+        CoinAdmin admin = new CoinAdmin(plugin.getLogger(), this.service, answers, this.messages);
         List<Command> all = new ArrayList<>(List.of(
-                new CoinsCommand(
-                        this.service, answers, this.names, pay, history, admin, coinMenu, this.modes, this.messages),
+                new CoinsCommand(this.service, answers, this.names, pay, history, admin, coinMenu, this.messages),
                 pay));
-        BankMenu bank = new BankMenu(
-                this.service, this.modes, this.scheduler, this.menus, historyMenu, coinMenu, this.messages);
+        BankMenu bank = new BankMenu(this.service, this.scheduler, this.menus, historyMenu, coinMenu, this.messages);
         // Also without a bank: the NPCs then say so
         npcs.register(new BankNpc(bank, this.messages));
         if (settings.bank()) all.add(new BankCommand(bank, this.messages));
@@ -183,23 +183,14 @@ public final class MoneyModule implements Listener {
 
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
-        greet(event.getPlayer());
-    }
-
-    @EventHandler
-    public void onModeChange(PlayModeChangeEvent event) {
-        this.service.in(event.getFrom()).forget(event.getPlayer().getUniqueId());
-        greet(event.getPlayer());
-    }
-
-    private void greet(Player player) {
+        Player player = event.getPlayer();
         this.earnings.greet(player.getUniqueId(), player.getName());
     }
 
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         UUID player = event.getPlayer().getUniqueId();
-        this.service.of(player).forget(player);
+        this.service.forget(player);
         this.earnings.left(player);
     }
 
@@ -211,7 +202,10 @@ public final class MoneyModule implements Listener {
             if (!this.afkState.isAfk(player)) active.put(player.getUniqueId(), player.getName());
         }
         // No warning every minute, the connection check already logs it
-        if (this.service.isAvailable()) this.services.refresh(online);
+        if (this.service.isAvailable()) {
+            this.service.refresh(online);
+            if (!this.pockets.isDone()) this.pockets.mergeAll();
+        }
         this.earnings.minute(active);
     }
 

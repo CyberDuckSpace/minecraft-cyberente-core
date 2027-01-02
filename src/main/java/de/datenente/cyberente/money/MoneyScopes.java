@@ -38,9 +38,13 @@ public record MoneyScopes(String wallet, String bank) {
         return Purse.account(this.bank);
     }
 
-    /** What a player has with him in a mode; the main one is where it was before there were modes. */
-    Purse purse(PlayMode mode, boolean withBank) {
-        if (mode.isMain() && !withBank) return this.account();
-        return Purse.wallet(this.wallet + mode.suffix());
+    /** What a player has with him on this server, in all modes. */
+    Purse purse(boolean withBank) {
+        return withBank ? Purse.wallet(this.wallet) : this.account();
+    }
+
+    /** What the keys of the purses begin with that each mode had of its own before all shared one, see {@link PocketMerge}. */
+    String oldPurses() {
+        return this.wallet + PlayMode.SEPARATOR;
     }
 }

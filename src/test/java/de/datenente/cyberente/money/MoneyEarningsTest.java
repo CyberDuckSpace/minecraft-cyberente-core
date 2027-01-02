@@ -57,6 +57,7 @@ class MoneyEarningsTest {
 
     private final MoneyService money = mock(MoneyService.class);
     private final MoneyDatabase database = mock(MoneyDatabase.class);
+    private final PocketMerge pockets = mock(PocketMerge.class);
     private final List<String> keys = new ArrayList<>();
     private final List<String> told = new ArrayList<>();
     /** 23:59 in Berlin. */
@@ -68,6 +69,7 @@ class MoneyEarningsTest {
     @BeforeEach
     void answers() {
         when(this.money.isAvailable()).thenReturn(true);
+        when(this.pockets.merge(any(UUID.class))).thenReturn(CompletableFuture.completedFuture(null));
         when(this.money.of(any(UUID.class))).thenReturn(this.money);
         when(this.money.open(any(), anyString())).thenReturn(CompletableFuture.completedFuture(null));
         when(this.money.remember(any())).thenReturn(CompletableFuture.completedFuture(null));
@@ -86,7 +88,12 @@ class MoneyEarningsTest {
     private MoneyEarnings earnings(MoneySettings settings) {
         when(this.money.getSettings()).thenReturn(settings);
         return new MoneyEarnings(
-                this.money, this.database, "one", this.clock, (player, key, values) -> this.told.add(key));
+                this.money,
+                this.database,
+                this.pockets,
+                "one",
+                this.clock,
+                (player, key, values) -> this.told.add(key));
     }
 
     @Test

@@ -25,13 +25,10 @@ package de.datenente.cyberente.money;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import de.datenente.cyberente.modes.PlayMode;
 import org.junit.jupiter.api.Test;
 
 /** These keys are in the database of every server: another one would hide the money of everybody. */
 class MoneyScopesTest {
-
-    private static final PlayMode LUCKY = new PlayMode("lucky_block");
 
     private final MoneyScopes scopes = new MoneyScopes("server:one", "group:bank");
 
@@ -41,15 +38,13 @@ class MoneyScopesTest {
     }
 
     @Test
-    void everyModeHasAPurseOfItsOwn() {
-        assertEquals(new Purse("money_wallets", "server:one"), this.scopes.purse(PlayMode.MAIN, true));
-        assertEquals(new Purse("money_wallets", "server:one/lucky_block"), this.scopes.purse(LUCKY, true));
+    void allModesShareThePurseOfTheServer() {
+        assertEquals(new Purse("money_wallets", "server:one"), this.scopes.purse(true));
+        assertEquals(this.scopes.account(), this.scopes.purse(false));
     }
 
     @Test
-    void withoutABankOnlyTheMoneyOfTheMainModeIsInTheAccount() {
-        assertEquals(this.scopes.account(), this.scopes.purse(PlayMode.MAIN, false));
-        // The same as with a bank: switching it on or off changes nothing there
-        assertEquals(this.scopes.purse(LUCKY, true), this.scopes.purse(LUCKY, false));
+    void theOldPursesOfTheModesAreFound() {
+        assertEquals("server:one/", this.scopes.oldPurses());
     }
 }

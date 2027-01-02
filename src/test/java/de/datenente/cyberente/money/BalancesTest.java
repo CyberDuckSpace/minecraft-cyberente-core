@@ -96,16 +96,6 @@ class BalancesTest {
     }
 
     @Test
-    void theMoneyOfTheModeThePlayerIsInCounts() {
-        MoneyService lucky = mock();
-        when(this.money.of(PLAYER)).thenReturn(lucky);
-        when(lucky.balance(PLAYER)).thenReturn(CompletableFuture.completedFuture(5L));
-        this.balances.read(PLAYER);
-        assertEquals("5 Space Coins", this.balances.text(PLAYER));
-        verify(this.money, never()).balance(any());
-    }
-
-    @Test
     void withoutMoneyThereIsNothing() {
         Balances none = new Balances(Optional::empty);
         none.read(PLAYER);

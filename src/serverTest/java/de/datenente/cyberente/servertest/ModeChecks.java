@@ -41,7 +41,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.TimeUnit;
 import net.milkbowl.vault.economy.Economy;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -60,7 +59,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 import org.jspecify.annotations.Nullable;
 
-/** Two modes on one server: inventories and purses are apart, and what begins in one mode ends there. */
+/** Two modes on one server: the inventories are apart, the money is the same. */
 final class ModeChecks implements Listener {
 
     private static final String ID = "servertest_mode";
@@ -109,14 +108,15 @@ final class ModeChecks implements Listener {
                 isTrue(this.modes.of(this.home).isMain(), "the main world is in it");
             });
             if (this.mode == null) return;
-            this.test.check("modes: inventory and money are apart, start money comes once", this::keepsApart);
+            this.test.check(
+                    "modes: the inventory is apart, the money the same, start money comes once", this::keepsApart);
             this.test.check("modes: a key books once in all of them", this::booksAKeyOnce);
-            this.test.check("modes: money and items from before are in the main mode", this::keepsWhatWasThere);
+            this.test.check("modes: money and items from before are there in every mode", this::keepsWhatWasThere);
             this.test.check("modes: nobody uses items of the mode he left", this::locksOldItems);
-            this.test.check("modes: a payment ends in the mode it began in", this::paysWhereItBegan);
+            this.test.check("modes: a payment arrives in whichever mode both are", this::paysEverywhere);
             this.test.check("modes: an item of a player who left the mode goes back to the account", this::takesItBack);
-            this.test.check("modes: an item is only paid in its mode", this::paysItemsInTheirMode);
-            this.test.check("modes: the top list and Vault count each for itself", this::countsForItself);
+            this.test.check("modes: an item is paid in every mode", this::paysItemsEverywhere);
+            this.test.check("modes: the top list and Vault show the one purse", this::countsOnce);
             new ModeBankChecks(this.test, this.core, this.database, this.mode, this.home, this.away).run();
         } finally {
             HandlerList.unregisterAll((Listener) this);
@@ -163,17 +163,16 @@ final class ModeChecks implements Listener {
             isTrue(count(player, Material.DIAMOND) == 0, "took the items along");
             MoneyService there = this.money.of(player.id());
             isTrue(there.mode().equals(this.mode), "money of " + there.mode());
-            // He had his start money
-            is(0, balance(there, player));
+            is(start + 500, balance(there, player));
             await(there.deposit(player.id(), 30, "test"));
             give(player, ItemStack.of(Material.DIRT, 3));
-            is(start + 500, balance(this.money, player));
+            is(start + 530, balance(this.money, player));
 
             go(player, this.home);
             isTrue(count(player, Material.DIAMOND) == 5 && count(player, Material.DIRT) == 0, "other items at home");
             go(player, this.away);
             isTrue(count(player, Material.DIRT) == 3, "the items there are gone");
-            is(30, balance(this.money.of(player.id()), player));
+            is(start + 530, balance(this.money.of(player.id()), player));
             is(2, log("receiver = '" + player.id() + "' AND reason IN ('start', 'daily')"));
         }
     }
@@ -212,7 +211,7 @@ final class ModeChecks implements Listener {
         Booking again = await(there.deposit(anna, 7, "test", key));
         isTrue(again.status() == Booking.Status.ALREADY_BOOKED, "in the other mode: " + again.status());
         is(7, await(this.money.balance(anna)));
-        is(0, await(there.balance(anna)));
+        is(7, await(there.balance(anna)));
     }
 
     /** Rows as the version before wrote them: without a mode. */
@@ -227,31 +226,22 @@ final class ModeChecks implements Listener {
                     + player.id() + "'");
             is(1234, balance(this.money, player));
             go(player, this.away);
-            isTrue(balance(this.money.of(player.id()), player) < 1234, "the old money is here, too");
-            hold(player, coin(number));
-            click(player);
-            TimeUnit.MILLISECONDS.sleep(500);
-            isTrue(heldCoin(player) != null, "paid in the wrong mode");
-            go(player, this.home);
+            is(1234, balance(this.money.of(player.id()), player));
             hold(player, coin(number));
             click(player);
             eventually(() -> balance(this.money, player) == 1304, "the old item was not paid");
         }
     }
 
-    private void paysWhereItBegan() throws Exception {
+    private void paysEverywhere() throws Exception {
         try (TestPlayer payer = TestPlayer.joined(this.test, "ModePayer");
                 TestPlayer receiver = TestPlayer.joined(this.test, "ModeReceiver")) {
             settled(payer);
             settled(receiver);
-            // The receiver is already elsewhere
             go(receiver, this.away);
-            settled(receiver);
             await(this.money.deposit(payer.id(), 300, "test"));
-            long payerThere = balance(this.money.in(this.mode), payer);
-            long receiverThere = balance(this.money.of(receiver.id()), receiver);
-            long receiverMain = balance(this.money, receiver);
-            long payerMain = balance(this.money, payer);
+            long payerHas = balance(this.money, payer);
+            long receiverHas = balance(this.money, receiver);
             try (AccountLock lock = new AccountLock(this.core, payer.id())) {
                 payer.act(() ->
                         this.command.execute(payer.player(), "coins", new String[] {"pay", "ModeReceiver", "120"}));
@@ -259,12 +249,9 @@ final class ModeChecks implements Listener {
                 is(0, log("payer = '" + payer.id() + "' AND reason = 'pay'"));
             }
             eventually(() -> log("payer = '" + payer.id() + "' AND reason = 'pay'") == 1, "not paid");
-            is(payerMain - 120, balance(this.money, payer));
-            is(receiverMain + 120, balance(this.money, receiver));
-            is(receiverThere, balance(this.money.in(this.mode), receiver));
-            settled(payer);
-            isTrue(balance(this.money.in(this.mode), payer) >= payerThere, "paid with the wrong money");
-            is(1, log("payer = '" + payer.id() + "' AND reason = 'pay' AND playMode IS NULL"));
+            is(payerHas - 120, balance(this.money.in(this.mode), payer));
+            is(receiverHas + 120, balance(this.money.in(this.mode), receiver));
+            is(receiverHas + 120, balance(this.money, receiver));
         }
     }
 
@@ -284,51 +271,44 @@ final class ModeChecks implements Listener {
         }
     }
 
-    private void paysItemsInTheirMode() throws Exception {
+    private void paysItemsEverywhere() throws Exception {
         try (TestPlayer player = TestPlayer.joined(this.test, "ModeItem")) {
             settled(player);
             go(player, this.away);
-            settled(player);
-            MoneyService there = this.money.of(player.id());
-            long before = balance(there, player);
+            long before = balance(this.money, player);
             hold(player, await(this.coins.issue(25, "test")));
             click(player);
-            TimeUnit.MILLISECONDS.sleep(500);
-            isTrue(heldCoin(player) != null, "an item of the main mode is gone");
-            is(before, balance(there, player));
-
+            eventually(() -> balance(this.money, player) == before + 25, "an item of the main mode was not paid");
+            eventually(() -> heldCoin(player) == null, "the item is still there");
             hold(player, await(this.coins.in(this.mode).issue(35, "test")));
             click(player);
-            eventually(() -> balance(there, player) == before + 35, "the own item was not paid");
-            eventually(() -> heldCoin(player) == null, "the item is still there");
-
-            // For the main mode, but he is not there
+            eventually(() -> balance(this.money, player) == before + 60, "the item of the mode was not paid");
+            // For the inventory of the main mode, but he is not there
             isTrue(
                     await(this.coins.give(player.player(), 10, "test")) == CoinItems.Outcome.ACCOUNT,
-                    "got an item he cannot use");
+                    "got an item into the wrong inventory");
             isTrue(
                     await(this.coins.in(this.mode).give(player.player(), 10, "test")) == CoinItems.Outcome.ITEM,
-                    "no item of his mode");
+                    "no item in this mode");
         }
     }
 
-    private void countsForItself() throws Exception {
+    private void countsOnce() throws Exception {
         try (TestPlayer player = TestPlayer.joined(this.test, "ModeTop")) {
             settled(player);
             go(player, this.away);
-            settled(player);
-            await(this.money.set(player.id(), 7_000, "test"));
             await(this.money.of(player.id()).set(player.id(), 9_000, "test"));
-            is(7_000, top(this.money, player.id()));
+            is(9_000, top(this.money, player.id()));
             is(9_000, top(this.money.in(this.mode), player.id()));
             Economy vault = Bukkit.getServicesManager().load(Economy.class);
             is(9_000, player.act(() -> (long) vault.getBalance(player.player())));
-            is(7_000, player.act(() -> (long) vault.getBalance(player.player(), this.home.getName())));
+            is(9_000, player.act(() -> (long) vault.getBalance(player.player(), this.home.getName())));
             isTrue(player.act(() -> vault.withdrawPlayer(player.player(), 1_000).transactionSuccess()), "refused");
-            is(8_000, balance(this.money.in(this.mode), player));
-            is(7_000, balance(this.money, player));
+            is(8_000, player.act(() -> (long) vault.getBalance(player.player(), this.home.getName())));
+            is(8_000, balance(this.money, player));
         }
     }
+
     // endregion
 
     // region Helpers

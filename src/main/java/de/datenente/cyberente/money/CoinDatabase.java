@@ -62,8 +62,8 @@ final class CoinDatabase {
         return new MoneyLog(this.server, mode);
     }
 
-    private Purse purse(PlayMode mode) {
-        return this.scopes.purse(mode, this.bank);
+    private Purse purse() {
+        return this.scopes.purse(this.bank);
     }
 
     /** Takes the money, if somebody pays, and writes the item down. Hand it out only afterwards. */
@@ -80,7 +80,7 @@ final class CoinDatabase {
             return new Booking(
                     isOurs ? Booking.Status.BOOKED : Booking.Status.ALREADY_BOOKED, this.balance(session, issue), null);
         }
-        if (issue.payer() != null) purse(issue.mode()).move(session, issue.payer(), -issue.amount());
+        if (issue.payer() != null) purse().move(session, issue.payer(), -issue.amount());
         session.createNativeMutationQuery(
                         "INSERT INTO money_coins (coinNumber, amount, reason, server, playMode, created, owner)"
                                 + " VALUES (:number, :amount, :reason, :server, :mode, :created, :owner)")
@@ -96,7 +96,7 @@ final class CoinDatabase {
     }
 
     private @Nullable Balance balance(Session session, CoinIssue issue) {
-        return issue.payer() == null ? null : purse(issue.mode()).find(session, issue.payer());
+        return issue.payer() == null ? null : purse().find(session, issue.payer());
     }
 
     /** The owner has the item, so the money does not go back any more. */
@@ -128,27 +128,18 @@ final class CoinDatabase {
                         .toList());
     }
 
-    /**
-     * Pays an item in, at most once on all servers; the money goes to the mode it is from.
-     *
-     * @param where only an item of this mode is paid, {@code null} for any
-     */
-    CompletableFuture<Redemption> redeem(UUID player, UUID number, String reason, @Nullable PlayMode where) {
+    /** Pays an item in, at most once on all servers, wherever it is from. */
+    CompletableFuture<Redemption> redeem(UUID player, UUID number, String reason) {
         return this.transactions.run(
                 "pay in a coin item for " + player,
-                session -> this.redeem(session, player, number, reason, where),
-                full -> new Redemption(Redemption.Status.ACCOUNT_FULL, 0, PlayMode.MAIN, null));
+                session -> this.redeem(session, player, number, reason),
+                full -> new Redemption(Redemption.Status.ACCOUNT_FULL, 0, null));
     }
 
-    private Redemption redeem(Session session, UUID player, UUID number, String reason, @Nullable PlayMode where) {
-        // A row from before has no mode, that is the main one
-        String main = PlayMode.MAIN.id();
+    private Redemption redeem(Session session, UUID player, UUID number, String reason) {
         boolean isFirst = session.createNativeMutationQuery(
                                 "UPDATE money_coins SET redeemed = :now, redeemedBy = :player, redeemedOn = :server"
-                                        + " WHERE coinNumber = :number AND redeemed IS NULL"
-                                        + " AND COALESCE(playMode, :main) = COALESCE(:mode, playMode, :main)")
-                        .setParameter("main", main)
-                        .setParameter("mode", where == null ? null : where.id(), String.class)
+                                        + " WHERE coinNumber = :number AND redeemed IS NULL")
                         .setParameter("now", Instant.now())
                         .setParameter("player", player.toString())
                         .setParameter("server", this.server)
@@ -156,26 +147,22 @@ final class CoinDatabase {
                         .executeUpdate()
                 > 0;
         SQLCoinItem coin = session.find(SQLCoinItem.class, number.toString());
-        if (coin == null) return new Redemption(Redemption.Status.UNKNOWN, 0, PlayMode.MAIN, null);
+        if (coin == null) return new Redemption(Redemption.Status.UNKNOWN, 0, null);
         long amount = coin.getAmount();
-        PlayMode mode = PlayMode.ofStored(coin.getPlayMode());
-        if (!isFirst && coin.getRedeemed() == null) {
-            return new Redemption(Redemption.Status.OTHER_MODE, amount, mode, null);
-        }
         if (!isFirst) {
             boolean isOwn = player.toString().equals(coin.getRedeemedBy());
-            return new Redemption(isOwn ? Redemption.Status.ALREADY_YOURS : Redemption.Status.COPY, amount, mode, null);
+            return new Redemption(isOwn ? Redemption.Status.ALREADY_YOURS : Redemption.Status.COPY, amount, null);
         }
         String key = REDEEM_KEY + number;
-        MoneyLog log = log(mode);
+        MoneyLog log = log(PlayMode.ofStored(coin.getPlayMode()));
         if (!log.add(session, null, player.toString(), amount, reason, key)) {
             throw new IllegalStateException("Coin item " + number + " is in the log, but was not paid in");
         }
-        Purse purse = purse(mode);
+        Purse purse = purse();
         purse.move(session, player, amount);
         Balance balance = purse.find(session, player);
         log.booked(session, key, null, balance);
-        return new Redemption(Redemption.Status.PAID, amount, mode, balance);
+        return new Redemption(Redemption.Status.PAID, amount, balance);
     }
 
     private static @Nullable String text(@Nullable UUID player) {

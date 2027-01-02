@@ -47,7 +47,7 @@ import org.bukkit.World;
 import org.bukkit.event.HandlerList;
 import org.bukkit.event.player.PlayerJoinEvent;
 
-/** One bank for two modes on two servers, and money that comes by itself only once for all modes of a server. */
+/** One purse for two modes on each of two servers, one bank for both, and money that comes by itself only once. */
 final class ModeBankChecks {
 
     private static final int BOOKINGS = 600;
@@ -80,14 +80,12 @@ final class ModeBankChecks {
 
     void run() {
         this.test.check("modes: the bank is the same in all, also on another server", this::shareTheBank);
-        this.test.check("modes: the top list has each purse and the bank once", this::countsNobodyTwice);
-        this.test.check("modes: parallel moves of two modes on two servers keep the sum", this::keepTheSum);
+        this.test.check("modes: the top list has the purse and the bank once", this::countsNobodyTwice);
+        this.test.check("modes: parallel moves in two modes on two servers keep the sum", this::keepTheSum);
         // As if it were the server the players are on
         Bukkit.getPluginManager().registerEvents(this.one, this.test);
         try {
-            this.test.check("modes: who changes the mode while he pays in has lost nothing", this::leavesWhilePayingIn);
-            this.test.check(
-                    "modes: who changes the mode while he withdraws has it there", this::leavesWhileWithdrawing);
+            this.test.check("modes: who changes the mode during a move has lost nothing", this::leavesMeanwhile);
             this.test.check("modes: who leaves the server during a move has lost nothing", this::quitsMeanwhile);
             this.test.check("modes: start money and daily reward come once for all", this::rewardsOnce);
             this.test.check("modes: start money from before the modes counts", this::knowsOldRewards);
@@ -110,21 +108,18 @@ final class ModeBankChecks {
         is(560, await(this.there.onBank(anna)));
         Booking got = await(this.there.fromBank(anna, 200));
         is(360, got.payer().amount());
-        is(200, got.receiver().amount());
+        is(240, got.receiver().amount());
         await(thereOnTwo.fromBank(anna, 360));
         isTrue(!await(this.main.fromBank(anna, 1)).isDone(), "more than there was");
-        is(40, await(this.main.balance(anna)));
-        is(200, await(this.there.balance(anna)));
+        is(240, await(this.main.balance(anna)));
+        is(240, await(this.there.balance(anna)));
         is(360, await(thereOnTwo.balance(anna)));
-        is(0, await(this.two.getService().balance(anna)));
+        is(360, await(this.two.getService().balance(anna)));
         is(1, log("payer = '" + anna + "' AND reason = 'bank deposit' AND playMode IS NULL"));
         is(2, log("payer = '" + anna + "' AND reason = 'bank withdraw' AND playMode = '" + this.mode.id() + "'"));
         is(1, number("SELECT COUNT(*) FROM money_accounts WHERE playerUuid = '" + anna + "'"));
         is(0, number("SELECT COUNT(*) FROM money_accounts WHERE scope LIKE '%/%'"));
-        is(
-                1,
-                number("SELECT COUNT(*) FROM money_wallets WHERE playerUuid = '" + anna + "' AND scope = 'server:one/"
-                        + this.mode.id() + "' AND balance = 200"));
+        is(0, number("SELECT COUNT(*) FROM money_wallets WHERE playerUuid = '" + anna + "' AND scope LIKE '%/%'"));
     }
 
     private void countsNobodyTwice() throws Exception {
@@ -135,11 +130,11 @@ final class ModeBankChecks {
         await(this.main.toBank(anna, 700));
         await(this.there.deposit(anna, 20, "test"));
         await(this.two.getService().in(this.mode).deposit(anna, 5, "test"));
-        is(1_000, onceInTheTop(this.main, anna));
-        is(720, onceInTheTop(this.there, anna));
-        is(700, onceInTheTop(this.two.getService(), anna));
+        is(1_020, onceInTheTop(this.main, anna));
+        is(1_020, onceInTheTop(this.there, anna));
+        is(705, onceInTheTop(this.two.getService(), anna));
         is(705, onceInTheTop(this.two.getService().in(this.mode), anna));
-        // Only on the bank and never in this mode
+        // Only on the bank
         UUID ben = UUID.randomUUID();
         await(this.main.open(ben, "ModeSaver"));
         await(this.main.deposit(ben, 30, "test"));
@@ -158,11 +153,11 @@ final class ModeBankChecks {
     private void keepTheSum() throws Exception {
         UUID anna = UUID.randomUUID();
         MoneyService otherServer = this.two.getService();
-        List<MoneyService> purses = List.of(this.main, this.there, otherServer, otherServer.in(this.mode));
-        for (MoneyService purse : purses) await(purse.deposit(anna, 200, "test"));
+        List<MoneyService> modes = List.of(this.main, this.there, otherServer, otherServer.in(this.mode));
+        for (MoneyService purse : modes) await(purse.deposit(anna, 200, "test"));
         List<CompletableFuture<Booking>> bookings = new ArrayList<>();
         for (int i = 0; i < BOOKINGS; i++) {
-            MoneyService purse = purses.get(i % purses.size());
+            MoneyService purse = modes.get(i % modes.size());
             long amount = ThreadLocalRandom.current().nextLong(1, 200);
             boolean toBank = ThreadLocalRandom.current().nextBoolean();
             bookings.add(toBank ? purse.toBank(anna, amount) : purse.fromBank(anna, amount));
@@ -174,7 +169,7 @@ final class ModeBankChecks {
         isTrue(booked > 0, "nothing was moved");
         long sum = await(this.main.onBank(anna));
         isTrue(sum >= 0, "bank " + sum);
-        for (MoneyService purse : purses) {
+        for (MoneyService purse : List.of(this.main, otherServer)) {
             long balance = await(purse.balance(anna));
             isTrue(balance >= 0, "balance " + balance);
             sum += balance;
@@ -185,52 +180,26 @@ final class ModeBankChecks {
     // endregion
 
     // region Changes during a move
-    private void leavesWhilePayingIn() throws Exception {
-        try (TestPlayer player = joined("ModeLeavesIn")) {
+    private void leavesMeanwhile() throws Exception {
+        try (TestPlayer player = joined("ModeLeaves")) {
             long before = balance(this.main, player);
-            CompletableFuture<Booking> move;
+            CompletableFuture<Booking> in;
+            CompletableFuture<Booking> out;
             try (AccountLock lock = new AccountLock(this.core, player.id())) {
-                move = this.main.of(player.id()).toBank(player.id(), 30);
+                in = this.main.of(player.id()).toBank(player.id(), 30);
                 go(player, this.away);
-                isTrue(!move.isDone(), "did not wait");
+                isTrue(!in.isDone(), "did not wait");
             }
-            isTrue(await(move).status() == Booking.Status.BOOKED, "not booked");
-            is(before - 30, balance(this.main, player));
-            is(0, balance(this.there, player));
-            is(30, await(this.there.onBank(player.id())));
-            // What he wanted: the same money in the other mode
-            await(this.main.of(player.id()).fromBank(player.id(), 30));
-            is(30, balance(this.there, player));
+            isTrue(await(in).status() == Booking.Status.BOOKED, "not booked");
+            is(before - 30, balance(this.there, player));
+            try (AccountLock lock = new AccountLock(this.core, player.id())) {
+                out = this.main.of(player.id()).fromBank(player.id(), 30);
+                go(player, this.home);
+                isTrue(!out.isDone(), "did not wait");
+            }
+            isTrue(await(out).status() == Booking.Status.BOOKED, "not booked");
+            is(before, balance(this.main, player));
             is(0, await(this.main.onBank(player.id())));
-        }
-    }
-
-    private void leavesWhileWithdrawing() throws Exception {
-        try (TestPlayer player = joined("ModeLeavesOut")) {
-            long before = balance(this.main, player);
-            await(this.main.toBank(player.id(), 50));
-            List<CompletableFuture<Booking>> moves = new ArrayList<>();
-            try (AccountLock lock = new AccountLock(this.core, player.id())) {
-                moves.add(this.main.of(player.id()).fromBank(player.id(), 30));
-                go(player, this.away);
-                // The bank has enough for one of them only
-                MoneyService now = this.main.of(player.id());
-                isTrue(now.mode().equals(this.mode), "still in " + now.mode());
-                moves.add(now.fromBank(player.id(), 30));
-                moves.add(now.fromBank(player.id(), 30));
-                for (CompletableFuture<Booking> move : moves) isTrue(!move.isDone(), "did not wait");
-            }
-            int booked = 0;
-            for (CompletableFuture<Booking> move : moves) {
-                if (await(move).status() == Booking.Status.BOOKED) booked++;
-            }
-            is(1, booked);
-            is(20, await(this.main.onBank(player.id())));
-            long inMain = balance(this.main, player);
-            long inMode = balance(this.there, player);
-            is(before - 20, inMain + inMode);
-            boolean wasFirst = await(moves.getFirst()).isDone();
-            is(wasFirst ? 0 : 30, inMode);
         }
     }
 
@@ -238,13 +207,14 @@ final class ModeBankChecks {
         try (TestPlayer player = joined("ModeQuits")) {
             go(player, this.away);
             await(this.there.deposit(player.id(), 40, "test"));
+            long before = balance(this.there, player);
             CompletableFuture<Booking> move;
             try (AccountLock lock = new AccountLock(this.core, player.id())) {
                 move = this.main.of(player.id()).toBank(player.id(), 40);
                 player.quit();
             }
             isTrue(await(move).status() == Booking.Status.BOOKED, "not booked");
-            is(0, balance(this.there, player));
+            is(before - 40, balance(this.main, player));
             is(40, await(this.two.getService().onBank(player.id())));
             is(
                     1,
@@ -265,7 +235,6 @@ final class ModeBankChecks {
             go(player, this.away);
             go(player, this.home);
             is(once(), balance(this.main, player));
-            is(0, balance(this.there, player));
 
             // He comes to the other server in the mode, and changes it while that one greets him
             go(player, this.away);
@@ -283,12 +252,12 @@ final class ModeBankChecks {
             eventually(() -> log(rewards) == 2, "no start money on the other server");
             flush(player.id());
             is(2, log(rewards));
-            is(once(), balance(other, player) + balance(other.in(this.mode), player));
-            is(once(), balance(this.main, player) + balance(this.there, player));
+            is(once(), balance(other, player));
+            is(once(), balance(this.main, player));
         }
     }
 
-    /** The first greeting of a player who is in the mode goes there; who had it from an older version gets nothing. */
+    /** A player who is in the mode is greeted like all others; who had it from an older version gets nothing. */
     private void knowsOldRewards() throws Exception {
         MoneyService other = this.two.getService();
         try (TestPlayer fresh = joined("ModeFresh");
@@ -303,9 +272,7 @@ final class ModeBankChecks {
             int daily = other.getSettings().dailyReward();
             eventually(() -> balance(other.in(this.mode), old) == daily, "no daily reward");
             flush(old.id());
-            is(daily, balance(other.in(this.mode), old));
-            is(0, balance(other, fresh));
-            is(0, balance(other, old));
+            is(daily, balance(other, old));
         }
     }
 

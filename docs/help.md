@@ -59,14 +59,13 @@ Die Art der Menüs gilt auf diesem Server, mit `settings` in einer Gruppe von `n
 **Bank**
 
 - `/bank` oder ein Klick auf die Bank-Figur.
+- In allen Welten und Spielen eines Servers hast du dieselben Coins.
 - Jeder Server hat eigenes Geld: auf dem einen einzahlen, auf dem anderen abheben.
 
 **Geld als Item**
 
 - `/coins withdraw` macht aus Geld ein Item, zum Weitergeben oder Aufheben.
 - Rechtsklick zahlt es wieder ein, aber nur einmal. Kopien sind nichts wert.
-
-Jeder Spielmodus hat eine eigene Tasche, die Bank ist für alle dieselbe. Münzen gelten nur in dem Modus, aus dem sie sind.
 
 ## 🌐 Server wechseln – `/cyberente help server` (oder `netzwerk`)
 

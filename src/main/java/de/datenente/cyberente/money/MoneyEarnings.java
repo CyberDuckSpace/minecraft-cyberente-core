@@ -38,8 +38,7 @@ import java.util.stream.Collectors;
  * fixed key per player (and day), the minutes of playtime are in the database. So a restart never pays twice, and
  * a second server only if each has its own money ({@link MoneySettings#bank()}).
  *
- * <p>All modes of a server count together, because they have the same bank: it is paid once, into the purse of the mode the
- * player is in then.
+ * <p>All modes of a server count together: it is paid once.
  */
 final class MoneyEarnings {
 
@@ -49,10 +48,10 @@ final class MoneyEarnings {
         void send(UUID player, String messageKey, Object... values);
     }
 
-    /** Of the main mode, leads to the others. */
     private final MoneyService money;
 
     private final MoneyDatabase database;
+    private final PocketMerge pockets;
     private final MoneySettings settings;
     /** Its zone decides when a day begins. */
     private final Clock clock;
@@ -66,9 +65,16 @@ final class MoneyEarnings {
     private final Map<UUID, LocalDate> settled = new ConcurrentHashMap<>();
 
     /** @param server name of this server */
-    MoneyEarnings(MoneyService money, MoneyDatabase database, String server, Clock clock, Notice notice) {
+    MoneyEarnings(
+            MoneyService money,
+            MoneyDatabase database,
+            PocketMerge pockets,
+            String server,
+            Clock clock,
+            Notice notice) {
         this.money = money;
         this.database = database;
+        this.pockets = pockets;
         this.settings = money.getSettings();
         this.keyPrefix = this.settings.bank() ? server + ":" : "";
         this.clock = clock;
@@ -76,13 +82,15 @@ final class MoneyEarnings {
     }
 
     /**
-     * For a player who came to this server or to another mode: opens account and purse, and pays starting balance and daily
-     * reward if they are due. If he leaves the mode meanwhile, he has the money in the one he came to.
+     * For a player who came to this server: adds what he had in the modes, opens account and purse, and pays starting balance
+     * and daily reward if they are due.
      */
     CompletableFuture<Void> greet(UUID player, String name) {
         LocalDate today = LocalDate.now(this.clock);
         MoneyService purse = this.money.of(player);
-        return purse.open(player, name)
+        return this.pockets
+                .merge(player)
+                .thenCompose(merged -> purse.open(player, name))
                 .thenCompose(opened -> today.equals(this.settled.get(player))
                         ? CompletableFuture.completedFuture(null)
                         : this.payWhatIsDue(purse, player, today))

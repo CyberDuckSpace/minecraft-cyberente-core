@@ -39,7 +39,6 @@ import de.datenente.cyberente.menu.MenuAnswers;
 import de.datenente.cyberente.menu.Menus;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.modes.PlayMode;
-import de.datenente.cyberente.modes.PlayModes;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import java.util.List;
 import java.util.UUID;
@@ -52,14 +51,13 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
-/** A player who changes the mode while the bank is open or still books. */
+/** The bank works the same in every mode; the mode is only noted in the log. */
 class BankMenuTest {
 
     private static final UUID ANNA = new UUID(0, 1);
     private static final PlayMode LUCKY = new PlayMode("lucky_block");
     private static final int WITHDRAW_ALL = 3;
 
-    private final PlayModes modes = mock(PlayModes.class);
     private final Menus menus = mock(Menus.class);
     private final Player player = mock(Player.class);
     private final MoneyService main = purse(PlayMode.MAIN, 40);
@@ -88,18 +86,13 @@ class BankMenuTest {
                 .when(scheduler)
                 .runOn(any(), any(), any());
         when(this.player.getUniqueId()).thenReturn(ANNA);
-        when(this.modes.isSplit()).thenReturn(true);
-        when(this.modes.name(PlayMode.MAIN)).thenReturn("Space");
-        when(this.modes.name(LUCKY)).thenReturn("Lucky Block");
         Messages messages = Messages.bundled(Logger.getLogger(BankMenuTest.class.getName()));
-        this.menu = new BankMenu(this.main, this.modes, scheduler, this.menus, mock(HistoryMenu.class), null, messages);
+        this.menu = new BankMenu(this.main, scheduler, this.menus, mock(HistoryMenu.class), null, messages);
         isIn(this.main);
     }
 
     private void isIn(MoneyService money) {
-        PlayMode mode = money.mode();
         when(this.main.of(this.player)).thenReturn(money);
-        when(this.modes.of(this.player)).thenReturn(mode);
     }
 
     private static Booking booked() {
@@ -121,50 +114,25 @@ class BankMenuTest {
     }
 
     @Test
-    void saysOfWhichModeThePurseIs() {
-        isIn(this.lucky);
+    void showsPurseAndBank() {
         this.menu.open(this.player);
-        assertEquals(List.of("Dabei in Lucky Block: 7 Coins", "Auf der Bank: 500 Coins"), texts());
+        assertEquals(List.of("Dabei auf diesem Server: 40 Coins", "Auf der Bank: 500 Coins"), texts());
     }
 
     @Test
-    void whoChangesTheModeDuringABookingIsToldWhereTheMoneyIs() {
-        CompletableFuture<Booking> answer = new CompletableFuture<>();
-        when(this.main.fromBank(ANNA, 20)).thenReturn(answer);
-        CompletableFuture<Component> text = this.menu.book(this.player, BankMenu.Move.WITHDRAW, 20);
-        isIn(this.lucky);
-        answer.complete(booked());
-        assertEquals("\u2212 20 Coins abgehoben. Das gilt für die Tasche in Space.", plain(text.join()));
-    }
-
-    @Test
-    void whoStaysIsNotToldMore() {
+    void saysWhatWasMoved() {
         when(this.main.toBank(ANNA, 20)).thenReturn(CompletableFuture.completedFuture(booked()));
         CompletableFuture<Component> text = this.menu.book(this.player, BankMenu.Move.DEPOSIT, 20);
         assertEquals("+ 20 Coins eingezahlt.", plain(text.join()));
     }
 
     @Test
-    void everythingIsReadAndBookedInOneMode() {
-        CompletableFuture<Long> balance = new CompletableFuture<>();
-        when(this.main.balance(ANNA)).thenReturn(balance);
-        when(this.main.toBank(ANNA, 40)).thenReturn(CompletableFuture.completedFuture(booked()));
-        CompletableFuture<Component> text = this.menu.bookAll(this.player, BankMenu.Move.DEPOSIT);
+    void theLogNamesTheModeThePlayerIsIn() {
         isIn(this.lucky);
-        balance.complete(40L);
-        text.join();
-        verify(this.main).toBank(ANNA, 40);
-        verify(this.lucky, never()).toBank(any(), anyLong());
-    }
-
-    @Test
-    void anOpenMenuStaysWithItsMode() {
+        when(this.lucky.fromBank(ANNA, 500)).thenReturn(CompletableFuture.completedFuture(booked()));
         this.menu.open(this.player);
-        isIn(this.lucky);
-        when(this.main.fromBank(ANNA, 500)).thenReturn(CompletableFuture.completedFuture(booked()));
         this.shown().buttons().get(WITHDRAW_ALL).onClick().accept(this.player, MenuAnswers.NONE);
-        verify(this.main).fromBank(ANNA, 500);
-        verify(this.lucky, never()).fromBank(any(), anyLong());
-        assertEquals("Dabei in Space: 40 Coins", texts().get(1));
+        verify(this.lucky).fromBank(ANNA, 500);
+        verify(this.main, never()).fromBank(any(), anyLong());
     }
 }

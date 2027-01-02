@@ -1,8 +1,7 @@
 # Geld
 
 Eine Währung für alle Server, die dieselbe Datenbank benutzen, auf Wunsch mit eigenem Geld je Server und einer
-gemeinsamen [Bank](#bank). In jedem [Spielmodus](modes.md) hat man eine eigene Tasche, die Bank ist für alle
-Modi dieselbe. Es gibt nur ganze Beträge, niemand kommt unter 0. Jede
+gemeinsamen [Bank](#bank). In allen [Spielmodi](modes.md) eines Servers hat man dieselbe Tasche. Es gibt nur ganze Beträge, niemand kommt unter 0. Jede
 Buchung steht im Protokoll.
 
 ## Einstellungen
@@ -60,8 +59,7 @@ Namen. Abschalten oder für eine andere Währung einschalten: `symbol` in den [E
 
 Mit `"bank": true` hat jeder Spieler auf jedem Server eigenes Geld. Die Bank teilen alle Server, die `bank` in derselben
 Gruppe von `network.server.sync` haben (Standard: alle): auf dem einen einzahlen, auf dem anderen abheben. Das Geld auf dem
-Server (Datenart `wallet`) gehört dem Server, mit `wallet` in einer Gruppe allen Servern der Gruppe (ADR-074). Genauso verbindet die Bank
-die [Spielmodi](modes.md) eines Servers: in einem einzahlen, im anderen abheben.
+Server (Datenart `wallet`) gehört dem Server, mit `wallet` in einer Gruppe allen Servern der Gruppe (ADR-074).
 
 - **Zugang:** `/bank` oder ein Klick auf einen Bank-NPC öffnet das Menü. Aufstellen: [`/npc create bank`](npc.md).
 - **Einschalten:** auf allen Servern zusammen. Das bisherige Geld liegt danach auf der Bank, Startgeld und tägliche Belohnung
@@ -71,11 +69,10 @@ die [Spielmodi](modes.md) eines Servers: in einem einzahlen, im anderen abheben.
 - **Umstieg auf ADR-074:** Die Tabellen von vorher bleiben als `old_money_accounts` und `old_money_wallets`. Der erste Server,
   der mit der neuen Version startet, übernimmt die Konten (Bank) unter den Schlüssel seiner Gruppe `bank`; das Geld auf den
   Servern fängt neu an.
-- **Ausschalten:** Es zählt wieder nur, was auf der Bank liegt. Das Geld der einzelnen Server bleibt gespeichert. Die Taschen in den
-  Spielmodi ändern sich beim Ein- und Ausschalten nicht.
+- **Ausschalten:** Es zählt wieder nur, was auf der Bank liegt. Das Geld der einzelnen Server bleibt gespeichert.
 - `/coins`, `/pay`, Belohnungen und Vault benutzen immer das Geld des Servers, auf dem man ist.
-- **`/coins top`** zählt je Spieler die Bank und die Tasche auf diesem Server in dem [Spielmodus](modes.md), in dem man ist.
-  Taschen auf anderen Servern und in anderen Modi zählen nicht. Haben mehrere Server `wallet` in derselben Gruppe, ist es ein gemeinsames Geld und zählt.
+- **`/coins top`** zählt je Spieler die Bank und die Tasche auf diesem Server.
+  Taschen auf anderen Servern zählen nicht. Haben mehrere Server `wallet` in derselben Gruppe, ist es ein gemeinsames Geld und zählt.
 
 ## Geld als Item
 
@@ -143,7 +140,7 @@ installiert, benutzen auch andere Plugins (Shops, Jobs) dieses Geld. Auf Folia g
   zwei Sekunden. Danach werden sie 10 Sekunden lang sofort abgelehnt. Abgelehnt heißt: nichts gebucht.
 - **Anzeige:** Bucht ein anderer Server, kann der Kontostand bis zu eine Minute alt sein. Ausgeben lässt sich trotzdem nur,
   was da ist.
-- Keine Banken bei Vault. Eine Welt hat das Geld ihres [Spielmodus](modes.md). Nur ein Plugin sollte Geld bei Vault anmelden.
+- Keine Banken bei Vault. Das Geld ist in allen Welten dasselbe. Nur ein Plugin sollte Geld bei Vault anmelden.
 
 ## Protokoll
 

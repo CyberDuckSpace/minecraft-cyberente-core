@@ -41,9 +41,9 @@ import org.hibernate.query.NativeQuery;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Money of one mode and the log in the database all servers share; the accounts are the same for all modes. Every booking is
+ * Money of the players and the log in the database all servers share; purse and account are the same for all modes. Every booking is
  * one transaction: the log entry with its unique key comes first, then one conditional UPDATE per {@link Purse}. The database
- * decides whether there is enough money, never a value read before, so any number of servers and modes can book at the same
+ * decides whether there is enough money, never a value read before, so any number of servers can book at the same
  * time.
  */
 final class MoneyDatabase {
@@ -56,26 +56,23 @@ final class MoneyDatabase {
 
     private final MoneyTransactions transactions;
     private final MoneyLog log;
-    /** What the players have with them in this mode. Without a bank that of the main mode is the account. */
+    /** What the players have with them. Without a bank that is the account. */
     private final Purse purse;
 
-    /** One per player for all modes: the bank, his name and his playtime. */
+    /** One per player: the bank, his name and his playtime. */
     private final Purse account;
-
-    /** Whether the balance of the account belongs to what a player has in this mode. */
-    private final boolean countsAccount;
 
     /**
      * @param server name of this server, for the log
      * @param scopes where the money of this server is
      * @param bank whether each server has its own wallets
+     * @param mode where the money is moved, for the log
      */
     MoneyDatabase(PluginDatabase database, String server, MoneyScopes scopes, boolean bank, PlayMode mode) {
         this.transactions = new MoneyTransactions(database);
         this.log = new MoneyLog(server, mode);
         this.account = scopes.account();
-        this.purse = scopes.purse(mode, bank);
-        this.countsAccount = bank || this.isInAccount();
+        this.purse = scopes.purse(bank);
     }
 
     static Class<?>[] entities() {
@@ -179,7 +176,7 @@ final class MoneyDatabase {
     }
 
     /**
-     * The key was used before, maybe in another mode: then its money is there, and nothing happens here.
+     * The key was used before: nothing happens.
      *
      * @param payerPurse where the money of the payer is, {@code receiverPurse} that of the receiver
      */
@@ -257,18 +254,17 @@ final class MoneyDatabase {
     }
 
     /**
-     * What the players have in this mode, with the bank if there is one. Purses of other modes and servers do not count. Each
+     * What the players have with them, with the bank if there is one. Purses of other servers do not count. Each
      * player has one account, so nobody is listed twice.
      */
     CompletableFuture<List<Account>> top(int limit) {
-        String account = this.countsAccount ? "0 + a.balance" : "0";
         String wallet = this.isInAccount()
                 ? ""
                 : " + COALESCE((SELECT w.balance FROM money_wallets w WHERE w.playerUuid = a.playerUuid"
                         + " AND w.scope = :wallet), 0)";
         return run("load the richest players", session -> {
             NativeQuery<Object[]> query = session.createNativeQuery(
-                            "SELECT a.playerUuid, a.name, " + account + wallet
+                            "SELECT a.playerUuid, a.name, 0 + a.balance" + wallet
                                     + " AS total FROM money_accounts a"
                                     + " WHERE a.scope = :scope AND a.name IS NOT NULL"
                                     + " HAVING total > 0 ORDER BY total DESC, a.name",

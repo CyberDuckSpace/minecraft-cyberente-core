@@ -32,6 +32,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.IdClass;
 import jakarta.persistence.Table;
 import java.io.Serializable;
+import java.time.Instant;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
@@ -62,6 +63,9 @@ public class SQLMoneyWallet implements Scoped {
     /** See {@link Balance#revision()}. */
     @Column(nullable = false)
     private long revision;
+
+    /** When a purse one mode had of its own was added to the one of all modes, see {@link PocketMerge}; its balance stays. */
+    private Instant counted;
 
     /** Both columns together. */
     public record Key(String playerUuid, String scope) implements Serializable {}

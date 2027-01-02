@@ -91,16 +91,21 @@ final class MoneyChecks {
     }
 
     /** All servers of the check share one bank, as with the standard {@code sync}. */
-    private static final String BANK_SCOPE = "group:bank";
+    static final String BANK_SCOPE = "group:bank";
 
     private static MoneyModule module(CyberEnteCore core, String server, boolean bank) {
+        return module(core, server, "server:" + server, bank);
+    }
+
+    /** @param wallet key of its purses */
+    static MoneyModule module(CyberEnteCore core, String server, String wallet, boolean bank) {
         MoneySettings settings = core.getCoreConfig().getMoneySettings();
         return new MoneyModule(
                 core,
                 core.getDatabases(),
                 core.getCoreConfig().getSharedDatabase(),
                 server,
-                new MoneyScopes("server:" + server, BANK_SCOPE),
+                new MoneyScopes(wallet, BANK_SCOPE),
                 new MoneySettings(
                         settings.currency(),
                         settings.startingBalance(),
@@ -401,7 +406,7 @@ final class MoneyChecks {
     }
 
     // region Helpers
-    private static Player player(UUID id, String name) {
+    static Player player(UUID id, String name) {
         return (Player) Proxy.newProxyInstance(
                 MoneyChecks.class.getClassLoader(),
                 new Class<?>[] {Player.class},

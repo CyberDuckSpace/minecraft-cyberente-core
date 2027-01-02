@@ -67,30 +67,22 @@ final class CoinMenu {
         return this.messages.text(bedrock ? "money.coin.hint.bedrock" : "money.coin.hint");
     }
 
-    /** With the money of the mode he is in. From any thread. */
+    /** From any thread. */
     void open(Player player) {
-        open(player, this.money.of(player));
-    }
-
-    /** @param money of the mode it is about, also if the player leaves it meanwhile */
-    void open(Player player, MoneyService money) {
-        money.balance(player.getUniqueId()).whenComplete((balance, error) -> {
-            if (error == null) this.scheduler.runOn(player, () -> this.show(player, money, balance), null);
+        this.money.balance(player.getUniqueId()).whenComplete((balance, error) -> {
+            if (error == null) this.scheduler.runOn(player, () -> this.show(player, balance), null);
             else this.messages.send(player, "common.database-unavailable");
         });
     }
 
-    private void show(Player player, MoneyService money, long balance) {
+    private void show(Player player, long balance) {
         Menu.Builder menu = Menu.list(this.messages.text("money.coin.title"))
                 .text(this.messages.text("money.coin.info", this.money.textBoth(balance)));
         for (long amount : amounts(balance)) {
             menu.button(MenuEntry.of(
-                    this.money.text(amount),
-                    Material.GOLD_NUGGET,
-                    clicker -> this.desk.withdraw(clicker, money.mode(), amount)));
+                    this.money.text(amount), Material.GOLD_NUGGET, clicker -> this.desk.withdraw(clicker, amount)));
         }
-        menu.button(MenuEntry.of(
-                this.messages.text("money.coin.other"), Material.NAME_TAG, clicker -> ask(clicker, money)));
+        menu.button(MenuEntry.of(this.messages.text("money.coin.other"), Material.NAME_TAG, this::ask));
         this.menus.show(player, menu.build());
     }
 
@@ -102,27 +94,23 @@ final class CoinMenu {
                 .toList();
     }
 
-    private void ask(Player player, MoneyService money) {
+    private void ask(Player player) {
         Component title = this.messages.text("money.coin.title");
         MenuInput amount = new MenuInput.Text(AMOUNT, this.messages.text("bank.amount"), MAX_DIGITS);
-        MenuEntry withdraw = MenuEntry.withAnswers(
-                title, Material.GOLD_NUGGET, (clicker, answers) -> typed(clicker, money, answers));
+        MenuEntry withdraw =
+                MenuEntry.withAnswers(title, Material.GOLD_NUGGET, (clicker, answers) -> typed(clicker, answers));
         this.menus.show(player, Menu.page(title, List.of(), List.of(amount), withdraw));
     }
 
-    private void typed(Player player, MoneyService money, MenuAnswers answers) {
+    private void typed(Player player, MenuAnswers answers) {
         // Closing the page is a click, too
-        answers.text(AMOUNT).filter(text -> !text.isBlank()).ifPresent(text -> withdraw(player, money, text.strip()));
+        answers.text(AMOUNT).filter(text -> !text.isBlank()).ifPresent(text -> withdraw(player, text.strip()));
     }
 
-    /** From the mode he is in. @param text what the player typed */
+    /** @param text what the player typed */
     void withdraw(Player player, String text) {
-        withdraw(player, this.money.of(player), text);
-    }
-
-    private void withdraw(Player player, MoneyService money, String text) {
         OptionalLong amount = Amounts.parse(text, 1);
         if (amount.isEmpty()) this.messages.send(player, "money.bad-amount", text);
-        else this.desk.withdraw(player, money.mode(), amount.getAsLong());
+        else this.desk.withdraw(player, amount.getAsLong());
     }
 }

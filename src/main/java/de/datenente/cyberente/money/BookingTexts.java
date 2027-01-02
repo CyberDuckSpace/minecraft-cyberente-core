@@ -49,6 +49,7 @@ final class BookingTexts {
         START("start", "money.history.start"),
         DAILY("daily", "money.history.daily"),
         PLAYTIME("playtime", "money.history.playtime"),
+        MERGED(PocketMerge.REASON, "money.history.merged"),
         PLUGIN("vault", "money.history.plugin"),
         BANK_DEPOSIT(MoneyDatabase.TO_BANK, "money.history.bank-deposit"),
         BANK_WITHDRAW(MoneyDatabase.FROM_BANK, "money.history.bank-withdraw"),
