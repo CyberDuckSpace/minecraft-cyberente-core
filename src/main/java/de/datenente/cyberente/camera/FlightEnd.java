@@ -35,7 +35,7 @@ public enum FlightEnd {
     FAILED,
     /** Somebody has brought him to another world. He stays there. */
     TAKEN_AWAY,
-    /** He has died. He plays as before once he respawns. */
+    /** He has died. He plays as before, but does not come back to where he was. */
     DIED,
     /** He has left the server. With the next join he is back where he was. */
     QUIT

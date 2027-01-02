@@ -158,7 +158,10 @@ public final class CameraFlight {
             return;
         }
         this.ticks += STEP_TICKS;
-        if (!display.equals(this.player.getSpectatorTarget())) {
+        // In another world he keeps the camera until its chunk is gone, which takes long
+        boolean isWatching = display.equals(this.player.getSpectatorTarget())
+                && display.getWorld().equals(this.player.getWorld());
+        if (!isWatching) {
             end(FlightEnd.LEFT);
         } else if (this.ticks >= this.plan.path().ticks() + SMOOTH_TICKS) {
             end(FlightEnd.FINISHED);
@@ -232,7 +235,7 @@ public final class CameraFlight {
             this.scheduler.runOn(
                     this.player,
                     () -> {
-                        // The dead play as before once they respawn
+                        // Who has died meanwhile plays as before already
                         if (!this.player.isDead()) BeforeFlight.land(this.player);
                         finish(how);
                     },

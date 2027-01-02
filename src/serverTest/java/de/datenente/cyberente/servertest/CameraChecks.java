@@ -34,6 +34,7 @@ import de.datenente.cyberente.camera.FlightEnd;
 import de.datenente.cyberente.camera.FlightPlan;
 import de.datenente.cyberente.core.CyberEnteCore;
 import java.util.List;
+import java.util.Objects;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import org.bukkit.Bukkit;
@@ -160,12 +161,17 @@ final class CameraChecks {
         try (TestPlayer player = joined("CameraGuest")) {
             start(player, FlightPlan.of(world(), SHORT).moving(places::add));
             eventually(() -> isLooking(player), "no flight");
-            Entity camera = player.act(() -> player.player().getSpectatorTarget());
-            isTrue(!camera.isPersistent() && !camera.isVisibleByDefault(), "others see the camera");
+            Entity camera = player.act(() -> {
+                Entity seen = Objects.requireNonNull(player.player().getSpectatorTarget());
+                isTrue(!seen.isPersistent() && !seen.isVisibleByDefault(), "others see the camera");
+                return seen;
+            });
             ended(FlightEnd.FINISHED);
             isBack(player, home());
-            eventually(() -> !camera.isValid(), "the camera is still there");
             Vector end = SHORT.frames().getLast().place();
+            eventually(
+                    () -> this.test.onRegion(end.toLocation(world()), () -> !camera.isValid()),
+                    "the camera is still there");
             isTrue(
                     places.stream().anyMatch(place -> place.toVector().distance(end) < 0.01),
                     "the camera has not arrived");

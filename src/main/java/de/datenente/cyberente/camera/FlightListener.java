@@ -23,7 +23,6 @@
  */
 package de.datenente.cyberente.camera;
 
-import com.destroystokyo.paper.event.player.PlayerPostRespawnEvent;
 import com.destroystokyo.paper.event.player.PlayerStartSpectatingEntityEvent;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import org.bukkit.Bukkit;
@@ -66,7 +65,6 @@ final class FlightListener implements Listener {
     }
 
     private void bringHome(Player player) {
-        // The dead come back with the respawn
         if (player.isDead() || !BeforeFlight.isSaved(player)) return;
         Location home = BeforeFlight.home(player)
                 .orElseGet(() -> Bukkit.getWorlds().getFirst().getSpawnLocation());
@@ -74,7 +72,10 @@ final class FlightListener implements Listener {
                 .whenComplete((isBack, problem) -> this.scheduler.runOn(player, () -> BeforeFlight.land(player), null));
     }
 
-    /** Before the death skull of CyberEnte: who only watches loses nothing. */
+    /**
+     * Before the death skull of CyberEnte: who only watches loses nothing. He plays as before at once, because Folia does not tell
+     * anybody about the respawn.
+     */
     @EventHandler(priority = EventPriority.LOWEST)
     public void onDeath(PlayerDeathEvent event) {
         Player player = event.getEntity();
@@ -83,12 +84,8 @@ final class FlightListener implements Listener {
         event.setDroppedExp(0);
         event.setKeepInventory(true);
         event.setKeepLevel(true);
+        BeforeFlight.land(player);
         this.flights.of(player).ifPresent(flight -> flight.abandon(FlightEnd.DIED));
-    }
-
-    @EventHandler
-    public void onRespawn(PlayerPostRespawnEvent event) {
-        BeforeFlight.land(event.getPlayer());
     }
 
     /** Nobody jumps to other players, as spectators can. */
