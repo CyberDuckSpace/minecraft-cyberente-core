@@ -103,13 +103,14 @@ final class CommandTextChecks {
 
     /** What is written like a command, but the server does not know it, or not all of it. */
     static void broken(Component text, List<String> found) {
+        // Some have a click of their own around them
+        if (text.clickEvent() != null) return;
         String plain = FakePlayer.plain(text);
         boolean isCommand = NamedTextColor.YELLOW.equals(text.color()) && plain.matches("/[a-z].*");
         if (!isCommand) {
             text.children().forEach(child -> broken(child, found));
-        } else if (text.clickEvent() == null
-                && text.children().stream()
-                        .noneMatch(child -> child.clickEvent() != null && plain.equals(FakePlayer.plain(child)))) {
+        } else if (text.children().stream()
+                .noneMatch(child -> child.clickEvent() != null && plain.equals(FakePlayer.plain(child)))) {
             found.add(plain);
         }
     }

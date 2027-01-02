@@ -69,10 +69,10 @@ final class CommandLinks {
     private static final Pattern START = Pattern.compile(
             "(?<![^\\s(\\[\u201E\u201C\"'\u00B7,|])/([a-z][a-z0-9_-]*(?::[a-z0-9_-]+)?)(?![a-z0-9_.-]*/)");
 
-    private static final String A_CHOICE = " (?:\\\\<[^>]*>|\\[[^]]*]|[\\w.-]+(?:\\|[\\w.-]+)+|\u2026|\\.\\.\\.)";
+    private static final String A_CHOICE = " (?:\\\\<[^>]*>|\\[[^]]*]|[\\w.-]+(?: ?\\| ?[\\w.-]+)+|\u2026|\\.\\.\\.)";
 
     private static final String A_VALUE = " \\{(\\d+)}";
-    private static final String A_WORD = " ([a-zA-Z0-9_:.,-]*[a-zA-Z0-9_])(?![\\w\\p{L}|])";
+    private static final String A_WORD = " ([a-zA-Z0-9_:.,-]*[a-zA-Z0-9_])(?![\\w\\p{L}|]| \\| ?[\\w.-])";
 
     /** What the player has to choose: {@code \<name>}, {@code [name]}, {@code on|off} or dots. */
     private static final Pattern CHOICE = Pattern.compile(A_CHOICE);

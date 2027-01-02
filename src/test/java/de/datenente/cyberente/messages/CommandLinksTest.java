@@ -114,6 +114,7 @@ class CommandLinksTest {
         assertEquals(
                 Map.of("/update check <eintrag|all> on|off", "/update check "),
                 clicks("<yellow>/update check \\<eintrag|all> on|off</yellow>"));
+        assertEquals(Map.of("/update check | install", "/update "), clicks("<yellow>/update check | install</yellow>"));
     }
 
     /** No words of the sentence behind it. */
