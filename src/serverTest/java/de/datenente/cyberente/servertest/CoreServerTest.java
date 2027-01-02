@@ -118,6 +118,7 @@ public final class CoreServerTest extends ServerTestPlugin {
         new CoinSymbolChecks(this, core).run();
         new NameChecks(this, core).run();
         new NpcChecks(this, core).run();
+        new CameraChecks(this, core).run();
         new EnderChestChecks(this, core).run();
         new GroupInventoryChecks(this, core).run();
         if (!DATABASE) {

@@ -24,6 +24,7 @@
 package de.datenente.cyberente.core;
 
 import de.datenente.cyberente.adminmodes.AdminModes;
+import de.datenente.cyberente.camera.CameraFlights;
 import de.datenente.cyberente.commands.brigadier.BrigadierCommands;
 import de.datenente.cyberente.configuration.MySQLConfig;
 import de.datenente.cyberente.configuration.WorldsConfig;
@@ -203,6 +204,9 @@ public final class CyberEnteCore extends JavaPlugin {
     /** NPCs of {@code /npc}; other plugins add what they can do. */
     private Npcs npcs;
 
+    /** Flights of a camera, also those with a name of {@code /camera}. */
+    private CameraFlights cameraFlights;
+
     /** {@code /core}. */
     private RootCommand rootCommand;
 
@@ -315,6 +319,10 @@ public final class CyberEnteCore extends JavaPlugin {
                 new Npcs(this, dataFolder, this.taskScheduler, this.messages, player -> this.network.isHidden(player));
         this.npcs.start();
         this.shutdown.add("npcs", this.npcs::stop);
+        this.cameraFlights = new CameraFlights(this, dataFolder, this.taskScheduler, this.bedrockPlayers);
+        this.cameraFlights.start();
+        this.shutdown.add(
+                "camera flights", () -> this.cameraFlights.stop(!this.platform.supportsWorldEntityIteration()));
         if (this.switches.isOn(CoreFeature.NPC)) this.npcs.startCommands(this.menus);
         if (this.coreConfig.isMoneyEnabled()) startMoney();
 
