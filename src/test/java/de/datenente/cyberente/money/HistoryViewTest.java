@@ -66,6 +66,9 @@ class HistoryViewTest {
         assertEquals("Einsatz f\u00FCr ein Rennen", out("Race stake"));
         assertEquals("Einsatz zur\u00FCck, Rennen abgesagt", in("Race cancelled"));
         assertEquals("Rennen gewonnen", in("Race won"));
+        assertEquals("Einsatz f\u00FCr eine Runde", out("Round stake"));
+        assertEquals("Einsatz zur\u00FCck, Runde abgesagt", in("Round cancelled"));
+        assertEquals("Runde gewonnen", in("Round won"));
         assertEquals("Als Item abgehoben", out("coin withdraw"));
         assertEquals("Von Admin gutgeschrieben", in("add by Admin"));
         assertEquals("Von der Konsole abgezogen", out("remove by CONSOLE"));
