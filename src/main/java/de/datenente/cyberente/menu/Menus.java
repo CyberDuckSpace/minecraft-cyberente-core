@@ -146,7 +146,8 @@ public final class Menus {
                     (reader, hints) ->
                             show(reader, Menu.text(menu.title(), hints, back(clicker -> show(clicker, menu)))));
         }
-        new DialogMenu(this.scheduler).show(player, shownTo(player, page));
+        WindowCommands commands = new WindowCommands(this.scheduler, this.messages);
+        new DialogMenu(this.scheduler).show(player, shownTo(player, page).withBody(commands::inDialog));
     }
 
     /**
@@ -154,6 +155,10 @@ public final class Menus {
      * thread.
      */
     public void closeWindow(Player player) {
+        closeWindowOf(player);
+    }
+
+    static void closeWindowOf(Player player) {
         ChestMenu.close(player);
         ModWindows.find().ifPresent(windows -> windows.close(player));
         player.closeDialog();
@@ -190,7 +195,8 @@ public final class Menus {
     // region Mod
     /** The mod draws the marks itself and scrolls, and its search is a field in the window. */
     private boolean showInMod(Player player, Menu menu) {
-        MenuPage page = page(menu, DialogMenu.PAGE);
+        WindowCommands commands = new WindowCommands(this.scheduler, this.messages);
+        MenuPage page = page(menu, DialogMenu.PAGE).withBody(text -> commands.inMod(player, text));
         ModMenu.Search search = page.search() == null ? null : searchField(menu);
         ChestMenu.close(player);
         return ModWindows.find()

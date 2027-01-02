@@ -44,6 +44,7 @@ import de.datenente.cyberente.menu.ModWindows;
 import de.datenente.cyberente.menu.PluginTab;
 import de.datenente.cyberente.menu.SlotPictures;
 import de.datenente.cyberente.messages.BedrockCoins;
+import de.datenente.cyberente.messages.KnownCommands;
 import de.datenente.cyberente.messages.Messages;
 import de.datenente.cyberente.messages.MovedTexts;
 import de.datenente.cyberente.modes.PlayModes;
@@ -348,9 +349,12 @@ public final class CyberEnteCore extends JavaPlugin {
                 new GiveCommand(new ItemGiver(this.extraItems, this.taskScheduler, this.messages), this.messages);
         List<Command> registered = new ArrayList<>(this.commands);
         registered.add(this.rootCommand);
-        getLifecycleManager()
-                .registerEventHandler(
-                        LifecycleEvents.COMMANDS, event -> BrigadierCommands.register(event.registrar(), registered));
+        KnownCommands known = this.messages.getKnownCommands();
+        getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> {
+            BrigadierCommands.register(event.registrar(), registered);
+            // Those of other plugins come into the same tree
+            known.read(event.registrar().getDispatcher().getRoot());
+        });
     }
 
     /** Players of other servers never are: those do not tell about them. */

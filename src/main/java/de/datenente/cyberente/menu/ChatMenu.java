@@ -26,6 +26,7 @@ package de.datenente.cyberente.menu;
 import de.datenente.cyberente.menu.MenuIcons.Viewer;
 import de.datenente.cyberente.messages.ChatList;
 import de.datenente.cyberente.messages.Messages;
+import de.datenente.cyberente.messages.TextClicks;
 import de.datenente.cyberente.scheduler.TaskScheduler;
 import java.util.List;
 import net.kyori.adventure.text.Component;
@@ -88,7 +89,7 @@ final class ChatMenu {
                     this.scheduler.runOn(player, () -> button.click(player, MenuAnswers.NONE), null);
                 },
                 Menus.clickOptions());
-        return line.hoverEvent(button.hint() == null ? this.messages.text("menu.chat.hover") : button.hint())
-                .clickEvent(click);
+        return TextClicks.whole(line, click)
+                .hoverEvent(button.hint() == null ? this.messages.text("menu.chat.hover") : button.hint());
     }
 }

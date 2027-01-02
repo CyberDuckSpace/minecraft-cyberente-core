@@ -74,6 +74,18 @@ Plugins tun dafür nichts: `Menus` schickt ihm dasselbe Menü als Nachricht (`Mo
 - **Schließen:** Tod, Weltwechsel und Verlassen beenden das Menü. Von selbst schließt es `menus.closeWindow(player)`.
 - **Beispiele** für die Nachrichten liegen in `src/test/resources/mod-menu`, gleich in beiden Projekten. Wer sie ändert, ändert beide.
 
+## Befehle zum Anklicken
+
+Steht in einem Text ein Befehl, macht `Messages` ihn anklickbar: Ein Klick schreibt ihn ins Chatfeld, ausgeführt wird nichts. In den Texten ist dafür nichts zu tun.
+
+- **Was zählt:** nur Befehle, die es auf dem Server gibt. Ab dem, was man selbst wählt (`<spieler>`, `[seite]`, `an|aus`), endet der Klick mit einem Leerzeichen.
+- **Befehl aus dem Code:** `<command>{0}</command>` im Text. Andere Werte werden nie anklickbar, also auch nicht, was Spieler schreiben.
+- **Texte aus anderen Dateien** (Hilfe): `messages.format(zeile)` statt `Message.text(zeile)`.
+- **Ganze Zeile mit eigenem Klick:** `TextClicks.whole(text, click)`, sonst gewinnt der Befehl darin.
+- **In Fenstern** kann das Spiel nichts ins Chatfeld schreiben. Ein Klick schließt das Fenster, und der Befehl steht anklickbar im Chat. Das Java-Addon öffnet den
+  Chat selbst; das zeigt es mit dem Kanal `cyberente:window_commands/1`.
+- **Bedrock** kennt keine Klicks im Chat, dort bleibt es beim Lesen.
+
 ## Hilfen in Inventaren
 
 Für Inventare mit echten Items, die ein Spieler für sich offen hat. Niemand kann die Bilder herausnehmen; beim Hineinlegen machen sie Platz, danach kommen sie wieder.

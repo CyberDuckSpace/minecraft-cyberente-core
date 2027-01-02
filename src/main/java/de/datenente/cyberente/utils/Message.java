@@ -70,6 +70,14 @@ public class Message {
      * @return the message
      */
     public static Component text(String message, Object... replacements) {
+        return text(message, List.of(), replacements);
+    }
+
+    /**
+     * The same with own tags.
+     * @param tags further tags of the message
+     */
+    public static Component text(String message, List<TagResolver> tags, Object... replacements) {
         TagResolver[] resolvers = new TagResolver[replacements.length];
         for (int i = 0; i < replacements.length; i++) {
             String key = PLACEHOLDER_PREFIX + i;
@@ -78,7 +86,13 @@ public class Message {
                     ? Placeholder.component(key, component)
                     : Placeholder.unparsed(key, String.valueOf(replacements[i]));
         }
-        return MiniMessage.miniMessage().deserialize(message, resolvers);
+        return MiniMessage.miniMessage()
+                .deserialize(
+                        message,
+                        TagResolver.builder()
+                                .resolvers(resolvers)
+                                .resolvers(tags)
+                                .build());
     }
 
     public static List<String> filter(List<String> list, String filter) {

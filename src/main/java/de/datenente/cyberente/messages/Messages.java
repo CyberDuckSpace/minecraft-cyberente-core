@@ -38,6 +38,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.logging.Logger;
 import java.util.regex.Pattern;
+import lombok.Getter;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
@@ -48,7 +49,8 @@ import org.jspecify.annotations.Nullable;
  * All texts players see, from {@code messages.json}: the bundled file in the jar, overridden by
  * {@code plugins/CyberEnte-Core/messages.json}. Keys missing there are added on load, so new texts of an update
  * show up for editing. Values are MiniMessage strings (or lists of them); {@code {0}}, {@code {1}} … are
- * filled like {@link Message#text(String, Object...)}, as placeholders, never parsed.
+ * filled like {@link Message#text(String, Object...)}, as placeholders, never parsed. Commands in them can be clicked
+ * ({@link CommandLinks}).
  *
  * <p>What several plugins say is only in the texts of the core, see {@link #Messages(Class, Logger, Path, Messages)}.
  */
@@ -57,6 +59,9 @@ public final class Messages {
     static final String FILE_NAME = "messages.json";
 
     private static final int MAX_LISTED_KEYS = 5;
+
+    /** What a click on a command does. */
+    private static final String SUGGEST_HINT = "chat.suggest-hint";
 
     private static final String OLD_BENCH = "Anzugbank";
     private static final String NEW_BENCH = "Upgrade-Bank";
@@ -75,6 +80,12 @@ public final class Messages {
 
     /** Of the core, for the texts of all plugins. */
     private final PlayerTexts playerTexts;
+
+    /** Of the core, for the texts of all plugins. */
+    @Getter
+    private final KnownCommands knownCommands;
+
+    private final CommandLinks links;
 
     volatile Map<String, List<String>> texts = Map.of();
 
@@ -128,6 +139,14 @@ public final class Messages {
         this.file = dataDirectory == null ? null : dataDirectory.resolve(fileName);
         this.shared = shared;
         this.playerTexts = playerTexts;
+        this.knownCommands = shared == null ? new KnownCommands() : shared.knownCommands;
+        this.links = new CommandLinks(this.knownCommands, this::suggestHint);
+    }
+
+    /** Empty for texts without those of the core (tests). */
+    private Optional<Component> suggestHint() {
+        boolean isThere = this.shared != null || this.texts.containsKey(SUGGEST_HINT);
+        return isThere ? Optional.of(Message.text(raw(SUGGEST_HINT))) : Optional.empty();
     }
 
     /** Only the bundled texts, without a file in the plugin folder (tests). */
@@ -180,14 +199,15 @@ public final class Messages {
 
     /**
      * Up to Core 3.1.5 many texts began with their topic, for example "Lobby \u00BB". The file has all texts, so without
-     * this it would keep them forever. The same goes for the suit bench, which got a new name in Core 5.3.0.
+     * this it would keep them forever. The same goes for the suit bench, which got a new name in Core 5.3.0, and for
+     * texts that only got a mark around a command.
      */
     private static boolean isOldDefault(List<String> custom, @Nullable List<String> bundled) {
         if (bundled == null || custom.equals(bundled)) return false;
         return custom.stream()
                 .map(line -> OLD_TOPIC.matcher(line).replaceFirst("").replace(OLD_BENCH, NEW_BENCH))
                 .toList()
-                .equals(bundled);
+                .equals(bundled.stream().map(CommandLinks::withoutMarks).toList());
     }
 
     /** One short line: texts that moved to another plugin leave many keys behind. */
@@ -248,13 +268,19 @@ public final class Messages {
     }
 
     public Component text(String key, Object... replacements) {
-        return Message.text(raw(key), replacements);
+        return format(raw(key), replacements);
     }
 
     public List<Component> lines(String key, Object... replacements) {
-        return rawLines(key).stream()
-                .map(line -> Message.text(line, replacements))
-                .toList();
+        return rawLines(key).stream().map(line -> format(line, replacements)).toList();
+    }
+
+    /**
+     * A text of ours that is in another file, for example in the help. Its commands can be clicked, so it must never be
+     * something a player wrote: that belongs into {@code replacements}.
+     */
+    public Component format(String template, Object... replacements) {
+        return this.links.text(template, replacements);
     }
 
     public void send(CommandSender receiver, String key, Object... replacements) {
