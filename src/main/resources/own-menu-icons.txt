@@ -51,6 +51,22 @@ car_compact_red
 car_compact_white
 car_compact_yellow
 car_cyan
+car_duckboat_black
+car_duckboat_blue
+car_duckboat_brown
+car_duckboat_cyan
+car_duckboat_gray
+car_duckboat_green
+car_duckboat_light_blue
+car_duckboat_light_gray
+car_duckboat_lime
+car_duckboat_magenta
+car_duckboat_orange
+car_duckboat_pink
+car_duckboat_purple
+car_duckboat_red
+car_duckboat_white
+car_duckboat_yellow
 car_fishingboat_black
 car_fishingboat_blue
 car_fishingboat_brown
@@ -244,6 +260,8 @@ glow_panda
 glow_parrot
 glow_resin
 gravity_laser
+guard_mars
+guard_station
 half_bread
 heavy_cargo_box_large
 heavy_cargo_box_small
@@ -257,6 +275,7 @@ laser_bolt_vehicle
 laser_gun
 laser_head
 laser_rifle
+laser_smg
 lucky_block
 mars_ore
 med_kit
@@ -430,6 +449,7 @@ suit_module_scanner
 suit_module_shield
 suit_module_soft_landing
 suit_module_speed
+suit_module_swimming
 symbol/basics
 symbol/cargo
 symbol/combat
