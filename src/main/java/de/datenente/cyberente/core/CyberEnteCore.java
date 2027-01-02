@@ -23,6 +23,7 @@
  */
 package de.datenente.cyberente.core;
 
+import de.datenente.cyberente.adminmodes.AdminModes;
 import de.datenente.cyberente.commands.brigadier.BrigadierCommands;
 import de.datenente.cyberente.configuration.MySQLConfig;
 import de.datenente.cyberente.configuration.WorldsConfig;
@@ -151,6 +152,9 @@ public final class CyberEnteCore extends JavaPlugin {
     /** Shows menus with the texts of the core. */
     private Menus menus;
 
+    /** Shows players which special modes they are in; other plugins add theirs. */
+    private AdminModes adminModes;
+
     /** The core in the menus all plugins share. */
     private PluginTab pluginTab;
 
@@ -253,6 +257,9 @@ public final class CyberEnteCore extends JavaPlugin {
         this.switchBoard = new SwitchBoard(this.taskScheduler, this.menus, this.messages, logger);
         listen(Menus.chestClicks());
         new ModWindows(this, this.taskScheduler).start();
+        this.adminModes = new AdminModes(this, this.taskScheduler, this.messages);
+        listen(this.adminModes);
+        this.shutdown.add("admin modes", this.adminModes::stop);
         BedrockForms forms =
                 new BedrockForms(() -> this.switches.isOn(CoreFeature.BEDROCK_FORMS), this.bedrockPacks, dataFolder);
         // The first tick is after the start: nobody can join before, and Geyser is there

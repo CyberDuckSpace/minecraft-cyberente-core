@@ -1,4 +1,5 @@
 {
+  "admin-mode.separator": " <dark_gray>\u00B7</dark_gray> ",
   "bank.all.deposit": "Alles einzahlen",
   "bank.all.withdraw": "Alles abheben",
   "bank.amount": "Betrag",
